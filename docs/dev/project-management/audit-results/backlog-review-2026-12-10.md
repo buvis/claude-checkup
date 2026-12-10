@@ -1,6 +1,8 @@
 # Backlog review - claude-checkup - 2026-12-10
 
-Verdict: NO-GO (21 Blocking open; 0 of 18 PRDs READY)
+Verdict: NO-GO (2 of 35 Blocking open after the decision walk, both the grounding gate: 20 older rows in 8 PRDs; 0 of 20 backlog PRDs marked READY, because the review lenses did not run again; 00010 on HOLD)
+
+Update 2026-12-10: the decision walk (end of this report) did steps 2-5 of the path below. Step 1 is partly done: commit bd5325c started tracking `docs/`; the eight dirty tracked files belong to the user and stay uncommitted. Step 6 is left for the older grounding rows.
 
 Mode: report-only. Steps 8-9 did not run. No PRD was edited, moved or committed.
 
@@ -15,26 +17,31 @@ Minimal path to GO, in order:
 
 ## Map
 
+Map after the decision walk (2026-12-10). "gate rows" = older `ground_prd.py` rows that this walk did not touch; "no Blocking open" is not READY, because the lenses did not run again.
+
 | # | PRD | template | lines | subsystems | depends on | verdict |
 |---|-----|----------|-------|------------|------------|---------|
-| 00001 | add-safe-delete-remediation | standard | 115 | reference/conventions.md, audit-filesystem + audit-config SKILL.md (prose only) | none; 00009 and 00017 touch the same contract | FIX |
-| 00002 | add-mcp-connector-justification-rubric | standard | 107 | audit-mcp-health SKILL.md (prose only) | names 00001; same file as 00005, 00018 | RESHAPE |
-| 00003 | make-audits-fail-loud | standard | 157 | conventions.md, audit-config, audit-sessions, audit-context scripts | none; same files as 00005, 00006 | FIX |
-| 00004 | fix-permission-classifier-fail-open | standard | 129 | audit-config scripts | none; duplicated by 00009 (known keys) | FIX |
-| 00005 | audit-mcp-servers-where-they-live | standard | 117 | audit-config scripts, audit-mcp-health SKILL.md | 00003 contract (soft); duplicated by 00018 R3 | FIX |
-| 00006 | route-audit-sessions-through-lib | standard | 141 | lib/, audit-sessions scripts | none; creates lib/frontmatter.py for 00008 | FIX |
-| 00007 | add-ci-pytest-workflow | standard | 90 | .github/workflows | none | FIX |
-| 00008 | test-and-slim-validate-skill | standard | 124 | lib/frontmatter.py, audit-authoring scripts | 00006 (frontmatter helper), 00007 (CI line) | FIX |
-| 00009 | fix-false-audit-signals | standard, incomplete | 121 | lib/, audit-filesystem, audit-config, audit-sessions, audit-context, audit-authoring | 00004, 00008 (inferred) | RESHAPE |
-| 00010 | add-audit-routing-skill | standard + Open Questions | 322 | new skill, store outside repo, orchestrator, other repos | home-repo PRDs 00059, 00065-00070 (not in this repo) | HOLD |
-| 00011 | add-audit-spend-skill | standard | 131 | new skill | 00003 contract | FIX |
-| 00012 | add-audit-frictions-skill | standard | 137 | new skill | 00003, 00006, 00011 (premise) | FIX |
-| 00013 | add-audit-prefix-skill | standard | 134 | new skill, `claude -p` subprocess | 00003, 00011 (premise) | FIX |
-| 00014 | add-audit-native-parity-skill | standard | 158 | new skill, orchestrator SKILL.md | names 00015, 00017 (higher) | FIX |
-| 00015 | add-audit-tombstones-skill | standard | 146 | new skill, orchestrator SKILL.md | names 00017 (higher) | FIX |
-| 00016 | add-audit-references-skill | standard | 156 | new skill, audit-config SKILL.md | names 00017 (higher); home PRD 00081 | FIX |
-| 00017 | add-fix-findings-apply-layer | standard | 162 | new skill, references/, audit-tombstones | 00015; overlaps 00001 | FIX |
-| 00018 | fix-audit-accuracy-and-add-dimensions | none (Problem/Goal/Requirements/Acceptance) | 42 | six skills, dev/bin/release-checks, packaging | overlaps 00005, 00008, 00009 | RESHAPE |
+| 00001 | add-safe-delete-remediation | standard | 119 | reference/conventions.md, audit-filesystem + audit-config SKILL.md (prose only) | none; the one trash and undo contract for 00009 and 00017 | no Blocking open |
+| 00003 | make-audits-fail-loud | standard | 157 | conventions.md, audit-config, audit-sessions, audit-context scripts | none; same files as 00005, 00006 | FIX (2 gate rows) |
+| 00004 | fix-permission-classifier-fail-open | standard | 131 | audit-config scripts | none; only owner of the settings-key list | FIX (1 gate row) |
+| 00005 | audit-mcp-servers-where-they-live | standard | 127 | audit-config scripts, audit-mcp-health SKILL.md Step 1 and Step 3 | 00003 contract (soft) | no Blocking open |
+| 00006 | route-audit-sessions-through-lib | standard | 141 | lib/, audit-sessions scripts | none; creates lib/frontmatter.py `fields()` | FIX (9 gate rows) |
+| 00007 | add-ci-pytest-workflow | standard | 90 | .github/workflows | none; push and red check are a hand-off | no Blocking open |
+| 00008 | test-and-slim-validate-skill | standard | 126 | lib/frontmatter.py `typed_fields()`, audit-authoring scripts | 00006 (prerequisite), 00007 (CI line) | FIX (2 gate rows) |
+| 00009 | fix-false-audit-signals (part a) | standard | 132 | lib/claude_paths.py, audit-filesystem scripts | 00001 (prerequisite) | no Blocking open |
+| 00011 | add-audit-spend-skill | standard | 133 | new skill | 00003 contract | FIX (1 gate row) |
+| 00012 | add-audit-frictions-skill | standard | 139 | new skill | 00003, 00006, 00011 (premise) | FIX (1 gate row) |
+| 00013 | add-audit-prefix-skill | standard | 134 | new skill, `claude -p` subprocess (mocked) | 00003, 00011 (premise) | no Blocking open |
+| 00014 | add-audit-native-parity-skill | standard | 173 | new skill, orchestrator SKILL.md | names 00015, 00017 (higher) | FIX (1 gate row) |
+| 00015 | add-audit-tombstones-skill | standard | 155 | new skill, orchestrator SKILL.md | names 00017 (higher) | no Blocking open |
+| 00016 | add-audit-references-skill | standard | 155 | new skill, audit-config SKILL.md | names 00017 (higher); home PRD 00081 | no Blocking open |
+| 00017 | add-fix-findings-apply-layer | standard | 181 | new skill, reference/, audit-tombstones | 00001 (prerequisite), 00015 | no Blocking open |
+| 00018 | fix-audit-accuracy-and-add-dimensions (audit-authoring) | standard | 158 | five SKILL.md files, audit-authoring scripts | 00008 (prerequisite); after 00001, 00005, 00020 | no Blocking open |
+| 00019 | fix-false-config-audit-signals (00009 part b) | standard | 113 | audit-config scripts | 00004 (prerequisite) | new, no Blocking open |
+| 00020 | fix-false-sessions-context-authoring-signals (00009 part c + 00018 R8c) | standard | 150 | audit-sessions, audit-context, audit-authoring | 00003, 00006, 00008 (prerequisites) | new, no Blocking open |
+| 00021 | exclude-dev-files-from-plugin-payload (00018 R9) | standard | 114 | dev/bin, self-ref marketplace.json | none; hand-off in claude-plugins | new, no Blocking open |
+| 00022 | add-mcp-connector-justification-rubric (was 00002) | standard | 105 | audit-mcp-health SKILL.md (prose only) | after 00005 | FIX (3 gate rows) |
+| hold/00010 | add-audit-routing-skill | standard + Open Questions | 322 | new skill, store outside repo, orchestrator, other repos | home-repo PRDs 00059, 00065 to 00070 (not in this repo) | HOLD |
 
 Frontmatter today: 00011, 00012, 00013 carry `design: skip`. No PRD carries `default_model` or `model_tier_rationale`.
 
@@ -227,3 +234,22 @@ Fix pass 2026-12-10, after the report-only run. Scope: the 17 Blocking findings 
 - [00018] Acceptance on the live home setup: deferred. The fix needs new per-requirement fixture tests, which is authoring. It belongs to the rewrite of 00018 on the template (see Reshapes).
 
 Gates after the pass: `ground_prd.py` exit 1, 24 blocking rows (99 before). `check_links.py` exit 1, 28 rows (16 in backlog PRDs, 12 in this report).
+
+### Decision walk 2026-12-10
+
+The main session made these decisions under the user's standing authorization; this walk applied them. Numbers come from the create-prd rule (next free number across backlog, wip, done, hold, discovery and all branches; the highest was 00018). Allocated in decision order: 00019 = 00009 part (b); 00020 = 00009 part (c) plus 00018 R8c; 00021 = 00018 R9; 00022 = 00002, renumbered.
+
+1. 00010 HOLD: moved to hold/ with `mv`, text unchanged. Re-elicit before it returns: (a) the placeholder paths `<plugin data home>/routing/` and `<orchestrator registration>`; (b) the open ntfy question; (c) the retired inputs `dev/local/autopilot/loop-metrics.jsonl`, `dev/local/reviews/`, `dev/local/prds/done/`, and the source discovery doc 00064 (deepen-model-escalation), which is gone; (d) the cross-repo inputs: home PRDs 00059, 00065 to 00070 and 00113, and the run-autopilot and review-work-completion format references, which now live in agent-plugins; (e) a split in three: parser; store and baseline; report and wiring.
+2. 00001 is the one trash and undo contract. Journal line `- <ISO-8601 UTC> | <kind> | <source> -> <destination> | undo: <command>`, kinds `disable`, `trash`, `settings-edit`, `delete`; trash root `~/.claude/_checkup_trash/<YYYY-MM-DD>/`; journal `~/.claude/checkup-undo-log.md`; settings backup `<trash root>/settings-backup/<HHMMSS>-<level>-<file name>`; `$CLAUDE_CONFIG_DIR` replaces `~/.claude` when set (link-ok: runtime paths). 00009 defect 10: a move into `projects-archive/` when it exists, else into the trash root; never `rm -rf`. 00017: two actions (trash-path, remove-settings-entry), each a move or backup into the trash root with one journal line; `classification` is always computed and a manifest value is ignored; `--undo <run id>` replays the undo commands of one run; the purge-devlocal and `--empty-trash-days` references are deleted. 00001 is a named prerequisite of 00017 and of 00009. Trees: the optional `lib/` line of 00001 is deleted; 00017 uses `reference/fix-manifest-schema.md`; no backlog tree has a root line or a brace glob.
+3. 00002 became 00022 (`git mv`), so it runs after 00005. Phase 1 (the live run) and the Core Layer are deleted. The deliverable is a worked example table in `skills/audit-mcp-health/SKILL.md`, one row each for `keep`, `replace`, `drop`; Acceptance is `rg` for one row per verdict.
+4. 00006 creates `fields(text) -> dict[str, str]`; "(or equivalent)" and the "whichever lands first" risk are deleted. 00008 extends the file with `typed_fields(text) -> tuple[dict[str, str | bool | int | list[str]] | None, list[str]]`. The dict holds plain and quoted strings, block scalars, booleans, plain integers and one-level string lists; it is None when the block is not a mapping. The list names the top-level keys that are too complex (nested map, anchor or alias, flow collection); those keys stay out of the dict. Integers are in so that the current wrong-type verdicts (for example `allowed-tools: 5`) keep their result. Create-or-reuse branches are deleted; 00006 is a named prerequisite of 00008.
+5. 00007: Phase 0 only. Acceptance: the workflow YAML parses and its steps contain `pytest` (a `uv run --with pyyaml` one-liner). The push, the first green run, the red-branch proof and the branch delete are a numbered "Hand-off after the batch" list under Test Strategy, not tasks. "107 passed" and "107-test" are deleted.
+6. 00009 split on `assets/standard.md`, one feature per task group. (a) 00009 keeps defects 1, 5, 10: dormancy in `lib/claude_paths.py`, memory staleness, archive-or-trash fix text. (b) 00019 takes defects 2 and 6: warden-audit usage source, level-merged deny check (`deny_elsewhere`); 00004 is its prerequisite. (c) 00020 takes defects 3, 7, 8, 9 and R8c. The known-keys feature and task are deleted. The dated-list wording was not kept; 00004 changed by one sentence that names it the only owner of the key list, and its typo hint and `skipAutoPermissionPrompt` stay.
+7. 00018 rewritten on `assets/standard.md` (file name kept): R1, R2 (Discover lines), R4, R7, R8a, R8b, R8d as one audit-authoring PRD with a new `check_authoring.py` and fixture tests in place of the live-machine acceptance. R5 was already deleted by the fix pass; R3 dropped; the R2 line-46 edit is in 00005 Phase 1 (Step 3 says MCP usage is not tracked, because the warden log holds Bash commands only); R6 deleted (00008 owns `validate_skill.py`); R8c is in 00020; R9 is 00021. R1 pick: one shared file referenced from each skill, not a copy per skill, because copies drift, the edit is text only, and a stdlib test can resolve the path. It is spelled `${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`, the user's idiom for a path outside the skill dir (`rules/claude-tooling.md` measured on 2026-08-25 that it resolves in a SKILL.md body); it is the same file as the `../../reference/conventions.md` design. 00021: `dev/bin/build-payload` writes `dist/claude-checkup/`, `dev/bin/release-build` runs it, and the self-ref marketplace source moves there; the central marketplace switch to `git-subdir` is a hand-off step.
+8. 00011: output `docs/dev/project-management/audit-results/audit-spend-<YYYY-MM-DD>.md` under the working directory (link-ok: written at run time). The home PRD citation (00075 to 00079) carries `link-ok:`. "Sane against" was already replaced by the fix pass; the dated report path joined the Phase 0 fixture Acceptance.
+9. 00012: the Success Metric that needed five months of live history is now two fixture transcripts (20 hook-blocked `head` calls; 20 modified-since-read errors on one `state.json`), asserted in Phase 0; Exit Criteria names `test_audit_frictions.py`. The Source citation already carried `link-ok:` from the fix pass.
+10. 00013: this repo has no per-machine state convention (searched for local/state, XDG and data-home paths), so the history is `~/.local/state/claude-checkup/prefix-history.jsonl`, with `--history PATH` for tests. ERROR was already replaced by the fix pass.
+11. 00014 and 00015 use JSON registers. 00014: a bespoke component is each hook `command` token that ends in .py, .js, .mjs or .sh in the global settings.json or settings.local.json, and each `*.workflow.js` in `<config dir>/workflows/`, by base name; plugin hooks are not enumerated. The changelog delta is dropped (no state between runs). Six entries listed with fields `component`, `twin`, `verdict`; the sixth (autopilot task list to native Tasks) is marked as a guess, because the source review names no bespoke twin for Tasks. 00015: the plugin ships `references/tombstones.example.json`; the live register is `~/.local/state/claude-checkup/tombstones.json` (the 00013 root), with `--register PATH` for tests.
+12. 00016 already met both rules (fix pass). 00017 now lists `skills/audit-tombstones/scripts/test_tombstones.py` and the `reference/` schema path.
+
+Gates after the walk: `ground_prd.py` exit 1, 20 blocking rows (24 before the walk). All 20 are older rows in text this walk did not write: 00003 (2), 00004 (1), 00006 (9), 00008 (2), 00011 (1), 00012 (1), 00014 (1), 00022 (3, server names and a memory name). Text this walk wrote has 0 rows; `New symbols:` lines were added in 00001, 00008, 00014, 00018, 00019 and 00020. `check_links.py` exit 1, 21 rows: 2 in backlog PRDs (00001 line 12 `projects-archive/`, 00016 line 8 home PRD 00081, both older), 5 in hold/00010 (not edited), 13 in this report (older finding text), 1 in `meta/project-capsule.md`. The renumber of 00002 made 3 of them: capsule line 23 and this report's two lines that name 00002 (the [meta] finding and the fix-pass line on `New symbols:`). The capsule and the [meta] finding name the done PRD 00002 of batch 202606091341, which is different work with no file; the fix-pass line holds a number range. All three are history and stay as written. Every backlog PRD is at most 181 lines.

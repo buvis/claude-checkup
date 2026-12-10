@@ -61,7 +61,7 @@ Shared logic lives in `lib/`, once.
 #### Feature: Shared frontmatter fields
 - **Description**: Extract the minimal frontmatter-field parser into `lib/frontmatter.py`.
 - **Inputs**: SKILL.md text.
-- **Outputs**: `fields(text) -> dict[str, str]` (or equivalent) covering the `name`/`description` extraction `parser.py` performs today.
+- **Outputs**: `fields(text) -> dict[str, str]` covering the `name`/`description` extraction `parser.py` performs today.
 - **Behavior**: stdlib only; parser.py's `_FRONTMATTER_RE`/`_yaml_field` are deleted in favor of it.
 
 ## Structural Decomposition
@@ -138,4 +138,4 @@ skills/
 
 - **Denominator jump changes reports**: `never_invoked` will grow sharply once 45 hidden skills appear. That is the fix, but flag it in the CHANGELOG entry so the first post-fix report is not read as a regression.
 - **Import bootstrap fragility**: `parser.py` is imported by `analyze.py`; only the entry point and conftest may touch sys.path, or test collection breaks. Mitigation: copy the proven `skills/audit-config/scripts/audit_config.py:18-24` pattern and keep `parser.py` bootstrap-free.
-- **Collision with 00003 and 00008**: 00003 touches `analyze.py` (counter) and 00008 consumes `lib/frontmatter.py`. Mitigation: whichever of 00006/00008 lands first creates `lib/frontmatter.py` with the same contract; diffs elsewhere are disjoint.
+- **Collision with 00003**: 00003 touches `analyze.py` (counter). Mitigation: diffs are disjoint.

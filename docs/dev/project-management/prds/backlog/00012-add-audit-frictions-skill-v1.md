@@ -33,8 +33,9 @@ that want friction trends per repo.
   files, Edit-before-Read and modified-since-read counts.
 - Only `tool_result` entries with `is_error: true` are counted - never raw
   string presence.
-- The 2026-07-14 findings (dispatch-prologue gap, statectl contention) would
-  each have produced a finding.
+- Fixture transcripts that reproduce the two 2026-07-14 classes (20 hook-blocked
+  `head` calls from `prefer_tools.py`; 20 "modified since read" errors on one
+  `state.json`) each produce their finding.
 
 ## Functional Decomposition
 
@@ -105,9 +106,9 @@ No dependencies - built first.
 **Goal**: Event mining proven on fixtures.
 
 **Tasks**:
-- [ ] Implement audit_frictions.py + tests (no deps) - Acceptance: fixtures cover: is_error-only counting (a fixture line CONTAINING an error string but not is_error must count zero - the overrun regression pinned as a test), full-message retention (a 500-char error asserted byte-identical in output), hook-block parsing incl. unparseable bucket, edit-thrash ranking, each threshold firing and staying quiet.
+- [ ] Implement audit_frictions.py + tests (no deps) - Acceptance: fixtures cover: is_error-only counting (a fixture line CONTAINING an error string but not is_error must count zero - the overrun regression pinned as a test), full-message retention (a 500-char error asserted byte-identical in output), hook-block parsing incl. unparseable bucket, edit-thrash ranking, each threshold firing and staying quiet, and the two 2026-07-14 class fixtures of the Success Metrics each yielding their finding (LOW hook-blocked `head`, MEDIUM modified-since-read on `state.json`).
 
-**Exit Criteria**: pytest green.
+**Exit Criteria**: pytest for `test_audit_frictions.py` green.
 
 ### Phase 1: Core
 **Goal**: Skill wraps the script.

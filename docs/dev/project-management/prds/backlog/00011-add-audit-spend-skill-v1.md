@@ -23,7 +23,8 @@ start biting.
 ### Target Users
 
 The maintainer running periodic health checks; the tiering program
-(~/.claude PRDs 00075-00079) which needs model-mix evidence.
+(~/.claude PRDs 00075-00079; link-ok: home-repo PRD numbers) which needs
+model-mix evidence.
 
 ### Success Metrics
 
@@ -53,8 +54,8 @@ The maintainer running periodic health checks; the tiering program
 #### Feature: Markdown report artifact
 - **Description**: besides stdout JSON, write a dated report.
 - **Inputs**: metrics + findings.
-- **Outputs**: `~/.claude/dev/local/audit-results/audit-spend-<YYYY-MM-DD>.md`.
-- **Behavior**: overwrite same-day file (idempotent reruns).
+- **Outputs**: `docs/dev/project-management/audit-results/audit-spend-<YYYY-MM-DD>.md` under the working directory, like the orchestrator report (link-ok: written at run time).
+- **Behavior**: overwrite same-day file (idempotent reruns); create the directory when it is missing.
 
 ## Structural Decomposition
 
@@ -99,7 +100,7 @@ No dependencies - built first.
 **Goal**: Deterministic mining proven on fixtures.
 
 **Tasks**:
-- [ ] Implement audit_spend.py + test_audit_spend.py (no deps) - Acceptance: fixtures cover usage aggregation, sidechain split, first-turn median, model mix, each threshold firing and staying quiet, malformed-line tolerance with fail-loud counts, the zero-projects error exit, and a fixture test that asserts the scan completes in under 60 seconds.
+- [ ] Implement audit_spend.py + test_audit_spend.py (no deps) - Acceptance: fixtures cover usage aggregation, sidechain split, first-turn median, model mix, each threshold firing and staying quiet, malformed-line tolerance with fail-loud counts, the zero-projects error exit, the dated report written to the "Markdown report artifact" path under a tmp working directory, and a fixture test that asserts the scan completes in under 60 seconds.
 
 **Exit Criteria**: pytest for `test_audit_spend.py` green.
 

@@ -2,6 +2,7 @@
 
 > Source: evolution assessment 2026-07-08, finding C8 (MED); re-verified 2026-07-09: `import yaml` at `skills/audit-authoring/scripts/validate_skill.py:16`, `validate_skill()` spans `:53-211` (159 lines), invoked via bare `python3` (`skills/audit-authoring/SKILL.md:37`), and no test file exists for it - the only untested script in an otherwise fully covered repo.
 > Target repo: **claude-checkup** plugin (`audit-authoring` skill).
+> Prerequisite: PRD 00006, which creates `lib/frontmatter.py` with `fields(text)`. This PRD extends that file.
 
 ## Overview
 
@@ -33,10 +34,10 @@ The maintainer running `audit authoring` on any machine (including fresh ones wi
 The validator runs anywhere Python runs.
 
 #### Feature: Frontmatter parse via lib helper
-- **Description**: Replace `yaml.safe_load` with the shared stdlib helper (`lib/frontmatter.py` - reuse it if PRD 00006 already created it, otherwise create it here with the same contract).
-- **Inputs**: the frontmatter block between `---` fences.
-- **Outputs**: a dict of top-level fields sufficient for the validator's checks: string scalars (quoted and plain), block scalars (`|`, `>`, chomping variants) for `description`, booleans, and simple one-level lists (for `allowed-tools`/`paths`).
-- **Behavior**: constructs beyond the subset (deep nesting under `metadata`/`hooks`, anchors, flow mappings) do not crash: the affected field is reported via a warning naming the limitation, and field-name extraction (needed for the ALLOWED_FIELDS check) still succeeds. Bootstrap `lib` onto sys.path with the proven `skills/audit-config/scripts/audit_config.py:18-24` pattern.
+- **Description**: Replace `yaml.safe_load` with `typed_fields(text)`, a second function this PRD adds to `lib/frontmatter.py` (created by PRD 00006, whose `fields(text)` stays unchanged).
+- **Inputs**: SKILL.md text, the same input `fields(text)` takes.
+- **Outputs**: `typed_fields(text) -> tuple[dict[str, str | bool | int | list[str]] | None, list[str]]`. The dict maps each top-level key to a string (plain, quoted, or block scalar `|`/`>` with chomping variants), a bool (`true`/`false`), an int (plain digits, so wrong-typed fields keep today's verdicts), or a one-level list of strings (`- item` lines, for `allowed-tools`/`paths`). The dict is `None` when the block holds a top-level line that is not `key:` form (not a mapping). The list is the "too complex" signal: the top-level keys whose value lies outside the subset (nested mapping such as `metadata`/`hooks`, anchor or alias, flow mapping or flow sequence); those keys are absent from the dict.
+- **Behavior**: constructs beyond the subset never crash: the validator warns "frontmatter too complex for the built-in parser" naming each listed key, and runs the ALLOWED_FIELDS check on the dict keys plus the listed keys. Bootstrap `lib` onto sys.path with the proven `skills/audit-config/scripts/audit_config.py:18-24` pattern.
 
 ### Capability: Reviewable validator
 Small functions, pinned behavior.
@@ -59,7 +60,7 @@ Small functions, pinned behavior.
 
 ```
 lib/
-├── frontmatter.py                     # shared helper (created here or by 00006, one contract)
+├── frontmatter.py                     # created by PRD 00006; this PRD adds typed_fields()
 └── tests/test_frontmatter.py          # block-scalar / list / boolean cases live at the lib level
 skills/
 └── audit-authoring/scripts/
@@ -75,7 +76,8 @@ skills/
 ### Module: lib/frontmatter
 - **Maps to capability**: Stdlib-only frontmatter parsing.
 - **Responsibility**: The repo's one frontmatter parser (retires the PyYAML use; parser.py and audit_context migrate under 00006/later).
-- **Exports**: field extraction for the validator's subset, with an explicit "too complex" signal.
+- **Exports**: `fields(text)` (PRD 00006, unchanged) and `typed_fields(text)` (this PRD, shape in "Feature: Frontmatter parse via lib helper").
+- New symbols: `typed_fields`
 
 ## Dependency Graph
 
@@ -83,7 +85,7 @@ skills/
 - **characterization tests**: No dependencies. Lock current behavior (with PyYAML installed locally) before touching the code.
 
 ### Core Layer (Phase 1)
-- **stdlib swap + split**: Depends on [characterization tests] to prove the rewrite changes nothing it should not.
+- **stdlib swap + split**: Depends on [characterization tests] to prove the rewrite changes nothing it should not, and on PRD 00006 (prerequisite), which creates `lib/frontmatter.py`.
 
 ## Implementation Phases
 
@@ -99,8 +101,8 @@ skills/
 **Goal**: Stdlib-only, small functions, same verdicts.
 
 **Tasks**:
-- [ ] Provide `lib/frontmatter.py` for the validator's subset (reuse 00006's file if landed; else create with that PRD's contract) incl. block scalars and one-level lists, with lib-level tests (depends on: Phase 0). Acceptance: `test_frontmatter.py` covers the subset + the "too complex" signal.
-- [ ] Replace `import yaml` with the helper + sys.path bootstrap; unsupported constructs downgrade to the named warning (depends on: helper). Acceptance: characterization suite still green; a test importing `validate_skill` with `sys.modules["yaml"] = None` (import blocked) passes - observed red against the old code.
+- [ ] Extend `lib/frontmatter.py` (created by PRD 00006) with `typed_fields(text) -> tuple[dict[str, str | bool | int | list[str]] | None, list[str]]`, leaving `fields(text)` unchanged (depends on: Phase 0). Acceptance: `lib/tests/test_frontmatter.py` gains table-driven cases for plain, quoted and block scalars (`|`, `>`, `>-`), `true`/`false`, plain digits, a one-level list, a non-mapping block (`None`), and each "too complex" construct (nested `metadata:` map, anchor, flow mapping, flow sequence) listed by key; the existing `fields` tests still pass.
+- [ ] Replace `import yaml` with `typed_fields` + sys.path bootstrap; unsupported constructs downgrade to the named warning (depends on: helper). Acceptance: characterization suite still green; a test importing `validate_skill` with `sys.modules["yaml"] = None` (import blocked) passes - observed red against the old code.
 - [ ] Split `validate_skill()` into per-concern helpers, each under 50 lines (depends on: swap, same commit series). Acceptance: characterization suite green; no function in the file exceeds 50 lines (checked in review).
 - [ ] Add `encoding="utf-8"` and the unreadable-file error path (depends on: split). Acceptance: invalid-UTF-8 fixture yields the clear error and exit 1 - observed red (traceback) against the old code.
 - [ ] Update the CI install line if PRD 00007's workflow landed with a PyYAML mention, and re-verify `skills/audit-authoring/SKILL.md:37`'s invocation needs no change (depends on: swap). Acceptance: `rg -n "yaml" ` over the repo shows no import; SKILL.md untouched or corrected.
@@ -120,5 +122,5 @@ skills/
 ## Risks
 
 - **Subset parser under-parses real YAML**: some third-party skill uses a construct the subset misreads silently (not just unsupported-loudly). Mitigation: the lib tests enumerate the subset's edges; anything outside it must route to the "too complex" warning, and the characterization table includes the repo's own eight-plus SKILL.md files as fixtures.
-- **Helper collision with 00006**: both PRDs can create `lib/frontmatter.py`. Mitigation: one contract stated in both; whichever lands first creates it, the second extends its tests only.
+- **Helper collision with 00006**: PRD 00006 creates `lib/frontmatter.py` with `fields(text) -> dict[str, str]`. Mitigation: this PRD only adds `typed_fields` beside it and never changes `fields` or its tests.
 - **Contract drift during the split**: a mechanical split can reorder warnings. Mitigation: characterization tests assert full lists, not membership, so ordering changes surface and get decided consciously.

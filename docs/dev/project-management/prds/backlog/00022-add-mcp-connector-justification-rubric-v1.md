@@ -3,6 +3,7 @@
 > Source: ECC catchup 2026-06-19. Adapts ECC's `docs/MCP-CONNECTOR-POLICY.md`.
 > Target repo: **claude-checkup** plugin (`audit-mcp-health` skill).
 > **Priority: LOW** - see the caveat below; the per-session token tax this targets is already largely mitigated by this harness's deferred MCP schemas.
+> Renumbered 2026-12-10 (was 00002) so it runs after PRD 00005, which corrects Step 1 and Step 3 of the same SKILL.md.
 
 ## Overview
 
@@ -21,6 +22,7 @@ The maintainer doing periodic MCP hygiene who wants a keep/replace/drop recommen
 - `audit-mcp-health` emits, per configured server, a rubric verdict - `keep` / `replace` / `drop` - with the failing prong named.
 - For `replace` verdicts it names the CLI/skill substitute (e.g., a server wrapping `gh` → use `gh` directly).
 - The deferral caveat is stated in the report so the user weights recommendations correctly.
+- `skills/audit-mcp-health/SKILL.md` holds a worked example table with one row per verdict.
 
 ### Non-Goals
 - Auto-removing servers. This recommends; the actual edit is manual or via the separate remediation skill (`00001`).
@@ -49,6 +51,12 @@ Score each server against the two-prong rubric.
 - **Outputs**: a one-line caveat in the report header.
 - **Behavior**: rank impact by startup/auth/clutter, not per-session tokens.
 
+#### Feature: Worked example table
+- **Description**: A table in the SKILL.md that shows the rubric applied to three example servers.
+- **Inputs**: none (static examples, not the user's live servers).
+- **Outputs**: a markdown table with columns Server, Universal?, MCP beats CLI?, Verdict, Failing prong, Substitute, and exactly three rows: a live-browser debug server (`keep`, both prongs hold), a server that wraps one-shot REST calls of a CLI such as `gh` (`replace`, substitute named), a server that never connects (`drop`).
+- **Behavior**: the Verdict cell holds the bare enum value, so the rows are checkable with `rg`.
+
 ## Structural Decomposition
 
 ### Repository Structure (claude-checkup repo)
@@ -56,7 +64,7 @@ Score each server against the two-prong rubric.
 ```
 skills/
 └── audit-mcp-health/
-    └── SKILL.md              # extend the report with a rubric section + substitute map
+    └── SKILL.md              # extend the report with a rubric section + substitute map + worked example table
 ```
 
 No new skill - this sharpens the existing report.
@@ -70,28 +78,17 @@ No new skill - this sharpens the existing report.
 ## Dependency Graph
 
 ### Foundation Layer (Phase 0)
-- **rubric + map**: No dependencies. Encode the two-prong test and the substitute lookup in the skill.
-
-### Core Layer (Phase 1)
-- **worked example**: Depends on [rubric]. Apply to the user's current servers as the reference run.
+- **rubric + map + worked example**: No code dependencies. Encode the two-prong test, the substitute lookup and the worked example table in the skill. Runs after PRD 00005 (same SKILL.md).
 
 ## Implementation Phases
 
 ### Phase 0: Foundation
-**Goal**: The rubric lives in the skill.
+**Goal**: The rubric and its worked example live in the skill.
 
 **Tasks**:
-- [ ] Add the two-prong rubric, substitute map, and deferral caveat to `audit-mcp-health/SKILL.md` (no deps) - Acceptance: the skill describes how to assign `keep`/`replace`/`drop` and names the failing prong.
+- [ ] Add the two-prong rubric, substitute map, deferral caveat and the worked example table of "Feature: Worked example table" to `skills/audit-mcp-health/SKILL.md` (no deps) - Acceptance: `rg -n "\| (keep|replace|drop) \|" skills/audit-mcp-health/SKILL.md` prints exactly three lines, one per verdict; `rg -n "failing prong" -i skills/audit-mcp-health/SKILL.md` prints at least one line.
 
-**Exit Criteria**: Rubric documented; verdict definitions unambiguous.
-
-### Phase 1: Core
-**Goal**: Prove it on the real config.
-
-**Tasks**:
-- [ ] Run the rubric against the user's current servers (e.g. `context7`, `context-mode`, `cloudflare`, `excalidraw`, `mermaid`, …) (depends on: Phase 0) - Acceptance: each gets a verdict + reason; a stateful one (chrome-devtools-style) → `keep`; a stateless API wrapper → `replace` with a named substitute.
-
-**Exit Criteria**: A worked example report exists for the current setup.
+**Exit Criteria**: The Phase 0 Acceptance commands pass.
 
 ## Test Strategy
 

@@ -11,6 +11,7 @@ The scripted MCP risk checks scan a location that is empty in practice, so they 
 1. **Wrong source**: `check_mcp` (`skills/audit-config/scripts/checks_security.py:33-51`) only ever receives the four settings files `audit_config.py` loads (`:49-58`, fed per-file at `:67`). On the reference machine `settings.json` holds **no** `mcpServers` key at all (verified 2026-07-09). Real definitions live elsewhere: `~/.claude.json` (top-level `mcpServers` plus per-project `projects.<path>.mcpServers`), project `.mcp.json`, and plugin manifests - live example: `plugins/cache/context-mode/context-mode/1.0.162/.claude-plugin/plugin.json` carries an `mcpServers` block. The npx `-y`, `0.0.0.0`, and env-secret checks therefore fire on nothing.
 2. **Settings `env` never secret-scanned**: `check_secrets` (`skills/audit-config/scripts/checks_security.py:54-71`) reads only CLAUDE.md files, and `check_mcp` scans only each *server's* `env`. The top-level `env` block of settings.json (a KNOWN_KEY) is never checked against `SECRET_PATTERNS`, though it is a natural place to paste a token.
 3. **Skill prose half-wrong**: `audit-mcp-health/SKILL.md` Step 1 (line 12) names `~/.claude/settings.json` as *the* global source. Lines 14-19 already point projects at `.mcp.json` and `projects.<path>.mcpServers` (fixed earlier), but the global step still reads the near-empty file, and plugin-manifest servers are absent everywhere.
+4. **Step 3 reads a retired source**: `skills/audit-mcp-health/SKILL.md:41-53` searches the retired instincts directory with the native `Grep` tool (line 46), which this build does not register. No current source records MCP tool calls: `~/.claude/warden-audit.jsonl` holds Bash commands only (verified 2026-12-10: its only `mcp__` hits sit inside Bash command strings). Moved here from PRD 00018 (R2, line 46) on 2026-12-10.
 
 ### Target Users
 The maintainer running MCP hygiene who needs the risk checks to inspect the servers that actually run, not a config location that stays empty.
@@ -19,10 +20,11 @@ The maintainer running MCP hygiene who needs the risk checks to inspect the serv
 - The scripted audit enumerates MCP definitions from every real source - the four settings files, `~/.claude.json` (top-level + per-project), the project's `.mcp.json`, and each active plugin version's `.claude-plugin/plugin.json` - and labels findings with their source.
 - A hardcoded secret in any settings level's top-level `env` block yields a CRITICAL finding.
 - `audit-mcp-health` Step 1 names the same source list; the global step no longer treats settings.json as the only global source.
+- `audit-mcp-health` Step 3 reads no retired source and calls no unregistered tool; it reports last-used as "unknown" because no source records MCP tool calls.
 - Fixture-backed tests cover one finding per source kind, each red against the old code.
 
 ### Non-Goals
-- The connector-justification rubric (PRD `00002` owns that; this PRD only fixes inputs).
+- The connector-justification rubric (PRD 00022 owns that and runs after this PRD; this PRD only fixes inputs).
 - Auto-removing or editing server configs (consent boundary unchanged).
 - Live connectivity checks (Step 2 of the skill already covers the deferred-tool list).
 - Promoting the enumerator into `lib/` (single consumer today; extract when a second audit needs it).
@@ -53,6 +55,12 @@ The prose audit reads the same reality.
 - **Outputs**: global sources = `~/.claude.json` (top-level `mcpServers`) and `~/.claude/settings.json`; plugin sources = active plugin manifests; existing project guidance kept.
 - **Behavior**: source labels in the report gain "plugin:<name>" alongside "global"/"project".
 
+#### Feature: Step 3 usage source
+- **Description**: Replace the Step 3 search of the retired instincts directory with a plain statement that MCP usage is not tracked.
+- **Inputs**: SKILL.md Step 3 (lines 41-53).
+- **Outputs**: Step 3 says that no telemetry source records MCP tool calls (the warden audit log holds Bash commands only), so "Last Used" is "unknown" for every server and Step 5 skips the never-used category.
+- **Behavior**: Step 3 makes no tool call; the Step 4 table keeps its "Last Used" column, filled with "unknown".
+
 ## Structural Decomposition
 
 ### Repository Structure (claude-checkup repo)
@@ -64,7 +72,7 @@ skills/
 │   ├── audit_config.py       # feed check_mcp from iter_mcp_sources; call env scan
 │   └── test_checks.py        # per-source fixtures + env-secret tests
 └── audit-mcp-health/
-    └── SKILL.md              # Step 1 source list corrected; plugin manifests added
+    └── SKILL.md              # Step 1 source list corrected; plugin manifests added; Step 3 usage source
 ```
 
 ### Module: checks_security
@@ -98,6 +106,7 @@ skills/
 **Tasks**:
 - [ ] In `audit_config.run()`, replace the per-settings-file `check_mcp` call with iteration over `iter_mcp_sources`, and call `check_settings_env` in the per-file loop (depends on: Phase 0). Acceptance: end-to-end run over a fixture config dir reports an npx `-y` server defined only in a plugin manifest; suite green.
 - [ ] Rewrite `audit-mcp-health/SKILL.md` Step 1: global = `~/.claude.json` + settings.json, add active plugin manifests, keep the project guidance and the `$CLAUDE_CONFIG_DIR` note (depends on: Phase 0 source list). Acceptance: Step 1 names all five source kinds; the source column values include plugin servers.
+- [ ] Rewrite `skills/audit-mcp-health/SKILL.md` Step 3 as "Feature: Step 3 usage source" states (no deps). Acceptance: `rg -n "instincts|Grep" skills/audit-mcp-health/SKILL.md` prints nothing; `rg -n "not tracked" skills/audit-mcp-health/SKILL.md` prints the Step 3 line.
 
 **Exit Criteria**: `audit config` on the reference machine reports on the plugin-manifest server (context-mode) instead of nothing; SKILL.md and script agree on sources.
 
@@ -114,5 +123,5 @@ skills/
 ## Risks
 
 - **`~/.claude.json` is large and harness-owned**: schema may shift under us. Mitigation: read only the two `mcpServers` shapes, tolerate absence, and surface (not swallow) parse failures.
-- **SKILL.md churn against 00002**: PRD 00002 edits the same SKILL.md (rubric). Mitigation: sequence the two adjacently in the backlog run order; this PRD touches only Step 1, 00002 touches the report/rubric steps.
+- **SKILL.md churn against 00022**: PRD 00022 edits the same SKILL.md (rubric). Mitigation: 00022 runs after this PRD; this PRD touches Step 1 and Step 3, 00022 touches the report/rubric steps.
 - **Settings.json-can't-hold-mcpServers uncertainty**: the assessment flagged this claim UNVERIFIED, so settings files stay in the source list (harmless if always empty) rather than being dropped.

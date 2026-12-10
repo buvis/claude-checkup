@@ -47,9 +47,9 @@ The maintainer; any plugin-install or rules-edit session that wants a quick
 
 #### Feature: prefix-history ledger
 - **Description**: append-only history with budget comparison.
-- **Inputs**: measured tokens; `--budget` (default 50000); history file `~/.claude/dev/local/audit-results/prefix-history.jsonl`.
+- **Inputs**: measured tokens; `--budget` (default 50000); history file `--history PATH`, default `~/.local/state/claude-checkup/prefix-history.jsonl` (the repo has no per-machine state convention, so this PRD sets one: machine data lives under `~/.local/state/claude-checkup/`).
 - **Outputs**: appended row `{ts, project, tokens, budget, mode}`; findings: tokens > budget → MEDIUM "boot prefix <n> exceeds budget <b>"; tokens > previous * 1.10 → LOW "prefix creep +<p>% since <date>".
-- **Behavior**: first run (no history) records baseline and reports INFO only; history is data, lives outside the plugin.
+- **Behavior**: first run (no history) records baseline and reports INFO only; history is data, lives outside the plugin; the script creates the directory when it is missing.
 
 ### Capability: Attribution context
 
@@ -75,7 +75,7 @@ CHANGELOG.md                      # feat entry (same commit)
 ### Module: audit-prefix script
 - **Maps to capability**: Measured probe, Budget and history, Attribution context
 - **Responsibility**: probe orchestration, transcript parse, history append, thresholds; stdlib-only; probe subprocess isolated behind one function for test mocking.
-- **Exports**: CLI (`--budget`, `--skip-probe`, `--project`, `--json-only`).
+- **Exports**: CLI (`--budget`, `--skip-probe`, `--project`, `--history`, `--json-only`).
 
 ### Module: audit-prefix skill prose
 - **Maps to capability**: Budget and history

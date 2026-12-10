@@ -24,9 +24,11 @@ artifacts are actually gone.
 
 ### Success Metrics
 
-- A `tombstones.yaml` register (name, decided-on date, successor, artifact
-  globs) is read and each entry checked: any surviving artifact is reported
-  LOUD with its age-since-death.
+- A JSON register (name, decided-on date, successor, artifact globs) at
+  `~/.local/state/claude-checkup/tombstones.json` is read and each entry
+  checked: any surviving artifact is reported LOUD with its age-since-death.
+  The plugin ships only an example register; the live one is machine data and
+  never lives inside the plugin.
 - On the 2026-07-14 machine state (post-cleanup) the register is green; seeded
   with a pidash entry against pre-cleanup state it would have flagged all six
   hooks plus `~/.pidash`.
@@ -38,11 +40,16 @@ artifacts are actually gone.
 
 #### Feature: Register parse
 - **Description**: read the tombstone register.
-- **Inputs**: `references/tombstones.yaml` (or a per-machine path); each entry:
-  `name`, `decided_on`, `successor`, `artifacts` (glob list).
+- **Inputs**: the live register `--register PATH`, default
+  `~/.local/state/claude-checkup/tombstones.json` (the same per-machine root as
+  PRD 00013's prefix history); a JSON list where each entry has `name`,
+  `decided_on`, `successor`, `artifacts` (glob list).
 - **Outputs**: parsed entries; malformed entries reported, not skipped silently.
 - **Behavior**: an empty or missing register reports "no tombstones tracked" and
-  exits 0 (the tool is opt-in per machine).
+  exits 0 (the tool is opt-in per machine). The plugin ships
+  `references/tombstones.example.json` (one pidash entry) and never reads it as
+  the register; the SKILL.md tells the user to copy it to the live path to
+  start.
 
 #### Feature: Survivor check
 - **Description**: for each tombstone, test whether any named artifact still
@@ -71,7 +78,7 @@ artifacts are actually gone.
 ```
 skills/audit-tombstones/
 ├── SKILL.md                         # Maps to: all features
-├── references/tombstones.yaml       # Maps to: Register parse (seeded example)
+├── references/tombstones.example.json  # Maps to: Register parse (example only)
 ├── scripts/tombstones.py            # Maps to: survivor check + report
 └── scripts/test_tombstones.py       # Maps to: tests
 skills/audit-claude-config/SKILL.md  # Changed: add to umbrella run
@@ -88,7 +95,7 @@ skills/audit-claude-config/SKILL.md  # Changed: add to umbrella run
 ### Foundation Layer (Phase 0)
 No dependencies - built first.
 
-- **register + survivor check**: pure reads of yaml, filesystem, settings.json
+- **register + survivor check**: pure reads of the JSON register, filesystem, settings.json
 
 ### Core Layer (Phase 1)
 - **report + umbrella wiring**: Depends on [register + survivor check]
@@ -102,10 +109,12 @@ No dependencies - built first.
 **Goal**: Register-driven survivor detection.
 
 **Tasks**:
-- [ ] `tombstones.py` + seeded register + tests (no deps) - Acceptance: unit
-  tests cover a green tombstone (all artifacts gone), a survivor (a glob still
-  matches), a settings-string survivor, and a malformed entry; a pidash fixture
-  (pre-cleanup tree) flags six hooks + `~/.pidash`.
+- [ ] `tombstones.py` + example register + tests (no deps) - Acceptance: unit
+  tests, each passing `--register` with a tmp path, cover a green tombstone (all
+  artifacts gone), a survivor (a glob still matches), a settings-string
+  survivor, a malformed entry, and a missing register ("no tombstones tracked",
+  exit 0); a pidash fixture (pre-cleanup tree) flags six hooks + `~/.pidash`; a
+  test asserts `references/tombstones.example.json` parses as JSON.
 
 **Exit Criteria**: detection green with fixtures.
 
