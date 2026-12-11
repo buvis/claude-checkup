@@ -28,7 +28,7 @@ The maintainer running periodic health checks who acts on findings without re-ve
 ### Success Metrics
 
 - A project with a session transcript modified within the window is never reported dormant.
-- Memory staleness never fires on age alone; contradiction findings (missing cited path) quote the citing line so self-documented removals are visible without opening the file.
+- Memory age alone never yields a finding above INFO; contradiction findings (missing cited path) quote the citing line so self-documented removals are visible without opening the file.
 - An orphan project config's fix text is a move, never `rm -rf`: into the sibling `projects-archive/` dir when it exists, else into PRD 00001's trash root.
 - Each fix ships a regression test that fails against the old code.
 
@@ -122,7 +122,7 @@ No dependencies - built first.
 
 ### Critical Scenarios
 - **Happy path**: project with a stale `sessions-index.json` and a transcript modified today → Expected: not dormant.
-- **Edge case**: memory citing a missing path, in a dormant project → Expected: no finding; in an active project → LOW quoting the citing line.
+- **Edge case**: memory citing a missing path → Expected: LOW quoting the citing line. A 60d-old memory with no contradiction, in a dormant project → Expected: no finding; in an active project → Expected: at most INFO.
 - **Error case**: orphan project config with no `projects-archive/` dir → Expected: fix moves it into the trash root; no `rm -rf` anywhere in the finding.
 - **Fail-first**: dormancy and fix-text tests observed red once against the pre-change code.
 

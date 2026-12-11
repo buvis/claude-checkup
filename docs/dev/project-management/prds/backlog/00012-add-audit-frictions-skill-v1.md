@@ -17,7 +17,7 @@ transcripts. The 2026-07-14 pass found ~150 hook-blocked coreutils calls, ~60
 Edit-before-Read failures, and 100-150 Edits of state.json per batch - weeks
 after the waste started. Worse, ad-hoc mining misleads: a 58-char error
 truncation manufactured a phantom "failing hook" that survived until
-full-message forensics, and `subagent_prompt_overrun` string counts looked
+full-message forensics, and subagent_prompt_overrun string counts looked
 like events until sampled `task_aborts[]` arrays proved empty. The tool must
 encode both lessons: full messages, events only.
 

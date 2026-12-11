@@ -8,9 +8,9 @@
 ### Problem Statement
 audit-sessions is the only scripted skill not built on `lib/` (its imports are pure stdlib: `skills/audit-sessions/scripts/parser.py:8-15`, `skills/audit-sessions/scripts/analyze.py:10-24`; no sys.path bootstrap). Being an island has concrete costs:
 
-1. **C2 - the skill inventory misses every plugin skill.** `load_skill_inventory` globs `plugins/installed/*/skills/*/SKILL.md` (`skills/audit-sessions/scripts/parser.py:332-333`), but the real layout is `plugins/cache/<marketplace>/<plugin>/<version>/skills/` (`lib/plugins.py:3-6`; verified live - the glob returns 0 on the reference machine). About 45 of 77 installed skills are invisible, so the `skill_usage.invoked / never_invoked` output (`skills/audit-sessions/scripts/analyze.py:586-589`) and every skill-effectiveness finding are computed against a fraction of reality. `audit_context._scan_plugins` (`skills/audit-context/scripts/audit_context.py:92-107`) already enumerates correctly via `lib.plugins`; audit-sessions never adopted it.
-2. **Ignores `CLAUDE_CONFIG_DIR`.** `skills/audit-sessions/scripts/analyze.py:596` defaults `--claude-dir` to `Path.home() / ".claude"`, hardcoding what `lib/claude_paths.config_dir()` (`:29-32`) exists to prevent.
-3. **C9 - reimplemented helpers.** `_parse_ts` (`skills/audit-sessions/scripts/parser.py:162-170`) duplicates `_parse_iso` (`lib/claude_paths.py:63-67`); the inline JSONL loop (`skills/audit-sessions/scripts/parser.py:303-315`) duplicates `iter_jsonl` (`lib/claude_paths.py:70-85`) except it tracks line numbers; `_FRONTMATTER_RE` + `_yaml_field` (`skills/audit-sessions/scripts/parser.py:325` on) is the repo's third frontmatter parser.
+1. **C2 - the skill inventory misses every plugin skill.** `load_skill_inventory` globs `plugins/installed/*/skills/*/SKILL.md` (`skills/audit-sessions/scripts/parser.py:332-333`), but the real layout is `plugins/cache/<marketplace>/<plugin>/<version>/skills/` (`lib/plugins.py:3-6`; verified live - the glob returns 0 on the reference machine). About 45 of 77 installed skills are invisible, so the `skill_usage` output (`invoked`, `never_invoked`; `skills/audit-sessions/scripts/analyze.py:586-589`) and every skill-effectiveness finding are computed against a fraction of reality. `audit_context._scan_plugins` (`skills/audit-context/scripts/audit_context.py:92-107`) already enumerates correctly via `lib.plugins`; audit-sessions never adopted it.
+2. **Ignores `CLAUDE_CONFIG_DIR`.** `skills/audit-sessions/scripts/analyze.py:596` defaults `--claude-dir` to `.claude` under `Path.home`, hardcoding what `lib/claude_paths.config_dir()` (`:29-32`) exists to prevent.
+3. **C9 - reimplemented helpers.** `_parse_ts` (`skills/audit-sessions/scripts/parser.py:162-170`) duplicates `_parse_iso` (`lib/claude_paths.py:63-67`); the inline JSONL loop (`json.loads` per line, `skills/audit-sessions/scripts/parser.py:303-315`) duplicates `iter_jsonl` (`lib/claude_paths.py:70-85`) except it tracks line numbers; `_FRONTMATTER_RE` + `_yaml_field` (`skills/audit-sessions/scripts/parser.py:325` on) is the repo's third frontmatter parser.
 
 ### Target Users
 The maintainer running session intelligence who needs "never invoked" verdicts computed over the full skill inventory, and future maintainers who should fix path logic in one place.
@@ -87,6 +87,12 @@ skills/
 - **Maps to capability**: both - consumes lib instead of restating it.
 - **Responsibility**: Transcript parsing and inventory loading only; zero path/format logic of its own.
 - **Exports**: unchanged (`parse_session`, `load_skill_inventory`, dataclasses).
+
+### Module: lib/claude_paths
+- **Maps to capability**: One implementation per helper.
+- **Responsibility**: The one ISO-8601 parser and the one JSONL iterator for every audit.
+- **Exports**: `parse_iso(s)` (with the private `_parse_iso` alias kept), `iter_jsonl_numbered(path)` beside `iter_jsonl`.
+- New symbols: `parse_iso`, `iter_jsonl_numbered`
 
 ### Module: lib/frontmatter
 - **Maps to capability**: One implementation per helper.

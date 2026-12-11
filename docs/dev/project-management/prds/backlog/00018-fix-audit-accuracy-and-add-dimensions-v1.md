@@ -67,7 +67,7 @@ The maintainer running `audit authoring`, and anyone who installs the plugin and
 - **Description**: `dead_references(skill_dir, plugin_root)` reports paths in a SKILL.md body that do not exist.
 - **Inputs**: inline-code and fenced tokens that start with `${CLAUDE_SKILL_DIR}/`, `${CLAUDE_PLUGIN_ROOT}/`, or a first segment `scripts/`, `references/`, `reference/` or `assets/`.
 - **Outputs**: HIGH "skill references missing path <p>" per token whose target is missing.
-- **Behavior**: `${CLAUDE_SKILL_DIR}` and bare first segments resolve against the skill dir; `${CLAUDE_PLUGIN_ROOT}` resolves against the skill dir's grandparent (plugin root) and is checked only for plugin skills. Tokens holding `<`, `*` or `{` after the placeholder are skipped.
+- **Behavior**: `${CLAUDE_SKILL_DIR}` and bare first segments resolve against the skill dir; `${CLAUDE_PLUGIN_ROOT}` resolves against the `plugin_root` argument. The caller passes the skill dir's grandparent as `plugin_root` for a plugin skill (and for this repo's own `skills/`), and `None` for a personal skill; with `None`, `${CLAUDE_PLUGIN_ROOT}` tokens are skipped. Tokens holding `<`, `*` or `{` after the placeholder are skipped.
 
 #### Feature: Non-executable script check (R4)
 - **Description**: `non_executable_scripts(skill_dir)` replaces the model bullets of lines 60-62.
@@ -108,7 +108,7 @@ skills/
 - **Maps to capability**: Deterministic authoring checks
 - **Responsibility**: discover personal and active plugin skills and run the four checks
 - **Exports**: `dead_references`, `non_executable_scripts`, `denied_instructions`, `listing_budget`; CLI `--config DIR` (default: the config dir of `lib/claude_paths.py`) printing findings in the `lib/findings.py` schema
-- New symbols: `dead_references`, `non_executable_scripts`, `denied_instructions`, `listing_budget`, `deny_words`, `skillListingBudgetFraction`, `DENY`
+- New symbols: `dead_references`, `plugin_root`, `non_executable_scripts`, `denied_instructions`, `listing_budget`, `deny_words`, `skillListingBudgetFraction`, `DENY`
 
 ## Dependency Graph
 

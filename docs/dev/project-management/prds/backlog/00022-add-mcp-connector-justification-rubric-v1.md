@@ -8,12 +8,12 @@
 ## Overview
 
 ### Problem Statement
-`audit-mcp-health` flags MCP servers that are disconnected or unused. ECC's connector policy adds a sharper test: a connector earns its slot only if **both** hold - (1) it is **universal** to the user's work, and (2) **MCP genuinely beats a CLI/API-wrapped-in-a-skill** (it needs session state, streaming, an auth handshake, or structured browsing). By that rubric ECC dropped even *actively used* servers - `github`→`gh`, `context7`→a doc-lookup skill, `exa`→native web search, `memory`/`sequential-thinking`→native - keeping only `chrome-devtools`.
+`audit-mcp-health` flags MCP servers that are disconnected or unused. ECC's connector policy adds a sharper test: a connector earns its slot only if **both** hold - (1) it is **universal** to the user's work, and (2) **MCP genuinely beats a CLI/API-wrapped-in-a-skill** (it needs session state, streaming, an auth handshake, or structured browsing). By that rubric ECC dropped even *actively used* servers - `github`→`gh`, context7→a doc-lookup skill, exa→native web search, `memory`/`sequential-thinking`→native - keeping only `chrome-devtools`.
 
 The rubric catches waste that "unused" misses: a server that **is** used but that a CLI would serve with less overhead and a smaller auth surface.
 
 ### Caveat (why LOW priority)
-ECC's headline rationale is that "tool schemas load into every session and tax the context window." This harness already **defers** MCP tool schemas (they load on demand via ToolSearch), so that per-session tax is largely mitigated here. The remaining wins - startup cost, auth surface, config clutter - are real but minor (see `feedback_context_cap_for_cost`). Weight accordingly.
+ECC's headline rationale is that "tool schemas load into every session and tax the context window." This harness already **defers** MCP tool schemas (they load on demand via ToolSearch), so that per-session tax is largely mitigated here. The remaining wins - startup cost, auth surface, config clutter - are real but minor (see the home-repo memory feedback_context_cap_for_cost). Weight accordingly.
 
 ### Target Users
 The maintainer doing periodic MCP hygiene who wants a keep/replace/drop recommendation per server, not just a stale-server flag.
@@ -35,7 +35,7 @@ Score each server against the two-prong rubric.
 
 #### Feature: Per-server rubric
 - **Description**: Evaluate universal? + needs-MCP-not-CLI? for each configured server.
-- **Inputs**: the server list (`~/.claude.json`, project `.mcp.json`) + the existing connectivity/last-used data.
+- **Inputs**: the server list of Step 1 of `skills/audit-mcp-health/SKILL.md` as PRD 00005 leaves it (settings files, `~/.claude.json` top-level and per-project, project `.mcp.json`, active plugin manifests) + the existing connectivity/last-used data.
 - **Outputs**: `{ server, verdict, failingProng, reason }`.
 - **Behavior**: both prongs must hold for `keep`; a stale/unused server still reports `drop` as today, now with a reason.
 

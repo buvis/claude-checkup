@@ -104,6 +104,12 @@ skills/
 - **Responsibility**: Turn `_load` failures into a HIGH Finding plus a `scanned.skipped` entry.
 - **Exports**: unchanged report schema plus `scanned.skipped: [ {file, reason} ]`.
 
+### Module: analyze (sessions audit entry)
+- **Maps to capability**: Loud skip in sessions and context.
+- **Responsibility**: Count sessions that `parse_session` returns `None` for, and report the count with one aggregate INFO finding.
+- **Exports**: unchanged report schema plus a count beside `sessions_skipped_short`.
+- New symbols: `sessions_unparseable`
+
 ### Module: conventions (reference)
 - **Maps to capability**: all - states the contract once.
 - **Responsibility**: "An input that exists but cannot be read or parsed is reported (Finding or skipped entry), never silently dropped. Missing files are not findings."

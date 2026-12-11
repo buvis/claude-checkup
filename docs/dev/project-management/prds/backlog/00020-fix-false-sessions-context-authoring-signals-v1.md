@@ -22,7 +22,7 @@ The maintainer running periodic health checks who acts on findings without re-ve
 
 - No session-audit finding recommends a tool the build does not register; grep/find events are still counted.
 - The context audit's window matches the configured model, and its always-loaded total includes `rules/*.md`, CLAUDE.md imports, SessionStart hook output and the MEMORY.md index.
-- A test fails if either description loses the shipped disambiguation or exceeds 250 characters.
+- A test fails if the orchestrator description loses the shipped disambiguation, or if either description exceeds 250 characters.
 - A TODO inside inline code or a code fence never produces the validator warning; a bare TODO line still does.
 - Each fix ships a regression test that fails against the old code (the trigger test locks shipped behavior, so it passes on day one).
 

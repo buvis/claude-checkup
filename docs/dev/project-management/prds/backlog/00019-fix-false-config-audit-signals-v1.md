@@ -37,7 +37,7 @@ The maintainer running `audit config` who acts on its permission findings withou
 - **Description**: `_observed_tools` reads the `cmd` field of `<config dir>/warden-audit.jsonl` instead of the retired instincts directory.
 - **Inputs**: permission entries; the warden audit log.
 - **Outputs**: "no usage" only for a Bash grant (`Bash(<cmd>:*)` or `Bash(<cmd> ...)`) whose command word never leads a logged `cmd`; one INFO "telemetry absent" when the log does not exist; INFO "usage not tracked" for every non-Bash grant, never "no usage".
-- **Behavior**: telemetry presence is the log file's existence (the instincts entry of `telemetry_sources` no longer decides it); match the grant's command word against the first token of each logged `cmd`; skip malformed lines.
+- **Behavior**: telemetry presence is the log file's existence (the instincts entry of `telemetry_sources` no longer decides it); a missing log returns only the one telemetry-absent INFO and no per-grant finding, as the early return on `any_usage_telemetry` does today (`skills/audit-config/scripts/checks_permissions.py:150-156`); match the grant's command word against the first token of each logged `cmd`; skip malformed lines.
 
 ### Capability: Level-merged deny check
 

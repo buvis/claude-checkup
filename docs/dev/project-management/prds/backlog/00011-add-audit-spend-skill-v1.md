@@ -39,7 +39,7 @@ model-mix evidence.
 
 #### Feature: audit_spend.py
 - **Description**: walk `~/.claude/projects/*/*.jsonl` (recursive, window `--days`, default 14) and aggregate usage.
-- **Inputs**: transcript JSONL (assistant `message.usage` fields; `isSidechain` flag; `message.model`).
+- **Inputs**: transcript JSONL (assistant `message.usage` fields; the transcript's isSidechain flag; `message.model`).
 - **Outputs**: JSON `{audit, scanned, findings, summary, metrics}` where `metrics` carries: totals per token class, weighted shares (relative weights in one documented constant: input 15 / output 75 / cache-read 1.5 / cache-write 18.75 - Opus-relative, shares not dollars), first-turn context median/p90, model mix by turn count, sidechain share, top-5 sessions by weighted cost, per-project rollup.
 - **Behavior**: skip unparseable lines (fail-loud counter in `scanned`, per repo 00003 contract). Canary premise, enforced in code: the scan must find the currently running session's project; zero projects scanned is an error exit, not an empty report.
 

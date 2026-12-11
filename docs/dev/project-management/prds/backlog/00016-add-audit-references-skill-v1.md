@@ -5,7 +5,7 @@
 > (fix-findings).
 >
 > **Scope boundary (do not collide with home PRD 00081):** home
-> `00081-prevent-reference-rot` owns the `dev/local` + project-memory citation
+> `~/.claude/docs/dev/project-management/prds/done/00081-prevent-reference-rot-v1.md` (done) owns the `dev/local` + project-memory citation
 > surface and wires into purge-devlocal and review-prd-backlog. THIS skill owns
 > the **Claude config surface only**: settings.json, hooks, permissions, plugin
 > and skill wiring. The two must not overlap; this PRD's checks explicitly
@@ -132,7 +132,7 @@ No dependencies - built first.
 **Goal**: none - retained for template parity.
 
 **Tasks**:
-- [ ] none
+No tasks.
 
 **Exit Criteria**: n/a.
 

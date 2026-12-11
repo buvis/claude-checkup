@@ -66,7 +66,7 @@ features to components with a native twin.
 - **Description**: determine whether each twin exists and how complete it is in
   the installed Claude Code.
 - **Inputs**: `claude --version` and the settings JSON schema (native flags
-  like `agentPushNotifEnabled`, `enableWorkflows`).
+  like `agentPushNotifEnabled` and enableWorkflows).
 - **Outputs**: per-twin availability.
 - **Behavior**: version and schema are the only ground truth; the skill reads
   no changelog and keeps no state between runs.
@@ -150,7 +150,7 @@ No dependencies - built first.
 **Goal**: none - retained for template parity.
 
 **Tasks**:
-- [ ] none
+No tasks.
 
 **Exit Criteria**: n/a.
 

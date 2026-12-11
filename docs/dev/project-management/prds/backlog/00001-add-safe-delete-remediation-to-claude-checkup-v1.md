@@ -9,7 +9,7 @@
 ### Problem Statement
 claude-checkup's audits already remediate, with confirmation, and already share one consent boundary (`reference/conventions.md`, "Consent and safety boundary", lines 51-59). `audit-config` Step 3 applies a ready `fix` field after asking; `audit-filesystem` Step 4 offers `rm -rf` copy-paste for stale plugin versions, deletion-or-archive for orphan projects, and review-and-remove for memories. What is missing is the half that makes cleanup safe to get wrong:
 
-1. **Reversibility.** The default destructive action is hard `rm -rf` (irreversible). Only orphan *projects* get an archive-move (`~/.claude/projects-archive/`); skills, hooks, rules, plugin versions, and memories are deleted outright.
+1. **Reversibility.** The default destructive action is hard `rm -rf` (irreversible). Only orphan *projects* get an archive-move, into a `projects-archive/` dir under the config dir (`skills/audit-filesystem/SKILL.md:53-56`); skills, hooks, rules, plugin versions, and memories are deleted outright.
 2. **An undo record.** Nothing logs what was deleted or edited, or how to reverse it. After a copy-pasted `rm -rf` or a settings.json edit, there is no trail.
 
 ECC's `config-gc` pairs both: soft-delete first (`.disabled` rename, then a dated trash) plus an append-only journal with per-item undo commands. Porting `config-gc` whole would duplicate the audits the user already has; the reusable delta is just reversibility plus the journal, added to the shared boundary both audits already obey.

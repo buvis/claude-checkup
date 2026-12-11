@@ -1,6 +1,6 @@
 # Test And Slim validate_skill
 
-> Source: evolution assessment 2026-07-08, finding C8 (MED); re-verified 2026-07-09: `import yaml` at `skills/audit-authoring/scripts/validate_skill.py:16`, `validate_skill()` spans `:53-211` (159 lines), invoked via bare `python3` (`skills/audit-authoring/SKILL.md:37`), and no test file exists for it - the only untested script in an otherwise fully covered repo.
+> Source: evolution assessment 2026-07-08, finding C8 (MED); re-verified 2026-07-09: PyYAML at `skills/audit-authoring/scripts/validate_skill.py:16,78` (`import yaml`, then `yaml.safe_load`), `validate_skill()` spans `:53-211` (159 lines), invoked via bare `python3` (`skills/audit-authoring/SKILL.md:37`), and no test file exists for it - the only untested script in an otherwise fully covered repo.
 > Target repo: **claude-checkup** plugin (`audit-authoring` skill).
 > Prerequisite: PRD 00006, which creates `lib/frontmatter.py` with `fields(text)`. This PRD extends that file.
 
@@ -9,7 +9,7 @@
 ### Problem Statement
 `validate_skill.py` is the authoring audit's engine and its weakest part:
 
-1. **Undeclared third-party dependency.** `:16` imports PyYAML - the single non-stdlib import in the whole repo, declared nowhere (no requirements/pyproject exists), and the script runs via bare `python3` (`skills/audit-authoring/SKILL.md:37`). On a machine without PyYAML the authoring audit dies with a raw `ModuleNotFoundError` traceback instead of a result.
+1. **Undeclared third-party dependency.** `:16` imports PyYAML - the single non-stdlib import in the whole repo, declared nowhere (no requirements/pyproject exists), and the script runs via bare `python3` (`skills/audit-authoring/SKILL.md:37`). On a machine without PyYAML the authoring audit dies with a raw ModuleNotFoundError traceback instead of a result.
 2. **159 lines, zero tests.** `validate_skill()` (`:53-211`) is one function four times the 50-line style budget, parsing hostile third-party SKILL.md content, and it is the only script the 107-test suite does not touch. Regressions here are invisible.
 3. **Platform-dependent read.** `:63` calls `skill_md.read_text()` with no `encoding=` - the lone read in the repo without `encoding="utf-8"` - so validation results can differ by locale, and a non-UTF-8 file raises an unhandled exception on some platforms.
 

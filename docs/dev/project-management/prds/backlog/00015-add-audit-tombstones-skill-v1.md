@@ -133,7 +133,7 @@ No dependencies - built first.
 **Goal**: none - retained for template parity.
 
 **Tasks**:
-- [ ] none
+No tasks.
 
 **Exit Criteria**: n/a.
 
