@@ -37,7 +37,7 @@ Score each server against the two-prong rubric.
 - **Description**: Evaluate universal? + needs-MCP-not-CLI? for each configured server.
 - **Inputs**: the server list of Step 1 of `skills/audit-mcp-health/SKILL.md` as PRD 00005 leaves it (settings files, `~/.claude.json` top-level and per-project, project `.mcp.json`, active plugin manifests) + the existing connectivity/last-used data.
 - **Outputs**: `{ server, verdict, failingProng, reason }`.
-- **Behavior**: both prongs must hold for `keep`; a stale/unused server still reports `drop` as today, now with a reason.
+- **Behavior**: both prongs must hold for `keep`; a stale/unused server reports `drop` as today, even when both prongs hold; its failing prong reads "unused" and its reason names the staleness.
 
 #### Feature: Substitute suggestion
 - **Description**: Map common servers to their CLI/skill equivalent.
