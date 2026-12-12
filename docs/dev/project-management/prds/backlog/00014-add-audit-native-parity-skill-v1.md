@@ -12,12 +12,11 @@
 Homegrown components accumulate against a platform that keeps shipping native
 equivalents, and nothing watches the overlap. The 2026-07-14 audit (S6 in
 ~/.claude/docs/dev/project-management/audit-results/2026-07-14-claude-setup-brutal-review.md)
-found six on one machine: a personal `notify.py` beside native
+found five on one machine: a personal `notify.py` beside native
 `agentPushNotifEnabled`, a `review-fanout.workflow.js` beside the native
 Workflow tool (its port PRD parked in hold), `track_cost.py` beside native
 `telemetry/`, the autoclaude loop beside native cron/scheduled agents, warden's
-`ask` surface beside the autoMode classifier, and native Tasks (the review names
-no bespoke twin for it). None of the six existing checkup audits looks for this class, so it
+`ask` surface beside the autoMode classifier. None of the six existing checkup audits looks for this class, so it
 is re-discovered by accident, if at all, and the maintenance bill for a
 superseded component always lands at the worst moment.
 
@@ -55,12 +54,11 @@ features to components with a native twin.
   entries for them get verdicts but never appear as unclassified. Unregistered
   components surface as "unclassified", never ignored; the register is the
   upkeep surface and its staleness is reported, not hidden.
-- **Seed entries** (six, component -> twin): `notify.py` -> the
+- **Seed entries** (five, component -> twin): `notify.py` -> the
   `agentPushNotifEnabled` setting; `review-fanout.workflow.js` -> the native
   Workflow tool; `track_cost.py` -> native telemetry; autoclaude loop -> native
-  cron/scheduled agents; warden ask surface -> the `autoMode` classifier;
-  autopilot task list -> native Tasks (guess: the review names no bespoke twin
-  for Tasks).
+  cron/scheduled agents; warden ask surface -> the `autoMode` classifier.
+  No native Tasks entry: the review names no bespoke twin for it (decided 2026-12-12).
 
 #### Feature: Native-feature detection
 - **Description**: determine whether each twin exists and how complete it is in
@@ -125,12 +123,12 @@ No dependencies - built first.
 **Goal**: Register parses; native detection is correct.
 
 **Tasks**:
-- [ ] Seed `parity-register.json` with the six seed entries + write
+- [ ] Seed `parity-register.json` with the five seed entries + write
   `parity_report.py` detection (no deps) - Acceptance: unit tests cover a
   registered-and-available twin, a registered-and-absent twin, an unclassified
   hook script and an unclassified `*.workflow.js` file (the two enumeration
   rules), and a plugin hook that is never enumerated; a test asserts the
-  shipped register parses as JSON and holds six entries; `claude --version`
+  shipped register parses as JSON and holds five entries; `claude --version`
   parse pinned by a fixture.
 
 **Exit Criteria**: detection green with pinned fixtures.
