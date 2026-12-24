@@ -1,6 +1,7 @@
 """Tests for validate_skill.py."""
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -452,6 +453,142 @@ def test_validates_skills_when_yaml_cannot_be_imported(tmp_path: Path) -> None:
             ["name 'other' does not match directory name 'bad'"],
         ],
     ]
+
+
+UNREADABLE = "SKILL.md could not be read as UTF-8"
+NON_ASCII = skill_text(description="Žluťoučký kůň.", body="Déjà vu - 日本語 🎉")
+
+
+def make_byte_skill(root: Path, data: bytes) -> Path:
+    skill = make_skill(root, None)
+    (skill / "SKILL.md").write_bytes(data)
+    return skill
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param(b"\xff" + skill_text().encode(), id="bad_first_byte"),
+        pytest.param(
+            skill_text(description="Café.").encode("latin-1"), id="latin_1_description"
+        ),
+        pytest.param(skill_text().encode() + b"\xe2\x82", id="truncated_last_char"),
+        pytest.param(skill_text().encode("utf-16"), id="utf_16"),
+    ],
+)
+def test_non_utf8_skill_md_yields_only_the_read_error(
+    tmp_path: Path, data: bytes
+) -> None:
+    skill = make_byte_skill(tmp_path, data)
+    # An empty scripts/ warns on a readable skill; a read failure reports nothing else.
+    (skill / "scripts").mkdir()
+
+    assert validate_skill(skill) == ([UNREADABLE], [])
+
+
+def test_skill_md_that_is_a_directory_yields_only_the_read_error(
+    tmp_path: Path,
+) -> None:
+    skill = make_skill(tmp_path, None)
+    (skill / "SKILL.md").mkdir()
+
+    assert validate_skill(skill) == ([UNREADABLE], [])
+
+
+def test_skill_md_without_read_permission_yields_only_the_read_error(
+    tmp_path: Path,
+) -> None:
+    skill = make_skill(tmp_path, skill_text())
+    skill_md = skill / "SKILL.md"
+    skill_md.chmod(0)
+    try:
+        if os.access(skill_md, os.R_OK):
+            pytest.skip("this user can read a mode-000 file")
+
+        assert validate_skill(skill) == ([UNREADABLE], [])
+    finally:
+        skill_md.chmod(0o600)
+
+
+@pytest.mark.parametrize(
+    ("data", "errors"),
+    [
+        pytest.param(NON_ASCII.encode(), [], id="non_ascii"),
+        pytest.param(
+            skill_text(body="A literal \ufffd is valid.").encode(),
+            [],
+            id="literal_replacement_char",
+        ),
+        pytest.param(
+            b"",
+            ["No YAML frontmatter found (must start with ---)"],
+            id="empty_file",
+        ),
+    ],
+)
+def test_utf8_skill_md_is_not_reported_as_unreadable(
+    tmp_path: Path, data: bytes, errors: list[str]
+) -> None:
+    skill = make_byte_skill(tmp_path, data)
+
+    assert validate_skill(skill) == (errors, [])
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param(b"\xff\xfe\x00", id="binary"),
+        pytest.param(skill_text().encode() + b"\x80", id="bad_byte_after_body"),
+    ],
+)
+def test_cli_reports_non_utf8_skill_md_without_traceback(
+    tmp_path: Path, data: bytes
+) -> None:
+    skill = make_byte_skill(tmp_path, data)
+
+    result = run_cli(skill)
+
+    assert result.returncode == 1, result.stderr
+    assert f"[ERROR] {UNREADABLE}" in result.stdout.splitlines()
+    assert "[WARN]" not in result.stdout
+    assert "Traceback" not in result.stdout + result.stderr
+
+
+def test_cli_decodes_skill_md_as_utf8_under_a_non_utf8_locale(tmp_path: Path) -> None:
+    skill = make_byte_skill(tmp_path, NON_ASCII.encode())
+    env = {
+        **os.environ,
+        "LC_ALL": "C",
+        "PYTHONUTF8": "0",
+        "PYTHONCOERCECLOCALE": "0",
+    }
+    # Guard against a vacuous pass: this environment must really not default to UTF-8.
+    probe = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import codecs, locale;"
+            "print(codecs.lookup(locale.getpreferredencoding(False)).name)",
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert probe.stdout.strip() not in ("", "utf-8"), probe.stderr
+
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), str(skill)],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+    assert (result.returncode, result.stdout) == (
+        0,
+        "Validating skill: demo\n\n[OK] Skill is valid!\n",
+    ), result.stderr
 
 
 def test_repo_skills_have_no_errors_or_complexity_warnings() -> None:
