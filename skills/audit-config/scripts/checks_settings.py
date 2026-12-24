@@ -17,6 +17,9 @@ KNOWN_KEYS = frozenset({
     "extraKnownMarketplaces", "effortLevel", "skipDangerousModePermissionPrompt",
     "model", "preferredNotifChannel", "trustedDirectories", "allowedTools",
     "apiKeyHelper", "customApiKeyResponses", "enableAllProjectMcpServers", "projects",
+    "agentPushNotifEnabled", "autoMode", "skillListingBudgetFraction",
+    "skipAutoPermissionPrompt", "statusLine", "outputStyle", "modelSettings",
+    "feedbackDrafts", "skipWorkflowUsageWarning", "fastMode",
 })
 
 
@@ -28,8 +31,8 @@ def _equal(a, b) -> bool:
 
 def _unknown_keys(settings: dict, label: str) -> list[Finding]:
     return [
-        Finding("MEDIUM", f"unknown settings key '{key}' in {label} (typo?)",
-                "Remove the key or correct the spelling", audit="config")
+        Finding("INFO", f"unknown settings key '{key}' in {label} (typo, or newer than this audit?)",
+                "Check the spelling; no action if Claude Code recognizes the key", audit="config")
         for key in settings
         if key not in KNOWN_KEYS
     ]
