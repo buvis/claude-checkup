@@ -222,3 +222,5 @@
 {"id":"534a050d","kind":"pat","task":"7","queued_at":1798155312,"prompt_bytes":8488}
 {"id":"534a050d","ended_at":1798155333,"elapsed_s":21,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1798155351,"phase":"review","prd":"00008-test-and-slim-validate-skill-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798155371,"phase":"review","prd":"00008-test-and-slim-validate-skill-v1.md"}
+{"kind":"handoff","site":"review","edge":"leave","at":1798155403,"phase":"review","prd":"00008-test-and-slim-validate-skill-v1.md"}
