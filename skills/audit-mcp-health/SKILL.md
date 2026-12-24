@@ -9,16 +9,26 @@ Cross-reference configured MCP servers against the live deferred tool list. Dete
 
 ## Step 1: Gather configured servers
 
-Read `~/.claude/settings.json` and extract the `mcpServers` object. Each key is a server name.
+Collect the `mcpServers` entries from all five source kinds. Each key is a server name. Skip any that do not exist.
 
-Then check project-level MCP configs. Note: `~/.claude/projects/*/` holds session
-transcripts, **not** settings -- do not look there. Project MCP servers live in the
-working directory's `.claude/settings.json` and `.mcp.json`, or under
-`projects.<path>.mcpServers` in `~/.claude.json`. Read whichever exist and extract
-any `mcpServers` entries. (Use `$CLAUDE_CONFIG_DIR` in place of `~/.claude` when it
-is set.) Record for each server:
+1. The four settings files: `~/.claude/settings.json`, `~/.claude/settings.local.json`, and the working directory's `.claude/settings.json` and `.claude/settings.local.json`.
+2. `~/.claude.json`, top-level `mcpServers`.
+3. `~/.claude.json`, `projects.<path>.mcpServers`.
+4. The project `.mcp.json`.
+5. `.claude-plugin/plugin.json` of each active plugin version. Active versions are listed in `~/.claude/plugins/installed_plugins.json`.
+
+`~/.claude.json` is large and can hold secrets. Do not read the whole file. Extract only the server names:
+
+```
+jq '.mcpServers // {} | keys' ~/.claude.json
+jq --arg p "<path>" '.projects[$p].mcpServers // {} | keys' ~/.claude.json
+```
+
+Note: `~/.claude/projects/*/` holds session transcripts, **not** settings -- do not look there.
+(Use `$CLAUDE_CONFIG_DIR` in place of `~/.claude` when it is set. The user file is then
+`$CLAUDE_CONFIG_DIR/.claude.json`, not `~/.claude.json`.) Record for each server:
 - Server name (the JSON key)
-- Source: "global" (from `~/.claude/settings.json`) or "project" with project path
+- Source: "global" (user settings files or top-level `~/.claude.json`), "project" with project path (project settings files, `.mcp.json`, or `projects.<path>`), or "plugin:<name>" (plugin manifest)
 
 If a server name appears in both global and a project config, flag it as a duplicate in findings.
 
