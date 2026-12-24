@@ -1,0 +1,66 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "Plain strings that start with a digit or punctuation are listed as too complex, although the PRD says plain scalars are strings. `description: 3 ways TODO ` plus 2000 characters exits 0, so the TODO and length errors are lost.",
+    "file": "lib/frontmatter.py:168",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "The permission test skips when the process can read mode-000 files. Replace the setup with a scoped `Path.read_text` monkeypatch that raises PermissionError, so coverage is deterministic.",
+    "file": "skills/audit-authoring/scripts/test_validate_skill.py:498",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "The standalone unquoted-colon test repeats a fixture already in CASES with a weaker assertion. Remove the redundant test.",
+    "file": "skills/audit-authoring/scripts/test_validate_skill.py:331",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "The characterization table covers an invalid context string but omits the wrong-type context case. Add `context: 3` with its exact findings.",
+    "file": "skills/audit-authoring/scripts/test_validate_skill.py:212",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "The supplied differential-check results do not establish coverage of quoted delimiters and multiline tagged values. Compare `typed_fields` with `yaml.safe_load` on the parser cases above.",
+    "file": "lib/frontmatter.py:60",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "49 touched tests pass against the pre-change code: test_skill_yields_exact_findings +43 more.",
+    "file": "skills/audit-authoring/scripts/test_validate_skill.py",
+    "reason": "characterization tests pass against the old code by design (PRD Phase 0)"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "`typed_fields` returns `None` as a dict value for bare or null keys, and its annotation adds `None`. The PRD signature has no `None` value.",
+    "file": "lib/frontmatter.py:60",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "The PRD lists the field allowlist as its own helper, but the check is inlined in `_parse_frontmatter` with shape checking and the complexity warning.",
+    "file": "skills/audit-authoring/scripts/validate_skill.py:94",
+    "reason": "single-voice"
+  }
+]
