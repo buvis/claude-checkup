@@ -66,7 +66,7 @@ def _read_object(path: Path, problems: list[Finding]) -> dict | None:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (FileNotFoundError, NotADirectoryError):
         return None
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+    except (OSError, ValueError, RecursionError):
         data = None
     if not isinstance(data, dict):
         _report_unparseable(path, problems)
@@ -90,9 +90,9 @@ def _mcp_containers(config: Path, project_dir: Path, problems: list[Finding]) ->
     yield ".claude.json", data
     projects = data.get("projects")
     if isinstance(projects, dict):
-        for path, entry in sorted(projects.items()):
+        for project_path, entry in sorted(projects.items()):
             if isinstance(entry, dict):
-                yield f".claude.json projects[{path}]", entry
+                yield f".claude.json projects[{project_path}]", entry
 
     yield "project .mcp.json", _read_object(project_dir / ".mcp.json", problems) or {}
 

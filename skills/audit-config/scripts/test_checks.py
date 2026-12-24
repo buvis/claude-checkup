@@ -668,6 +668,17 @@ def test_mcp_sources_non_object_servers_is_info_under_its_label(tmp_path, home, 
     ]
 
 
+@pytest.mark.parametrize("content", [b'{"n": ' + b"9" * 5000 + b"}", b"[" * 100_000], ids=["int", "deep"])
+def test_mcp_sources_reports_json_the_parser_refuses(tmp_path, home, content):
+    config = tmp_path / "claude"
+    _write(config / "settings.json", content)
+
+    found, problems = _scan(config, tmp_path / "repo")
+
+    assert found == []
+    assert _problem_fields(problems) == [_unparseable(config / "settings.json")]
+
+
 def test_mcp_sources_requires_a_problems_list(tmp_path, home):
     with pytest.raises(TypeError):
         iter_mcp_sources(tmp_path, tmp_path)
