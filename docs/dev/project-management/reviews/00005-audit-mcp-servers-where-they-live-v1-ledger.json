@@ -1,0 +1,90 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "With `CLAUDE_CONFIG_DIR` (or `--config-dir`) set to `~/.claude`, the script reads `~/.claude.json`, but the skill says the user file is then `$CLAUDE_CONFIG_DIR/.claude.json`. Script and skill disagree, and one of them silently misses the servers. The `jq` commands (SKILL.md:23-24) also hardcode `~/.claude.json`",
+    "file": "skills/audit-config/scripts/checks_security.py:101",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "The signature differs from the spec. The spec exports `iter_mcp_sources(config, project_dir)`, but the code requires a third `problems` accumulator, and a test pins the TypeError without it (test_checks.py:688)",
+    "file": "skills/audit-config/scripts/checks_security.py:128",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "The plugin manifest is validated, then reopened without exception handling. A concurrent rewrite can invalidate the first check. Handle decoding and shape errors from `read_installed_plugins` and report the existing HIGH finding.",
+    "file": "skills/audit-config/scripts/checks_security.py:119",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "The audit-config skill still says it audits \"settings.json (global + project)\", but it now also reads .claude.json, .mcp.json and plugin manifests",
+    "file": "skills/audit-config/SKILL.md:11",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "The CHANGELOG line does not mention the new HIGH \"audit input unparseable; results incomplete\" finding that users will now see for broken config files",
+    "file": "CHANGELOG.md:20",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "The script labels plugin findings `plugin:<name>@<marketplace>`, while the skill and CHANGELOG say `plugin:<name>`",
+    "file": "skills/audit-config/scripts/checks_security.py:124",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "Unspecified additions: a new INFO finding \"mcpServers is not an inline object; not scanned\", and a new `jq` runtime dependency in the skill with no fallback",
+    "file": "skills/audit-mcp-health/SKILL.md:23",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "Only the first install record per plugin is used. A plugin installed at several scopes with different versions has its other active manifests skipped silently",
+    "file": "lib/plugins.py:50",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "PRD gap: a plugin-root `.mcp.json` is not enumerated, and HTTP server `headers` (for example Bearer tokens in `.claude.json` or `.mcp.json`) are not secret-scanned",
+    "file": "skills/audit-config/scripts/checks_security.py:36",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "The docstring says settings files are parsed once. Both `_load` and `_mcp_containers` parse them. Remove “once”.",
+    "file": "skills/audit-config/scripts/audit_config.py:4",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "The mechanical replay confirms `test_run_reports_settings_mcp_server_exactly_once` and `test_run_with_empty_sources_has_no_mcp_findings` pass against the base. Both preserve existing behavior required by the PRD, so retain them as regression tests.",
+    "file": "skills/audit-config/scripts/test_audit_config.py:159",
+    "reason": "single-voice"
+  }
+]
