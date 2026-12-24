@@ -107,8 +107,8 @@ def test_run_reports_servers_of_every_project_in_claude_json(config, project):
     result = audit_config.run(config, project)
 
     assert _mcp_and_env_findings(result) == [
-        _bind_hit("last", ".claude.json projects[/work/b]"),
         _npx_hit("first", ".claude.json projects[/work/a]"),
+        _bind_hit("last", ".claude.json projects[/work/b]"),
     ]
 
 

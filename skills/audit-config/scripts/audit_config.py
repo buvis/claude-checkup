@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Audit Claude settings: permissions, hooks, cross-level consistency, secrets, MCP risk.
 
-Parses the global and project settings.json/.local.json once and emits a single
-JSON report of Findings. Replaces the old audit-security/permissions/hooks/settings
-skills. Deterministic: same input -> same output.
+Parses the global and project settings.json/.local.json once, scans MCP servers
+from every definition source (settings files, .claude.json, .mcp.json, plugin
+manifests) and emits a single JSON report of Findings. Replaces the old
+audit-security/permissions/hooks/settings skills. Deterministic: same input ->
+same output.
 """
 
 from __future__ import annotations
@@ -29,7 +31,7 @@ def _load(path: Path) -> tuple[dict, str]:
         raw = path.read_text(encoding="utf-8")
         data = json.loads(raw)
         return (data if isinstance(data, dict) else {}), raw
-    except (OSError, json.JSONDecodeError):
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError):
         return {}, ""
 
 
@@ -42,9 +44,9 @@ def _merge(base: dict, overlay: dict) -> dict:
 def run(config: Path, project_dir: Path) -> dict:
     from checks_hooks import check_hooks
     from checks_permissions import check_permissions, check_unused_permissions
-    from checks_security import check_mcp, check_secrets
+    from checks_security import check_mcp, check_secrets, check_settings_env, iter_mcp_sources
     from checks_settings import check_settings
-    from findings import SEVERITIES, sort_findings, to_dict
+    from findings import SEVERITIES, Finding, sort_findings, to_dict
 
     g_settings, g_raw = _load(config / "settings.json")
     g_local, g_local_raw = _load(config / "settings.local.json")
@@ -64,7 +66,12 @@ def run(config: Path, project_dir: Path) -> dict:
             continue
         findings += check_permissions(settings, label, raw)
         findings += check_hooks(settings, label, config)
-        findings += check_mcp(settings, label)
+        findings += check_settings_env(settings, label)
+
+    problems: list[Finding] = []
+    for label, servers in iter_mcp_sources(config, project_dir, problems):
+        findings += check_mcp({"mcpServers": servers}, label)
+    findings += problems
 
     findings += check_secrets(config)
 
