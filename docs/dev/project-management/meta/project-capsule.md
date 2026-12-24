@@ -1,6 +1,6 @@
 # Project Capsule: claude-checkup
 
-Generated: 2026-06-09
+Generated: 2026-12-24
 
 ## Key Invariants
 
@@ -18,15 +18,24 @@ Generated: 2026-06-09
 
 ## Active Work
 
+### Batch 202612241520 (active)
+- wip: 00001-add-safe-delete-remediation-to-claude-checkup-v1 (prose contract in `reference/conventions.md` plus `audit-filesystem` Step 4 and `audit-config` Step 3; PRDs 00009 and 00017 reuse it)
+- backlog: 00003-00009, 00011-00022; hold: 00010
+
 ### Batch 202606091341 (complete)
 - [x] 00001-audit-sessions-analyze-reliability-v1 (2 cycles) — 3 analyze.py defects fixed; doubt-review added 3 more fixes (escape-aware quote masking, evidence schema conformance, de-slop)
 - [x] 00002-audit-accuracy-output-polish-v1 (2 cycles) — four LOW-severity accuracy/output fixes: R4 rule-audit severity scale (audit-authoring/SKILL.md), R5 path-boundary-aware SENSITIVE_PATHS (audit-config/checks_permissions.py, TDD), R6 restored secondary trigger phrases (audit-filesystem/SKILL.md, 235 chars), R7 unclosed-fence over-count (audit-context/audit_context.py, TDD). Doubt-review: 0 FIX/VERIFY, 2 KNOWN (R5 mid-path `/etc` over-flag + tilde/colon scope gaps, both by-design). Full suite 106 passed.
 
 Observations: codex was usage-limited at Phase 8 (exit 4) for PRD 00002 — doubt-review fell back to Claude per the documented fallback path; rubric R1-R5 all pass, coverage gate green. R5's whole-entry boundary scan trades a rare mid-path `/etc` false-positive (over-flag, safe for a security audit) for the required Bash-grant embedding case (`Bash(cat ~/.ssh/id_rsa:*)`); this is by-design and surfaced as KNOWN. Pre-existing ruff debt (S101/SLF001/COM812 etc.) across the audit-sessions scripts remains untouched per surgical-changes; project does not gate on ruff.
 
+## Related context
+
+- `docs/dev/project-management/prds/backlog/00017-add-fix-findings-apply-layer-v1.md:1-9` — 0.0154, scripts the same trash/journal contract; the other hits were PRD 00001 itself.
+- Topic: "reversible cleanup and undo journal for claude-checkup". Index stale in places (portfolio: code stale=269 dead=690, prd stale=66 dead=509).
+
 ## GitHub State
 
-- 0 open issues, 0 open PRs. No releases published (v0.2.0 tagged locally via `chore: release` commit). master CI green / no workflow runs recorded.
+- 0 open issues, 0 open PRs. No GitHub releases (latest release commit v0.2.2). CodeQL on master green (2026-12-23).
 
 ## Project Health
 

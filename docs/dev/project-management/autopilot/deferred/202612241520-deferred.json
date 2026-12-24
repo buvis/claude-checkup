@@ -1,0 +1,12 @@
+{
+  "batch_id": "202612241520",
+  "items": [
+    {
+      "type": "stall",
+      "site": "plan_expansion",
+      "detail": "module_drift (CHANGELOG.md at root, skills/audit-claude-config citation added by design review); note docs/dev/project-management/autopilot/split-notes/00001-add-safe-delete-remediation-to-claude-checkup-v1.md",
+      "op_id": "a6ad072d811c",
+      "prd": "00001-add-safe-delete-remediation-to-claude-checkup-v1.md"
+    }
+  ]
+}
