@@ -156,3 +156,13 @@
 {"id":"b0be5e6f","kind":"ivan","task":"1","queued_at":1798136110,"prompt_bytes":8491}
 {"id":"b0be5e6f","ended_at":1798136129,"elapsed_s":19,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1798136163,"phase":"review","prd":"00007-add-ci-pytest-workflow-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798136176,"phase":"review","prd":"00007-add-ci-pytest-workflow-v1.md"}
+{"id":"cb60ef69","kind":"bob","task":"review-00007c1","queued_at":1798136205,"prompt_bytes":13484}
+{"id":"6fad8660","kind":"carl","task":"review-00007c1","queued_at":1798136205,"prompt_bytes":6603}
+{"id":"cb60ef69","ended_at":1798136818,"elapsed_s":613,"outcome":"ok","detail":null}
+{"id":"6fad8660","ended_at":1798136819,"elapsed_s":614,"outcome":"error","detail":"exit 1"}
+{"id":"37083723","kind":"carl","task":"review-00007c1","queued_at":1798136820,"detail":"retry of 6fad8660"}
+{"id":"37083723","ended_at":1798136836,"elapsed_s":16,"outcome":"error","detail":"retry: exit 1"}
+{"id":"cb60ef69","ended_at":1798136866,"elapsed_s":661,"outcome":"ok","detail":null}
+{"id":"37083723","ended_at":1798136866,"elapsed_s":46,"outcome":"error","detail":null}
+{"kind":"handoff","site":"review","edge":"leave","at":1798136876,"phase":"done","prd":"00007-add-ci-pytest-workflow-v1.md"}
