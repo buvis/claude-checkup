@@ -164,7 +164,8 @@ def _read_scalar(raw: str) -> object:
         return int(value)
     if value[0] in "[{&*" and _may_spill(value):
         return _Unread.DOCUMENT
-    if not value[0].isalpha() and value[0] not in "_(/$":
+    dashed_word = value[0] == "-" and value[1:2].isalpha()  # `-demo` is text, as in YAML
+    if not value[0].isalpha() and value[0] not in "_(/$" and not dashed_word:
         return _Unread.KEY
     if ": " in value or value.endswith(":"):
         return _Unread.NOT_A_MAPPING

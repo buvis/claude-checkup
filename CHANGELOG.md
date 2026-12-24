@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-sessions**: plugin skills are now inventoried from the plugin cache (so `never_invoked` and `skill_unused` can grow sharply, which is not a regression), and `CLAUDE_CONFIG_DIR` is honored.
 - **audit-sessions**: a malformed or non-UTF-8 `installed_plugins.json` no longer crashes the analyzer.
 - **audit-filesystem**: an unreadable plugin manifest no longer marks every plugin cache as orphaned and suggests deleting it.
+- **audit-authoring**: the skill validator no longer needs PyYAML, and frontmatter too complex for its built-in parser is reported as a warning.
 
 ## [0.2.2] - 2026-08-29
 

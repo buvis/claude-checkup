@@ -9,11 +9,16 @@ Usage:
     validate_skill.py <path/to/skill-folder>
 """
 
+from __future__ import annotations
+
 import re
 import sys
 from pathlib import Path
 
-import yaml
+# The shared parser lives in the repo's lib/, three levels above this script.
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+
+from frontmatter import DOCUMENT, typed_fields
 
 MAX_SKILL_NAME_LENGTH = 64
 MAX_DESCRIPTION_LENGTH = 1024
@@ -50,77 +55,94 @@ EFFORT_VALUES = {"low", "medium", "high", "max"}
 SHELL_VALUES = {"bash", "powershell"}
 
 
-def validate_skill(skill_path: Path) -> tuple[list[str], list[str]]:
-    """Validate a skill directory. Returns (errors, warnings)."""
-    errors: list[str] = []
-    warnings: list[str] = []
-
-    skill_md = skill_path / "SKILL.md"
+def _read_skill_md(skill_md: Path, errors: list[str]) -> str | None:
     if not skill_md.exists():
         errors.append("SKILL.md not found")
-        return errors, warnings
+        return None
+    return skill_md.read_text()
 
-    content = skill_md.read_text()
 
+def _parse_frontmatter(
+    content: str, errors: list[str], warnings: list[str]
+) -> tuple[dict, list[str], int] | None:
+    """Return (frontmatter, complex keys, body start), or None if unusable."""
     # Check frontmatter exists
     if not content.startswith("---"):
         errors.append("No YAML frontmatter found (must start with ---)")
-        return errors, warnings
+        return None
 
     match = re.match(r"^---\n(.*?)\n---", content, re.DOTALL)
     if not match:
         errors.append("Invalid frontmatter format (missing closing ---)")
-        return errors, warnings
+        return None
 
-    frontmatter_text = match.group(1)
+    frontmatter, complex_keys = typed_fields(content)
+    if frontmatter is None:
+        errors.append("Frontmatter must be a YAML dictionary")
+        return None
 
-    try:
-        frontmatter = yaml.safe_load(frontmatter_text)
-        if not isinstance(frontmatter, dict):
-            errors.append("Frontmatter must be a YAML dictionary")
-            return errors, warnings
-    except yaml.YAMLError as e:
-        errors.append(f"Invalid YAML in frontmatter: {e}")
-        return errors, warnings
+    if complex_keys:
+        shown = ["<whole block>" if k == DOCUMENT else k for k in complex_keys]
+        warnings.append(
+            f"frontmatter too complex for the built-in parser: {', '.join(shown)}"
+        )
 
     # Check for unexpected fields
-    unexpected_keys = set(frontmatter.keys()) - ALLOWED_FIELDS
+    keys = set(frontmatter) | (set(complex_keys) - {DOCUMENT})
+    unexpected_keys = keys - ALLOWED_FIELDS
     if unexpected_keys:
         errors.append(
             f"Unknown frontmatter field(s): {', '.join(sorted(unexpected_keys))}. "
             f"Allowed: {', '.join(sorted(ALLOWED_FIELDS))}"
         )
 
-    # Validate name
-    name = frontmatter.get("name", "")
-    if name:
-        if not isinstance(name, str):
-            errors.append(f"name must be a string, got {type(name).__name__}")
-        else:
-            name = name.strip()
-            if not re.match(r"^[a-z0-9-]+$", name):
-                errors.append(
-                    f"name '{name}' must be hyphen-case "
-                    "(lowercase letters, digits, and hyphens only)"
-                )
-            elif name.startswith("-") or name.endswith("-") or "--" in name:
-                errors.append(
-                    f"name '{name}' cannot start/end with hyphen "
-                    "or contain consecutive hyphens"
-                )
-            if len(name) > MAX_SKILL_NAME_LENGTH:
-                errors.append(
-                    f"name is too long ({len(name)} chars, max {MAX_SKILL_NAME_LENGTH})"
-                )
-            if name != skill_path.name:
-                warnings.append(
-                    f"name '{name}' does not match directory name '{skill_path.name}'"
-                )
+    return frontmatter, complex_keys, match.end()
 
-    # Validate description
+
+def _check_name(
+    frontmatter: dict, skill_path: Path, errors: list[str], warnings: list[str]
+) -> None:
+    name = frontmatter.get("name", "")
+    if not name:
+        return
+    if not isinstance(name, str):
+        errors.append(f"name must be a string, got {type(name).__name__}")
+        return
+
+    name = name.strip()
+    if not re.match(r"^[a-z0-9-]+$", name):
+        errors.append(
+            f"name '{name}' must be hyphen-case "
+            "(lowercase letters, digits, and hyphens only)"
+        )
+    elif name.startswith("-") or name.endswith("-") or "--" in name:
+        errors.append(
+            f"name '{name}' cannot start/end with hyphen "
+            "or contain consecutive hyphens"
+        )
+    if len(name) > MAX_SKILL_NAME_LENGTH:
+        errors.append(
+            f"name is too long ({len(name)} chars, max {MAX_SKILL_NAME_LENGTH})"
+        )
+    if name != skill_path.name:
+        warnings.append(
+            f"name '{name}' does not match directory name '{skill_path.name}'"
+        )
+
+
+def _check_description(
+    frontmatter: dict,
+    complex_keys: list[str],
+    errors: list[str],
+    warnings: list[str],
+) -> None:
     description = frontmatter.get("description", "")
     if not description:
-        warnings.append("Missing description - this is the primary trigger mechanism")
+        # A description the parser could not read is not a missing one.
+        if not {"description", DOCUMENT} & set(complex_keys):
+            warnings.append(
+                "Missing description - this is the primary trigger mechanism"
+            )
     elif not isinstance(description, str):
         errors.append(f"description must be a string, got {type(description).__name__}")
     else:
@@ -137,6 +159,8 @@ def validate_skill(skill_path: Path) -> tuple[list[str], list[str]]:
         if description.startswith("TODO"):
             errors.append("description still contains TODO placeholder")
 
+
+def _check_typed_fields(frontmatter: dict, errors: list[str]) -> None:
     # Validate boolean fields
     for field in ("disable-model-invocation", "user-invocable"):
         value = frontmatter.get(field)
@@ -174,8 +198,9 @@ def validate_skill(skill_path: Path) -> tuple[list[str], list[str]]:
         if not isinstance(paths, (str, list)):
             errors.append(f"paths must be a string or list, got {type(paths).__name__}")
 
-    # Check body
-    body = content[match.end():].strip()
+
+def _check_body(content: str, body_start: int, warnings: list[str]) -> None:
+    body = content[body_start:].strip()
     if not body:
         warnings.append("SKILL.md body is empty - add instructions")
     elif "TODO" in body:
@@ -189,8 +214,10 @@ def validate_skill(skill_path: Path) -> tuple[list[str], list[str]]:
             "Consider splitting content into references/"
         )
 
-    # Check for broken references (skip inline code spans and fenced blocks
-    # so that examples like `[Author, Date](URL)` are not treated as links)
+
+def _check_references(content: str, skill_path: Path, errors: list[str]) -> None:
+    # Skip inline code spans and fenced blocks so that examples like
+    # `[Author, Date](URL)` are not treated as links
     scannable = re.sub(r"```.*?```", "", content, flags=re.DOTALL)
     scannable = re.sub(r"~~~.*?~~~", "", scannable, flags=re.DOTALL)
     scannable = re.sub(r"``[^`\n]+``", "", scannable)
@@ -202,11 +229,34 @@ def validate_skill(skill_path: Path) -> tuple[list[str], list[str]]:
         if not full_path.exists():
             errors.append(f"Broken reference: [{ref_path}] - file not found")
 
-    # Check for empty resource directories
+
+def _check_resource_dirs(skill_path: Path, warnings: list[str]) -> None:
     for resource_dir in ("scripts", "references", "assets"):
         dir_path = skill_path / resource_dir
         if dir_path.is_dir() and not any(dir_path.iterdir()):
             warnings.append(f"{resource_dir}/ is empty - add content or remove it")
+
+
+def validate_skill(skill_path: Path) -> tuple[list[str], list[str]]:
+    """Validate a skill directory. Returns (errors, warnings)."""
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    content = _read_skill_md(skill_path / "SKILL.md", errors)
+    if content is None:
+        return errors, warnings
+
+    parsed = _parse_frontmatter(content, errors, warnings)
+    if parsed is None:
+        return errors, warnings
+    frontmatter, complex_keys, body_start = parsed
+
+    _check_name(frontmatter, skill_path, errors, warnings)
+    _check_description(frontmatter, complex_keys, errors, warnings)
+    _check_typed_fields(frontmatter, errors)
+    _check_body(content, body_start, warnings)
+    _check_references(content, skill_path, errors)
+    _check_resource_dirs(skill_path, warnings)
 
     return errors, warnings
 
