@@ -4,6 +4,8 @@ Verdict: GO (2026-12-11 closing pass: 0 of 35 Blocking open; `ground_prd.py` 0 b
 
 Update 2026-12-10: the decision walk (end of this report) did steps 2-5 of the path below. Step 1 is partly done: commit bd5325c started tracking `docs/`; the eight dirty tracked files belong to the user and stay uncommitted. Step 6 is left for the older grounding rows.
 
+Update 2026-12-24: step 1 is done. The eight files are committed: `b9fea81` moves the report root to `docs/dev/project-management/`, `bc7f9f9` holds the formatter-only changes. `1e53db5` tracks the capsule and the keepers. The suite passed before the commits (108 tests).
+
 Mode: report-only. Steps 8-9 did not run. No PRD was edited, moved or committed.
 
 Minimal path to GO, in order:
