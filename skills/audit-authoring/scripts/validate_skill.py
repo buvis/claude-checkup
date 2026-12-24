@@ -59,7 +59,11 @@ def _read_skill_md(skill_md: Path, errors: list[str]) -> str | None:
     if not skill_md.exists():
         errors.append("SKILL.md not found")
         return None
-    return skill_md.read_text()
+    try:
+        return skill_md.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        errors.append("SKILL.md could not be read as UTF-8")
+        return None
 
 
 def _parse_frontmatter(

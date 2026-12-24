@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-sessions**: a malformed or non-UTF-8 `installed_plugins.json` no longer crashes the analyzer.
 - **audit-filesystem**: an unreadable plugin manifest no longer marks every plugin cache as orphaned and suggests deleting it.
 - **audit-authoring**: the skill validator no longer needs PyYAML, and frontmatter too complex for its built-in parser is reported as a warning.
+- **audit-authoring**: the skill validator now reports a `SKILL.md` it cannot read as UTF-8 as an error instead of crashing, and reads it as UTF-8 under any locale.
 
 ## [0.2.2] - 2026-08-29
 
