@@ -291,6 +291,48 @@ CASES = [
         "---\n{name: demo, colour: red}\n---\nBody\n",
         warnings=[too_complex("<whole block>")],
     ),
+    # A value the parser cannot read costs its own key, not the other checks.
+    case(
+        "complex_wrapped_description_keeps_context_error",
+        skill_text("context: thread", description="one\n  two"),
+        ["context must be 'fork', got 'thread'"],
+        [too_complex("description")],
+    ),
+    case(
+        "complex_escaped_description_keeps_context_error",
+        skill_text("context: thread", description=r'"one\ntwo"'),
+        ["context must be 'fork', got 'thread'"],
+        [too_complex("description")],
+    ),
+    case(
+        "complex_block_marker_keeps_context_error",
+        skill_text("context: thread", description=">2\n  text"),
+        ["context must be 'fork', got 'thread'"],
+        [too_complex("description")],
+    ),
+    case(
+        "complex_quoted_hash_keeps_context_error",
+        skill_text('metadata: {note: "Issue #123"}\ncontext: thread'),
+        ["context must be 'fork', got 'thread'"],
+        [too_complex("metadata")],
+    ),
+    case(
+        "complex_quoted_apostrophe_keeps_context_error",
+        skill_text('metadata: {author: "O\'Brien"}\ncontext: thread'),
+        ["context must be 'fork', got 'thread'"],
+        [too_complex("metadata")],
+    ),
+    # The quote closes on the context line, so that line is text, not a key.
+    case(
+        "complex_tagged_quote_swallows_context_line",
+        skill_text('context: thread"', description='!!str "first'),
+        warnings=[too_complex("<whole block>")],
+    ),
+    case(
+        "stray_text_line_after_keys",
+        skill_text("just text"),
+        ["Frontmatter must be a YAML dictionary"],
+    ),
     case(
         "complex_unknown_field",
         skill_text("zeta: 1\ncolour:\n  a: b"),
