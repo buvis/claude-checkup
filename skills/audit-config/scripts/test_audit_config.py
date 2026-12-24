@@ -225,3 +225,114 @@ def test_run_with_nothing_to_scan_is_empty(tmp_path):
     result = audit_config.run(tmp_path / "absent", tmp_path / "absent")
     assert result["findings"] == []
     assert result["summary"]["CRITICAL"] == 0
+
+
+def _malformed_hit(name, fields, source):
+    title = f"MCP server '{name}' has malformed {fields}; results incomplete"
+    return ("HIGH", title, source)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("command", None),
+        ("command", 5),
+        ("command", ["npx"]),
+        ("args", 5),
+        ("args", 0),
+        ("args", "--host"),
+        ("args", {}),
+        ("env", ["A=1"]),
+        ("env", []),
+        ("env", "A=1"),
+    ],
+)
+def test_run_reports_malformed_server_field_and_still_reports_sibling(config, project, field, value):
+    servers = {"broken": {"command": "srv", field: value}, "wide": _bind("0.0.0.0")}
+    _write(project / ".mcp.json", {"mcpServers": servers})
+
+    result = audit_config.run(config, project)
+
+    assert _mcp_and_env_findings(result) == sorted([
+        _malformed_hit("broken", field, "project .mcp.json"),
+        _bind_hit("wide", "project .mcp.json"),
+    ])
+    [finding] = [f for f in result["findings"] if "malformed" in f["title"]]
+    assert "Fix the server definition, then re-run the audit" in finding.values()
+    assert "config" in finding.values()
+
+
+def test_run_checks_the_remaining_fields_of_a_malformed_server(config, project):
+    token = "ghp_" + "a" * 36
+    servers = {
+        "listenv": {**_npx("-y", "pkg"), "env": ["A=1"]},
+        "nocmd": {**_token(token), "command": None},
+        "intargs": {**_token(token), "args": 5},
+    }
+    _write(project / ".mcp.json", {"mcpServers": servers})
+
+    result = audit_config.run(config, project)
+
+    source = "project .mcp.json"
+    assert _mcp_and_env_findings(result) == sorted([
+        _malformed_hit("listenv", "env", source),
+        _npx_hit("listenv", source),
+        _malformed_hit("nocmd", "command", source),
+        _token_hit("nocmd", source),
+        _malformed_hit("intargs", "args", source),
+        _token_hit("intargs", source),
+    ])
+
+
+def test_run_names_bad_fields_in_order_for_every_source(config, project):
+    all_bad = {"env": "x", "args": 5, "command": None}
+    _write(config / "settings.json", {"mcpServers": {"every": all_bad}})
+    two_bad = {"env": [], "args": "x", "command": "srv"}
+    _write(config / ".claude.json", {"mcpServers": {"pair": two_bad}})
+    nulls_are_fine = {"args": None, "env": None}
+    _write(project / ".mcp.json", {"mcpServers": {"sparse": nulls_are_fine}})
+    _install(config, {"alpha@market-a": "2.0.0"})
+    manifest = _plugin_manifest(config, "alpha@market-a", "2.0.0")
+    _write(manifest, {"mcpServers": {"shipped": {"command": 7, "env": 7}}})
+
+    result = audit_config.run(config, project)
+
+    assert _mcp_and_env_findings(result) == sorted([
+        _malformed_hit("every", "command, args, env", "global settings.json"),
+        _malformed_hit("pair", "args, env", ".claude.json"),
+        _malformed_hit("shipped", "command, env", "plugin:alpha@market-a"),
+    ])
+
+
+def _install_records(config, plugins):
+    """Write raw install records between two good ones that ship an npx -y server."""
+    for key in ("first@market-a", "last@market-b"):
+        name = key.split("@")[0]
+        manifest = _plugin_manifest(config, key, "1.0.0")
+        _write(manifest, {"mcpServers": {name: _npx("-y", "pkg")}})
+    good = [{"version": "1.0.0"}]
+    records = {"first@market-a": good, **plugins, "last@market-b": good}
+    path = config / "plugins" / "installed_plugins.json"
+    _write(path, {"version": 2, "plugins": records})
+    return path
+
+
+@pytest.mark.parametrize(
+    "record",
+    ["x", 5, None, ["1.0.0"], {"version": 2}, {"version": 0}, {"version": ["1.0.0"]}],
+)
+def test_run_reports_bad_install_record_once_and_scans_good_ones(config, project, record):
+    expected_hits = [
+        _npx_hit("first", "plugin:first@market-a"),
+        _npx_hit("last", "plugin:last@market-b"),
+    ]
+    _install_records(config, {"bare@m": [{}], "nulled@m": [{"version": None}]})
+    accepted = audit_config.run(config, project)
+    assert _unparseable(accepted) == []
+    assert _mcp_and_env_findings(accepted) == expected_hits
+
+    manifest = _install_records(config, {"a@m": [record], "b@m": [record]})
+    result = audit_config.run(config, project)
+
+    assert _unparseable(result) == [("HIGH", str(manifest))]
+    assert _mcp_and_env_findings(result) == expected_hits
