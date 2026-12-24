@@ -150,3 +150,5 @@
 {"id":"8770e4c3","ended_at":1798135871,"elapsed_s":null,"outcome":"ok","detail":"closed-by: artifact"}
 {"id":"68076fda","ended_at":1798135871,"elapsed_s":null,"outcome":"ok","detail":"closed-by: artifact"}
 {"kind":"handoff","site":"review","edge":"leave","at":1798135871,"phase":"done","prd":"00006-route-audit-sessions-through-lib-v1.md"}
+{"kind":"handoff","site":"done","edge":"resume","at":1798135883,"phase":"done","prd":"00006-route-audit-sessions-through-lib-v1.md"}
+{"kind":"handoff","site":"done","edge":"leave","at":1798135905,"phase":"build","prd":"00006-route-audit-sessions-through-lib-v1.md"}
