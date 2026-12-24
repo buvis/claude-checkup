@@ -20,7 +20,7 @@ def test_run_aggregates_sorts_and_is_deterministic(tmp_path):
     sevs = [f["severity"] for f in result["findings"]]
     assert sevs == sorted(sevs, key=order.index)  # most urgent first
     assert result["summary"]["CRITICAL"] >= 1
-    assert any(f["severity"] == "INFO" for f in result["findings"])  # telemetry-absent note
+    assert any("usage telemetry absent" in f["title"] for f in result["findings"])
     assert audit_config.run(config, project) == result  # same input -> same output
 
 

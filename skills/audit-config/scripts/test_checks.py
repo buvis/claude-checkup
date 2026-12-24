@@ -177,7 +177,7 @@ def test_settings_unknown_key_and_dup_mcp_and_deny_override():
         "permissions": {"allow": ["Bash(rm:*)"]},  # circumvents deny -> CRITICAL
     }
     findings = check_settings(global_eff, [("project", overlay)])
-    assert any(f.severity == "MEDIUM" and "unknown settings key" in f.title for f in findings)
+    assert any(f.severity == "INFO" and "unknown settings key" in f.title for f in findings)
     assert any(f.severity == "LOW" and "duplicates global" in f.title for f in findings)
     assert any(f.severity == "CRITICAL" and "global denies" in f.title for f in findings)
 
@@ -187,6 +187,58 @@ def test_settings_divergent_mcp_is_medium():
     overlay = {"mcpServers": {"s": {"command": "b"}}}
     findings = check_settings(global_eff, [("project", overlay)])
     assert any(f.severity == "MEDIUM" and "diverges" in f.title for f in findings)
+
+
+RECENT_KEYS = [
+    "agentPushNotifEnabled",
+    "autoMode",
+    "skillListingBudgetFraction",
+    "skipAutoPermissionPrompt",
+    "statusLine",
+    "outputStyle",
+    "modelSettings",
+    "feedbackDrafts",
+    "skipWorkflowUsageWarning",
+    "fastMode",
+]
+
+
+def _unknown_key_findings(global_eff, overlays):
+    findings = check_settings(global_eff, overlays)
+    return [f for f in findings if "unknown settings key" in f.title]
+
+
+def test_settings_recent_keys_are_known_in_global_and_overlay():
+    settings = dict.fromkeys(RECENT_KEYS, True)
+    assert _unknown_key_findings(settings, []) == []
+    assert _unknown_key_findings({}, [("project", settings)]) == []
+
+
+@pytest.mark.parametrize("key", ["typo_key", "fastModes", "statusline", "autoMod"])
+def test_settings_unknown_global_key_is_one_info_finding(key):
+    findings = check_settings({"fastMode": True, key: 1, "statusLine": {}}, [])
+    assert [(f.severity, f.title, f.fix) for f in findings] == [
+        (
+            "INFO",
+            f"unknown settings key '{key}' in global (typo, or newer than this audit?)",
+            "Check the spelling; no action if Claude Code recognizes the key",
+        )
+    ]
+
+
+def test_settings_each_unknown_key_is_reported_under_its_own_label():
+    overlays = [("project", {"bogus_b": 1, "bogus_c": 2}), ("local", {"bogus_d": 3})]
+    findings = check_settings({"bogus_a": 1}, overlays)
+    expected = [("bogus_a", "global"), ("bogus_b", "project"), ("bogus_c", "project"), ("bogus_d", "local")]
+    assert sorted((f.severity, f.title) for f in findings) == [
+        ("INFO", f"unknown settings key '{key}' in {label} (typo, or newer than this audit?)")
+        for key, label in expected
+    ]
+
+
+def test_settings_empty_input_has_no_findings():
+    assert check_settings({}, []) == []
+    assert check_settings({}, [("project", {})]) == []
 
 
 # --- security (synthetic secrets) ---
