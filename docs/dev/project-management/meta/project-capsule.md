@@ -19,9 +19,9 @@ Generated: 2026-12-24
 ## Active Work
 
 ### Batch 202612241520 (active)
-- wip: 00003-make-audits-fail-loud-on-unreadable-inputs-v1 (five silent-skip sites must report; missing files stay silent; no exit-code change)
-- hold: 00001 (safe-delete remediation; PRDs 00009 and 00017 reuse its contract), 00010
-- backlog: 00004-00009, 00011-00022. 00006 also edits `parser.py`/`analyze.py`
+- wip: 00004-fix-permission-classifier-fail-open-v1 (audit-config classifier: unrecognized grants -> INFO, bare tools -> CRITICAL, rm/dd/shred -> HIGH; KNOWN_KEYS refresh, unknown key -> INFO)
+- hold: 00001 (safe-delete remediation; PRDs 00009 and 00017 reuse its contract), 00003, 00010
+- backlog: 00005-00009, 00011-00022. 00006 also edits `parser.py`/`analyze.py`
 
 ### Batch 202606091341 (complete)
 - [x] 00001-audit-sessions-analyze-reliability-v1 (2 cycles) — 3 analyze.py defects fixed; doubt-review added 3 more fixes (escape-aware quote masking, evidence schema conformance, de-slop)

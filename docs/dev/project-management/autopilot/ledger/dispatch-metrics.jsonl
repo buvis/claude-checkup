@@ -1,3 +1,17 @@
 {"kind":"handoff","site":"build","edge":"resume","at":1798122007,"phase":"build","prd":"00001-add-safe-delete-remediation-to-claude-checkup-v1.md"}
 {"kind":"handoff","site":"build","edge":"resume","at":1798122540,"phase":"build","prd":"00003-make-audits-fail-loud-on-unreadable-inputs-v1.md"}
 {"kind":"handoff","site":"build","edge":"leave","at":1798123339,"phase":"build","prd":"00003-make-audits-fail-loud-on-unreadable-inputs-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798123345,"phase":"build","prd":"00004-fix-permission-classifier-fail-open-v1.md"}
+{"id":"ec6857ad","kind":"tess","task":"1","queued_at":1798123994,"prompt_bytes":19857}
+{"id":"ec6857ad","ended_at":1798124056,"elapsed_s":62,"outcome":"ok","detail":null}
+{"id":"ac4eabca","kind":"ivan","task":"1","queued_at":1798124067,"prompt_bytes":27078}
+{"id":"ac4eabca","ended_at":1798124103,"elapsed_s":36,"outcome":"ok","detail":null}
+{"id":"db9ce432","kind":"pat","task":"1","queued_at":1798124129,"prompt_bytes":15247}
+{"id":"db9ce432","ended_at":1798124147,"elapsed_s":18,"outcome":"ok","detail":null}
+{"id":"52a8e470","kind":"tess","task":"2","queued_at":1798124163,"prompt_bytes":9210}
+{"id":"52a8e470","ended_at":1798124195,"elapsed_s":32,"outcome":"ok","detail":null}
+{"id":"94e7da46","kind":"ivan","task":"2","queued_at":1798124203,"prompt_bytes":30103}
+{"id":"94e7da46","ended_at":1798124220,"elapsed_s":17,"outcome":"ok","detail":null}
+{"id":"54a72890","kind":"pat","task":"2","queued_at":1798124231,"prompt_bytes":10836}
+{"id":"54a72890","ended_at":1798124237,"elapsed_s":6,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"build","edge":"leave","at":1798124259,"phase":"review","prd":"00004-fix-permission-classifier-fail-open-v1.md"}
