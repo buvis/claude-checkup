@@ -19,6 +19,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterable
 
+_LIB = Path(__file__).resolve().parents[3] / "lib"
+if not _LIB.is_dir():
+    sys.exit(f"claude-checkup: shared lib not found at {_LIB}")
+sys.path.insert(0, str(_LIB))
+
 # Re-export parser symbols so existing test imports `analyze.SessionData`
 # (etc.) continue to work without churn.
 from parser import (

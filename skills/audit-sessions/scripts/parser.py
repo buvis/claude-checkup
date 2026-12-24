@@ -14,6 +14,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from claude_paths import iter_jsonl_numbered, parse_iso
+from frontmatter import fields
+
 # -----------------------------------------------------------------------------
 # Data classes (frozen for immutability)
 # -----------------------------------------------------------------------------
@@ -159,17 +162,6 @@ def _is_compaction(entry: dict) -> bool:
     return False
 
 
-def _parse_ts(s: str | None) -> datetime | None:
-    if not s:
-        return None
-    try:
-        if s.endswith("Z"):
-            s = s[:-1] + "+00:00"
-        return datetime.fromisoformat(s)
-    except (ValueError, TypeError):
-        return None
-
-
 def _stringify_input(tinput: Any) -> str:
     if isinstance(tinput, str):
         return tinput
@@ -205,7 +197,7 @@ class _SessionBuilder:
 
     def consume(self, line_no: int, entry: dict) -> None:
         self.message_count = line_no
-        ts = _parse_ts(entry.get("timestamp"))
+        ts = parse_iso(entry.get("timestamp"))
         if ts is not None:
             if self.earliest is None or ts < self.earliest:
                 self.earliest = ts
@@ -301,16 +293,8 @@ def parse_session(path: Path) -> SessionData | None:
         file_path=str(path),
     )
     try:
-        with path.open("r", encoding="utf-8") as fh:
-            for line_no, raw in enumerate(fh, 1):
-                raw = raw.strip()
-                if not raw:
-                    continue
-                try:
-                    entry = json.loads(raw)
-                except json.JSONDecodeError:
-                    continue
-                builder.consume(line_no, entry)
+        for line_no, entry in iter_jsonl_numbered(path):
+            builder.consume(line_no, entry)
     except (OSError, UnicodeDecodeError):
         return None
     if builder.message_count == 0:
@@ -322,7 +306,6 @@ def parse_session(path: Path) -> SessionData | None:
 # Skill inventory loader
 # -----------------------------------------------------------------------------
 
-_FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---", re.DOTALL)
 _QUOTED_RE = re.compile(r'"([^"]+)"')
 
 
@@ -337,41 +320,15 @@ def load_skill_inventory(claude_dir: Path) -> dict[str, SkillMeta]:
             content = skill_md.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
-        m = _FRONTMATTER_RE.match(content)
-        if not m:
-            continue
-        fm = m.group(1)
-        name = _yaml_field(fm, "name")
-        desc = _yaml_field(fm, "description")
+        fm = fields(content)
+        name = fm.get("name", "")
+        desc = fm.get("description", "")
         if not name:
             continue
-        triggers = tuple(_QUOTED_RE.findall(desc)) if desc else ()
+        triggers = tuple(_QUOTED_RE.findall(desc))
         inventory[name] = SkillMeta(
             name=name,
-            description=desc or "",
+            description=desc,
             triggers=triggers,
         )
     return inventory
-
-
-def _yaml_field(fm: str, key: str) -> str:
-    """Extract a YAML scalar field (handles plain and >- block forms)."""
-    lines = fm.splitlines()
-    for i, line in enumerate(lines):
-        if not line.startswith(f"{key}:"):
-            continue
-        rest = line[len(key) + 1 :].strip()
-        if rest in (">-", ">", "|", "|-"):
-            collected: list[str] = []
-            for cont in lines[i + 1 :]:
-                if cont.startswith(("  ", "\t")):
-                    collected.append(cont.strip())
-                else:
-                    break
-            return " ".join(collected)
-        if (rest.startswith('"') and rest.endswith('"')) or (
-            rest.startswith("'") and rest.endswith("'")
-        ):
-            rest = rest[1:-1]
-        return rest
-    return ""

@@ -104,14 +104,15 @@ def test_line_numbers_count_every_skipped_physical_line(tmp_path: Path) -> None:
     ]
 
 
-def test_junk_lines_do_not_change_message_count(tmp_path: Path) -> None:
+def test_message_count_is_the_last_usable_line_number(tmp_path: Path) -> None:
     rows = [_user("one"), _tool_use("Read", "t1"), _user("two")]
     clean = analyze.parse_session(_write_lines(tmp_path / "clean.jsonl", rows))
     dirty = analyze.parse_session(
         _write_lines(tmp_path / "dirty.jsonl", [*JUNK_LINES, *rows, *JUNK_LINES])
     )
     assert clean is not None and dirty is not None
-    assert dirty.message_count == clean.message_count
+    assert clean.message_count == len(rows)
+    assert dirty.message_count == len(JUNK_LINES) + len(rows)
     assert (clean.session_id, dirty.session_id) == ("clean", "dirty")
 
 
