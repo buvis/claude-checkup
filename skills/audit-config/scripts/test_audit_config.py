@@ -336,3 +336,122 @@ def test_run_reports_bad_install_record_once_and_scans_good_ones(config, project
 
     assert _unparseable(result) == [("HIGH", str(manifest))]
     assert _mcp_and_env_findings(result) == expected_hits
+
+
+SETTINGS_FILES = [
+    "claude/settings.json",
+    "claude/settings.local.json",
+    "repo/.claude/settings.json",
+    "repo/.claude/settings.local.json",
+]
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [b'{"n": ' + b"1" * 4301 + b"}", b"[" * 200000],
+    ids=["huge-integer", "deep-nesting"],
+)
+@pytest.mark.parametrize("relative", SETTINGS_FILES)
+def test_run_reports_unloadable_settings_once_and_keeps_scanning(
+    config, project, tmp_path, relative, payload
+):
+    broken = tmp_path / relative
+    _write(broken, payload)
+    good = next(name for name in SETTINGS_FILES if name != relative)
+    _write(tmp_path / good, {"env": {"GH": "ghp_" + "b" * 36}})
+    _write(project / ".mcp.json", {"mcpServers": {"wide": _bind("0.0.0.0")}})
+
+    result = audit_config.run(config, project)
+
+    assert _unparseable(result) == [("HIGH", str(broken))]
+    titles = sorted(title for _, title, _ in _mcp_and_env_findings(result))
+    assert titles == [
+        _bind_hit("wide", "")[1],
+        "hardcoded GitHub personal access token in env.GH",
+    ]
+
+
+def test_run_reports_each_unloadable_settings_file_separately(config, project):
+    deep = config / "settings.json"
+    huge = project / ".claude" / "settings.local.json"
+    _write(deep, b"[" * 200000)
+    _write(huge, b"9" * 5000)
+
+    result = audit_config.run(config, project)
+
+    assert sorted(_unparseable(result)) == sorted([("HIGH", str(deep)), ("HIGH", str(huge))])
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [b'{"n": ' + b"1" * 4300 + b"}", b'{"n": ' + b"[" * 50 + b"]" * 50 + b"}"],
+    ids=["4300-digit-integer", "modest-nesting"],
+)
+def test_run_accepts_large_but_loadable_settings(config, project, payload):
+    for relative in (config / "settings.json", project / ".claude" / "settings.json"):
+        _write(relative, payload)
+
+    result = audit_config.run(config, project)
+
+    assert _unparseable(result) == []
+
+
+NOT_INLINE = "mcpServers is not an inline object; not scanned"
+NON_OBJECTS = [[{"a": 1}], [{"b": 2}, {"c": 3}], ["shared"], "shared", 5]
+
+
+def _run_with_servers(root, filename, global_servers, project_servers):
+    """Audit a fresh tree; return (not-inline findings, every other finding)."""
+    config, project = root / "claude", root / "repo"
+    _write(config / filename, {"mcpServers": global_servers})
+    _write(project / ".claude" / filename, {"mcpServers": project_servers})
+    findings = audit_config.run(config, project)["findings"]
+    hits = [(f["severity"], f["file"]) for f in findings if f["title"] == NOT_INLINE]
+    others = sorted(
+        (f["severity"], f["title"], f["file"]) for f in findings if f["title"] != NOT_INLINE
+    )
+    # Paths differ between trees; strip the root so two runs compare equal.
+    return hits, [tuple(str(part).replace(str(root), "") for part in f) for f in others]
+
+
+@pytest.mark.parametrize("filename", ["settings.json", "settings.local.json"])
+@pytest.mark.parametrize("bad", NON_OBJECTS)
+@pytest.mark.parametrize("bad_side", ["global", "project"])
+def test_run_treats_one_sided_non_object_mcp_servers_as_empty(tmp_path, filename, bad, bad_side):
+    good = {"shared": {"command": "srv"}, "other": {"command": "srv"}}
+    pair = (bad, good) if bad_side == "global" else (good, bad)
+    empty_pair = ({}, good) if bad_side == "global" else (good, {})
+
+    hits, others = _run_with_servers(tmp_path / "bad", filename, *pair)
+    _, baseline = _run_with_servers(tmp_path / "empty", filename, *empty_pair)
+
+    assert [severity for severity, _ in hits] == ["INFO"]
+    if bad_side == "global":
+        assert hits[0][1] == f"global {filename}"
+    else:
+        assert hits[0][1] != f"global {filename}"
+    assert others == baseline
+
+
+@pytest.mark.parametrize("bad", NON_OBJECTS)
+def test_run_reports_non_object_mcp_servers_in_each_bad_file(tmp_path, bad):
+    global_only, _ = _run_with_servers(tmp_path / "g", "settings.json", bad, {})
+    project_only, _ = _run_with_servers(tmp_path / "p", "settings.json", {}, bad)
+
+    hits, others = _run_with_servers(tmp_path / "both", "settings.json", bad, bad)
+    _, baseline = _run_with_servers(tmp_path / "empty", "settings.json", {}, {})
+
+    assert len(global_only) == len(project_only) == 1
+    assert global_only != project_only
+    assert sorted(hits) == sorted(global_only + project_only)
+    assert others == baseline
+
+
+def test_run_still_compares_object_mcp_servers_across_levels(tmp_path):
+    shared = {"shared": {"command": "srv"}}
+
+    hits, both = _run_with_servers(tmp_path / "both", "settings.json", shared, shared)
+    _, one = _run_with_servers(tmp_path / "one", "settings.json", shared, {})
+
+    assert hits == []
+    assert len(both) > len(one)
