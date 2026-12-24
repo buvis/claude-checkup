@@ -10,7 +10,13 @@ from checks_permissions import (
     check_unused_permissions,
     classify_permission,
 )
-from checks_security import check_mcp, check_secrets, find_secret, iter_mcp_sources
+from checks_security import (
+    check_mcp,
+    check_secrets,
+    check_settings_env,
+    find_secret,
+    iter_mcp_sources,
+)
 from checks_settings import check_settings
 
 # --- permissions ---
@@ -682,3 +688,63 @@ def test_mcp_sources_reports_json_the_parser_refuses(tmp_path, home, content):
 def test_mcp_sources_requires_a_problems_list(tmp_path, home):
     with pytest.raises(TypeError):
         iter_mcp_sources(tmp_path, tmp_path)
+
+
+# --- settings env block ---
+
+GHP = "ghp_" + "a1B2c3D4e" * 4
+BEARER = "Bearer " + "z9Y8x7W6" * 3
+
+
+def _env_finding(secret, key, source):
+    title = f"hardcoded {find_secret(secret)} in env.{key}"
+    fix = "Reference an environment variable instead"
+    return ("CRITICAL", title, fix, source, None, "config")
+
+
+@pytest.mark.parametrize(
+    ("key", "secret", "source"),
+    [("GH_TOKEN", GHP, "global settings.json"), ("API_AUTH", BEARER, "project .claude/settings.json")],
+)
+def test_settings_env_secret_is_critical_naming_key_and_file(key, secret, source):
+    findings = check_settings_env({"env": {key: secret}}, source)
+
+    assert find_secret(secret) is not None
+    assert _problem_fields(findings) == [_env_finding(secret, key, source)]
+    assert secret.split()[-1].removeprefix("ghp_") not in repr(findings)
+
+
+def test_settings_env_reports_every_secret_among_harmless_values():
+    env = {"FIRST": GHP, "EDITOR": "vim", "DEBUG": 1, "MIDDLE": BEARER, "LAST": GHP}
+
+    findings = check_settings_env({"env": env}, "local")
+
+    expected = [_env_finding(env[key], key, "local") for key in ("FIRST", "MIDDLE", "LAST")]
+    assert sorted(_problem_fields(findings), key=str) == sorted(expected, key=str)
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["ghp_", "${GITHUB_TOKEN}", "Bearer ${API_TOKEN}", "", None, 7, True, [GHP], {"nested": GHP}],
+)
+def test_settings_env_harmless_or_non_string_value_is_not_reported(value):
+    assert check_settings_env({"env": {"GH_TOKEN": value}}, "global") == []
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        {},
+        {"env": {}},
+        {"env": None},
+        {"env": GHP},
+        {"env": [GHP]},
+        {"env": [["GH_TOKEN", GHP]]},
+        {"env": 7},
+        {"GH_TOKEN": GHP},
+        {"environment": {"GH_TOKEN": GHP}},
+        {"mcpServers": {"s": {"env": {"GH_TOKEN": GHP}}}},
+    ],
+)
+def test_settings_env_scans_only_a_top_level_env_object(settings):
+    assert check_settings_env(settings, "global") == []
