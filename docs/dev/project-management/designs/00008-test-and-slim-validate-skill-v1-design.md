@@ -90,6 +90,23 @@ Messages:
 
 All other strings, constants, `ALLOWED_FIELDS` and exit codes are unchanged.
 
+## Rework amendment, review cycle 1 (R1 to R6)
+
+This section wins over "Interfaces & contracts" where they differ. The PRD is the authority: a value the parser cannot read costs its own key, not the block.
+
+"Closed" means that no quote or bracket can still be open at the end of the value's own lines. Quotes inside a plain value are ordinary characters; a bracket, a comma or a hash inside a closed quoted string is text; a ` #` outside quotes starts a comment. When it is not certain that the value is closed, the outcome stays DOCUMENT.
+
+1. A filled, non-block value owns the indented lines below it (blank and comment lines between them too). A column-0 `- ` or bare `-` line does not belong to a filled value, except to a value made only of `&x`/`!x` words (comment removed), which owns those lines as an empty value does (`tags: !!seq` then `- a` is valid YAML).
+   - Plain start (letter, `_`, `(`, `/`, `$`, or `-` plus a letter) with indented content lines: the key is too complex. If one of its lines, comment removed, contains `: ` or ends in `:`, the result is `(None, [])` (PyYAML rejects it).
+   - Any other start with indented content lines: the key is too complex if raw value plus lines are closed, else DOCUMENT.
+2. A one-line quoted value outside the readable forms (backslash escapes, text after the closing quote): the key is too complex if closed, else DOCUMENT. Same for a list item: the list's key.
+3. A value that starts with `[`, `{`, `&`, `*` or `!`: the key is too complex if closed, else DOCUMENT. The check sees the text before comment removal.
+4. A value that starts with `|` or `>` but is not a readable marker (`>2`, `|2-`, `> text`): the key is too complex, and the blank and indented lines below it are consumed, whatever they contain.
+5. A nested block below an empty value: the key is too complex if the lines together are closed, else DOCUMENT. An apostrophe between two word characters (`it's`) opens nothing. A closing bracket without an opening one stays DOCUMENT (conservative).
+6. A column-0 line that is not a key line, once every earlier value is closed: `(None, [])` when it is a `- ` item, a bare `-`, or a plain line (starts with a letter, digit, `_`, `(`, `/`, `$`, or `-` plus a letter) with no `:` outside its comment. PyYAML rejects all of these. Every other such line stays DOCUMENT (`...`, `? x`, `{}`, quoted or spaced keys, `<<:`, `name:x`): some of them are valid YAML.
+
+Scan for "closed" (`_is_closed`): one left-to-right pass over the key's own lines that knows whether it is in plain text, a flow value, a quoted string or a nested block scalar (whose text opens nothing). A quoted string counts only where YAML starts a token. Quotes and brackets left in plain text must be even or balanced (apostrophes between word characters excluded). Removing strings by a token-position pattern alone was rejected: a quote after a comma in plain text would hide an open bracket. An uncertain position gives DOCUMENT: a quote glued to a `:` after an unquoted flow key, a quote after `?`, a tag with a quote, bracket or comma, mismatched bracket pairs.
+
 ## Data flow
 
 `SKILL.md` bytes -> UTF-8 read (or one error) -> fence check -> `typed_fields` -> mapping/too-complex handling -> per-concern checks -> `(errors, warnings)` -> `main` prints and exits.
@@ -111,7 +128,7 @@ All other strings, constants, `ALLOWED_FIELDS` and exit codes are unchanged.
 ## Risks & edge cases
 
 - Silent misread is the main risk. Before commit, run a throwaway differential check (a script in `docs/dev/tmp/`) of `typed_fields` against `yaml.safe_load` over the lib test inputs, synthetic first-character/comment/list/chomping values, and every SKILL.md under `~/.claude/plugins/cache`: `None` only when `safe_load` raises or returns a non-dict; otherwise each returned value equals PyYAML's, or the key or DOCUMENT is listed.
-- Accepted verdict changes, all a former error or value now the warning: any YAML outside the grammar, including multi-line plain or quoted values (their length and TODO checks are skipped), double-quoted backslashes, flow lists, values starting with a digit or punctuation, unknown keys inside a DOCUMENT block, and most YAML syntax errors.
+- Accepted verdict changes, all a former error or value now the warning: any YAML outside the grammar, including multi-line plain or quoted values and double-quoted backslashes (only that key's length and TODO checks are skipped), flow lists, values starting with a digit or punctuation, unknown keys inside a DOCUMENT block, and most YAML syntax errors.
 - Skills with `metadata:`/`hooks:` maps get one warning. PRD-mandated.
 - Likely next changes: `audit_context` and `parser.py` moving to `typed_fields`; new allowed fields. Neither is boxed in.
 - No state, no migration; rollback is a revert.
