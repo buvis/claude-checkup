@@ -21,7 +21,7 @@ Collect the `mcpServers` entries from all five source kinds. Each key is a serve
 
 ```
 jq '.mcpServers // {} | keys' ~/.claude.json
-jq --arg p "<path>" '.projects[$p].mcpServers // {} | keys' ~/.claude.json
+jq -c '.projects // {} | to_entries[] | {path: .key, servers: (.value.mcpServers // {} | keys)} | select(.servers != [])' ~/.claude.json
 ```
 
 Note: `~/.claude/projects/*/` holds session transcripts, **not** settings -- do not look there.
@@ -42,13 +42,15 @@ Server name normalization in the prefix: spaces become underscores, special char
 - "serena" in settings -> `mcp__serena__*`
 - "youtube_transcript" in settings -> `mcp__youtube_transcript__*`
 
+Plugin servers (source "plugin:<name>") use `mcp__plugin_<plugin>_<server>__*` instead. Match them by that prefix, not by the server name alone.
+
 For each configured server, search the deferred tool list for matching `mcp__*` tool names. Use ToolSearch to query for each server's tools if needed.
 
 Record per server:
 - Tool count (number of matching deferred tool entries)
 - Connection status: "Connected" if tool_count > 0, "Disconnected" if 0
 
-## Step 3: Check session usage history
+## Step 3: Mark usage as unknown
 
 MCP usage is not tracked: no source records MCP tool calls (the warden audit log holds Bash commands only). Record "Last Used" as `unknown` for every server and skip the never-used category in Step 5. Absence of telemetry is not evidence that a server is unused.
 
