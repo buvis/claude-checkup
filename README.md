@@ -70,8 +70,7 @@ Each finding gets a severity, prioritized in the remediation plan:
 
 - Claude Code with plugin support
 - `python3` on PATH (helper scripts for `audit-config`, `audit-filesystem`,
-  `audit-context`, `audit-sessions`)
-- `PyYAML` for the skill validator used by `audit-authoring`
+  `audit-context`, `audit-sessions`, `audit-authoring`)
 - Optional: [warden](https://github.com/buvis/claude-warden) — if installed, the
   orchestrator also runs `/warden:review-decisions`
 
