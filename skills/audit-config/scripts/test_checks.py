@@ -10,7 +10,7 @@ from checks_permissions import (
     check_unused_permissions,
     classify_permission,
 )
-from checks_security import check_mcp, check_secrets, find_secret
+from checks_security import check_mcp, check_secrets, find_secret, iter_mcp_sources
 from checks_settings import check_settings
 
 # --- permissions ---
@@ -425,3 +425,249 @@ def test_check_permissions_with_empty_allow_list_reports_no_grants():
     settings = {"permissions": {"allow": [], "deny": ["Bash(sudo:*)"]}}
     findings = check_permissions(settings, "global", json.dumps(settings))
     assert findings == []
+
+
+# --- MCP definition sources ---
+
+
+@pytest.fixture
+def home(tmp_path, monkeypatch):
+    """Point HOME into the fixture tree so no test reads the real ~/.claude.json."""
+    path = tmp_path / "home"
+    path.mkdir()
+    monkeypatch.setenv("HOME", str(path))
+    return path
+
+
+def _write(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data if isinstance(data, bytes) else json.dumps(data).encode())
+
+
+def _servers(name):
+    return {name: {"command": f"{name}-cmd"}}
+
+
+def _mcp(name):
+    return {"mcpServers": _servers(name)}
+
+
+def _plugin_manifest(config, key, version):
+    name, marketplace = key.split("@")
+    cache = config / "plugins" / "cache" / marketplace / name / version
+    return cache / ".claude-plugin" / "plugin.json"
+
+
+def _install(config, versions):
+    records = {key: [{"version": version}] for key, version in versions.items()}
+    _write(config / "plugins" / "installed_plugins.json", {"version": 2, "plugins": records})
+
+
+def _scan(config, project):
+    problems = []
+    return list(iter_mcp_sources(config, project, problems)), problems
+
+
+def _problem_fields(problems):
+    return [(f.severity, f.title, f.fix, f.file, f.line, f.audit) for f in problems]
+
+
+def _unparseable(path):
+    title = "audit input unparseable; results incomplete"
+    return ("HIGH", title, "Repair the file, then re-run the audit", str(path), None, "config")
+
+
+def _file_sources(config, project):
+    return [
+        config / "settings.json",
+        config / "settings.local.json",
+        project / ".claude" / "settings.json",
+        project / ".claude" / "settings.local.json",
+        config / ".claude.json",
+        project / ".mcp.json",
+        _plugin_manifest(config, "alpha@market-a", "2.0.0"),
+    ]
+
+
+def test_mcp_sources_yields_every_source_once_in_order(tmp_path, home):
+    config, project = tmp_path / "claude", tmp_path / "repo"
+    _write(config / "settings.json", _mcp("g"))
+    _write(config / "settings.local.json", _mcp("gl"))
+    _write(project / ".claude" / "settings.json", _mcp("p"))
+    _write(project / ".claude" / "settings.local.json", _mcp("pl"))
+    projects = {"/work/zeta": _mcp("z"), "/work/alpha": _mcp("a")}
+    _write(config / ".claude.json", {**_mcp("top"), "projects": projects})
+    _write(home / ".claude.json", _mcp("home-decoy"))
+    _write(project / ".mcp.json", _mcp("dotmcp"))
+    _install(config, {"alpha@market-a": "2.0.0", "beta@market-b": "0.3.0"})
+    _write(_plugin_manifest(config, "alpha@market-a", "1.0.0"), _mcp("stale-old"))
+    _write(_plugin_manifest(config, "alpha@market-a", "2.0.0"), _mcp("alpha"))
+    _write(_plugin_manifest(config, "alpha@market-a", "3.0.0"), _mcp("stale-new"))
+    _write(_plugin_manifest(config, "beta@market-b", "0.3.0"), _mcp("beta"))
+    _write(_plugin_manifest(config, "alpha@market-b", "2.0.0"), _mcp("orphan"))
+
+    found, problems = _scan(config, project)
+
+    assert found == [
+        ("global settings.json", _servers("g")),
+        ("global settings.local.json", _servers("gl")),
+        ("project .claude/settings.json", _servers("p")),
+        ("project .claude/settings.local.json", _servers("pl")),
+        (".claude.json", _servers("top")),
+        (".claude.json projects[/work/alpha]", _servers("a")),
+        (".claude.json projects[/work/zeta]", _servers("z")),
+        ("project .mcp.json", _servers("dotmcp")),
+        ("plugin:alpha@market-a", _servers("alpha")),
+        ("plugin:beta@market-b", _servers("beta")),
+    ]
+    assert problems == []
+
+
+@pytest.mark.parametrize(
+    ("config_parts", "expected"),
+    [
+        (("home", ".claude"), "in-home"),
+        (("elsewhere", ".claude"), "in-config"),
+        (("home", ".claude-work"), "in-config"),
+    ],
+)
+def test_mcp_sources_locates_claude_json_by_config_dir(tmp_path, home, config_parts, expected):
+    config = tmp_path.joinpath(*config_parts)
+    _write(config / ".claude.json", _mcp("in-config"))
+    _write(home / ".claude.json", _mcp("in-home"))
+
+    found, problems = _scan(config, tmp_path / "repo")
+
+    assert found == [(".claude.json", _servers(expected))]
+    assert problems == []
+
+
+def test_mcp_sources_missing_files_are_silent(tmp_path, home):
+    not_a_dir = tmp_path / "plain-file"
+    not_a_dir.write_text("x")
+
+    assert _scan(tmp_path / "absent", tmp_path / "absent") == ([], [])
+    assert _scan(not_a_dir, not_a_dir) == ([], [])
+
+
+def test_mcp_sources_empty_or_absent_servers_yield_nothing(tmp_path, home):
+    config, project = tmp_path / "claude", tmp_path / "repo"
+    _write(config / "settings.json", {"mcpServers": {}})
+    _write(config / "settings.local.json", {"mcpServers": None})
+    _write(project / ".claude" / "settings.json", {})
+    _write(config / ".claude.json", {"mcpServers": {}, "projects": {"/w": {"mcpServers": {}}}})
+    _write(project / ".mcp.json", {"mcpServers": None})
+    _write(_plugin_manifest(config, "alpha@market-a", "2.0.0"), _mcp("no-install-manifest"))
+
+    assert _scan(config, project) == ([], [])
+
+
+def test_mcp_sources_reports_every_unparseable_file_and_keeps_appending(tmp_path, home):
+    config, project = tmp_path / "claude", tmp_path / "repo"
+    _install(config, {"alpha@market-a": "2.0.0"})
+    paths = _file_sources(config, project)
+    for path in paths:
+        _write(path, b"{not json")
+    problems = ["earlier"]
+
+    assert list(iter_mcp_sources(config, project, problems)) == []
+    assert problems[0] == "earlier"
+    assert sorted(_problem_fields(problems[1:]), key=str) == sorted(map(_unparseable, paths), key=str)
+
+
+@pytest.mark.parametrize("content", [b"{not json", b"\xff\xfe\x00", b"", b"[1]", b'"text"', b"null", None])
+@pytest.mark.parametrize("index", range(7))
+def test_mcp_sources_surfaces_bad_source_without_losing_others(tmp_path, home, index, content):
+    config, project = tmp_path / "claude", tmp_path / "repo"
+    _install(config, {"alpha@market-a": "2.0.0"})
+    paths = _file_sources(config, project)
+    for i, path in enumerate(paths):
+        _write(path, _mcp(f"s{i}"))
+    bad = paths[index]
+    if content is None:  # exists but cannot be read as a file
+        bad.unlink()
+        bad.mkdir()
+    else:
+        bad.write_bytes(content)
+
+    found, problems = _scan(config, project)
+
+    assert [servers for _, servers in found] == [_servers(f"s{i}") for i in range(7) if i != index]
+    assert _problem_fields(problems) == [_unparseable(bad)]
+
+
+def test_mcp_sources_reports_a_shared_bad_path_once(tmp_path, home):
+    project = tmp_path / "repo"
+    config = project / ".claude"  # global and project settings are the same files
+    _write(config / "settings.json", b"{not json")
+    _write(config / "settings.local.json", b"[]")
+
+    _, problems = _scan(config, project)
+
+    assert sorted(f.file for f in problems) == [
+        str(config / "settings.json"),
+        str(config / "settings.local.json"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "content",
+    [b"{not json", b"\xff\xfe\x00", b"[]", b'{"plugins": []}', b'{"plugins": "x"}', b'{"plugins": null}'],
+)
+def test_mcp_sources_bad_install_manifest_is_reported_and_skips_plugins(tmp_path, home, content):
+    config = tmp_path / "claude"
+    _write(config / "settings.json", _mcp("g"))
+    _write(_plugin_manifest(config, "alpha@market-a", "2.0.0"), _mcp("alpha"))
+    manifest = config / "plugins" / "installed_plugins.json"
+    _write(manifest, content)
+
+    found, problems = _scan(config, tmp_path / "repo")
+
+    assert found == [("global settings.json", _servers("g"))]
+    assert _problem_fields(problems) == [_unparseable(manifest)]
+
+
+def test_mcp_sources_install_manifest_without_plugins_key_is_silent(tmp_path, home):
+    config = tmp_path / "claude"
+    _write(config / "plugins" / "installed_plugins.json", {"version": 2})
+    _write(_plugin_manifest(config, "alpha@market-a", "2.0.0"), _mcp("alpha"))
+
+    assert _scan(config, tmp_path / "repo") == ([], [])
+
+
+@pytest.mark.parametrize("bad", ["text", ["a"], 7, None])
+def test_mcp_sources_skips_non_object_project_entries_silently(tmp_path, home, bad):
+    config = tmp_path / "claude"
+    _write(config / ".claude.json", {"projects": {"/a": bad, "/b": _mcp("b")}})
+
+    assert _scan(config, tmp_path / "repo") == ([(".claude.json projects[/b]", _servers("b"))], [])
+
+    _write(config / ".claude.json", {**_mcp("top"), "projects": bad})
+
+    assert _scan(config, tmp_path / "repo") == ([(".claude.json", _servers("top"))], [])
+
+
+@pytest.mark.parametrize("value", ["./servers.json", ["./a.json"], [], "", 0, False])
+def test_mcp_sources_non_object_servers_is_info_under_its_label(tmp_path, home, value):
+    config, project = tmp_path / "claude", tmp_path / "repo"
+    bad = {"mcpServers": value}
+    _write(config / "settings.json", _mcp("g"))
+    _write(config / ".claude.json", {"projects": {"/work/a": bad}})
+    _write(project / ".mcp.json", bad)
+    _install(config, {"alpha@market-a": "2.0.0"})
+    _write(_plugin_manifest(config, "alpha@market-a", "2.0.0"), bad)
+
+    found, problems = _scan(config, project)
+
+    assert found == [("global settings.json", _servers("g"))]
+    title = "mcpServers is not an inline object; not scanned"
+    labels = [".claude.json projects[/work/a]", "project .mcp.json", "plugin:alpha@market-a"]
+    assert _problem_fields(problems) == [
+        ("INFO", title, "Check the referenced servers by hand", label, None, "config")
+        for label in labels
+    ]
+
+
+def test_mcp_sources_requires_a_problems_list(tmp_path, home):
+    with pytest.raises(TypeError):
+        iter_mcp_sources(tmp_path, tmp_path)
