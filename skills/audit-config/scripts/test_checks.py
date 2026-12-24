@@ -350,7 +350,7 @@ def test_classify_unrecognized_shape_is_info_for_manual_review(entry):
 
 
 def test_classify_trailing_newline_does_not_pass_as_low():
-    assert classify_permission("Write(./a/b/**)\n")[0] != "LOW"
+    assert classify_permission("Write(./a/b/**)\n")[0] == "INFO"
 
 
 @pytest.mark.parametrize("entry", ACCEPTED_LOW)
@@ -387,7 +387,7 @@ def test_classify_destructive_tool_grant_is_high(entry):
 @pytest.mark.parametrize("entry", ["Bash(rmdir:*)", "Bash(ddrescue:*)", "Bash(shredder:*)"])
 def test_classify_tool_sharing_destructive_prefix_is_not_destructive(entry):
     severity, reason, _ = classify_permission(entry)
-    assert severity != "HIGH"
+    assert severity == "MEDIUM"
     assert "destructive tool" not in reason
 
 
