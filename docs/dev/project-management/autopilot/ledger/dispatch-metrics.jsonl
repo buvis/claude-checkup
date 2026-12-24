@@ -130,3 +130,13 @@
 {"id":"01fe1ed3","ended_at":1798132048,"elapsed_s":156,"outcome":"ok","detail":null}
 {"id":"28e67dd2","ended_at":1798132048,"elapsed_s":62,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1798132108,"phase":"review","prd":"00006-route-audit-sessions-through-lib-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798132123,"phase":"review","prd":"00006-route-audit-sessions-through-lib-v1.md"}
+{"id":"fec56073","kind":"bob","task":"review-00006-c1","queued_at":1798132160,"prompt_bytes":13345}
+{"id":"057f6e22","kind":"carl","task":"review-00006-c1","queued_at":1798132160,"prompt_bytes":6606}
+{"id":"057f6e22","ended_at":1798132282,"elapsed_s":122,"outcome":"error","detail":"exit 1"}
+{"id":"fec56073","ended_at":1798132283,"elapsed_s":123,"outcome":"ok","detail":null}
+{"id":"5deccdc0","kind":"carl","task":"review-00006-c1","queued_at":1798132283,"detail":"retry of 057f6e22"}
+{"id":"5deccdc0","ended_at":1798132295,"elapsed_s":12,"outcome":"error","detail":"retry: exit 1"}
+{"id":"fec56073","ended_at":1798132344,"elapsed_s":184,"outcome":"ok","detail":null}
+{"id":"5deccdc0","ended_at":1798132344,"elapsed_s":61,"outcome":"error","detail":null}
+{"kind":"handoff","site":"review","edge":"leave","at":1798132360,"phase":"review","prd":"00006-route-audit-sessions-through-lib-v1.md"}

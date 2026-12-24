@@ -1,0 +1,114 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "A missing or invalid-JSON manifest silently drops every plugin skill, so never_invoked is computed over personal skills only with no warning or report field, although read_installed_plugins says \"the caller reports that\" (lib/plugins.py:38)",
+    "file": "skills/audit-sessions/scripts/parser.py:320",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "`default=config_dir()` evaluates the environment before argument parsing. An unresolvable `CLAUDE_CONFIG_DIR=~missing-user` defeats a valid explicit flag and `--help`. Resolve the default after parsing and test both cases.",
+    "file": "skills/audit-sessions/scripts/analyze.py:602",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "`split(\"\\n\")` changes the previous `splitlines()` behavior. A Unicode line separator between `name` and `description` now folds both fields into the inventory key. Restore `splitlines()` and add a regression case.",
+    "file": "lib/frontmatter.py:14",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "Each block scalar copies every remaining line with `lines[index + 1 :]`. Multiple block fields cause quadratic copying. Iterate over subsequent indices and stop at the first unindented line.",
+    "file": "lib/frontmatter.py:22",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "The missing-library exit has no regression test. Copy `analyze.py` into a temporary matching directory structure without `lib`, invoke `--help`, and assert the failure message and nonzero exit.",
+    "file": "skills/audit-sessions/scripts/test_parser_lib.py:178",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "`_run_main` ignores the integer return code and its callers search raw output through redundant Boolean aliases. Assert successful completion, parse the JSON, and compare `skill_usage.never_invoked` directly with the expected inventory.",
+    "file": "skills/audit-sessions/scripts/test_inventory.py:156",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "Replay found five inventory cases passing on the old implementation. The missing-manifest cases cannot distinguish correct exclusion from ignoring the cache entirely. Add a positive control that activates the same cached skill through the manifest.",
+    "file": "skills/audit-sessions/scripts/test_inventory.py:96",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "An unreadable cache directory can abort enumeration before the per-file exception handler runs. The design records this shared enumerator limitation outside the current file-reading contract.",
+    "file": "skills/audit-sessions/scripts/parser.py:321",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "The module docstring still says the script scans `~/.claude/projects/*/*.jsonl`, but the default now comes from `config_dir()`",
+    "file": "skills/audit-sessions/scripts/analyze.py:4",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "The bootstrap inserts `lib` into `sys.path` unconditionally and drops the `if str(_LIB) not in sys.path` guard of the pattern it copies (skills/audit-context/scripts/audit_context.py:24). Under pytest, conftest has already inserted it, so the entry is duplicated",
+    "file": "skills/audit-sessions/scripts/analyze.py:25",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "A JSONL line with an oversized integer raises a plain ValueError, which neither the per-line JSONDecodeError handler nor parse_session catches, so one bad line aborts the run instead of being skipped (reproduced)",
+    "file": "lib/claude_paths.py:87",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "iter_jsonl catches only OSError, so a non-UTF-8 file raises UnicodeDecodeError into callers with no handler (skills/audit-config/scripts/checks_permissions.py:192, lib/claude_paths.py:124); lib/tests/test_claude_paths.py:269 pins the raise",
+    "file": "lib/claude_paths.py:98",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "The PRD places the cache-layout regression test in test_analyze.py; it is in test_inventory.py instead (coverage is present)",
+    "file": "skills/audit-sessions/scripts/test_inventory.py:57",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "Confirm the reference-machine inventory exit criterion. From the repository root, run `PYTHONPATH=skills/audit-sessions/scripts python3 -c 'import analyze; skills = analyze.load_skill_inventory(analyze.config_dir()); print(len(skills), sum(\":\" in key for key in skills))'` and compare the totals with approximately 77 skills including 45 plugin skills.",
+    "file": "skills/audit-sessions/scripts/parser.py:313",
+    "reason": "single-voice"
+  }
+]
