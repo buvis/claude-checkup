@@ -152,3 +152,7 @@
 {"kind":"handoff","site":"review","edge":"leave","at":1798135871,"phase":"done","prd":"00006-route-audit-sessions-through-lib-v1.md"}
 {"kind":"handoff","site":"done","edge":"resume","at":1798135883,"phase":"done","prd":"00006-route-audit-sessions-through-lib-v1.md"}
 {"kind":"handoff","site":"done","edge":"leave","at":1798135905,"phase":"build","prd":"00006-route-audit-sessions-through-lib-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798135911,"phase":"build","prd":"00007-add-ci-pytest-workflow-v1.md"}
+{"id":"b0be5e6f","kind":"ivan","task":"1","queued_at":1798136110,"prompt_bytes":8491}
+{"id":"b0be5e6f","ended_at":1798136129,"elapsed_s":19,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"build","edge":"leave","at":1798136163,"phase":"review","prd":"00007-add-ci-pytest-workflow-v1.md"}
