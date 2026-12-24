@@ -1,5 +1,6 @@
 """Tests for validate_skill.py."""
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -64,6 +65,10 @@ def too_long_lines(count: int) -> str:
 
 def visible_only(count: int) -> str:
     return f"description is {count} chars; only first 250 are visible in context listing"
+
+
+def too_complex(keys: str) -> str:
+    return f"frontmatter too complex for the built-in parser: {keys}"
 
 
 def case(case_id, content, errors=(), warnings=(), dirname="demo"):
@@ -251,6 +256,61 @@ CASES = [
         "reference_in_code_fence",
         skill_text(body="```\n[guide](references/missing.md)\n```"),
     ),
+    # One warning lists every complex key, in the order the file has them.
+    case(
+        "complex_keys_share_one_warning",
+        skill_text(
+            "metadata:\n  owner: me\n"
+            "hooks:\n  PreToolUse:\n    - matcher: Bash"
+        ),
+        warnings=[too_complex("metadata, hooks")],
+    ),
+    case(
+        "complex_other_key_keeps_missing_description",
+        skill_text("metadata:\n  owner: me", description=None),
+        warnings=[too_complex("metadata"), NO_DESCRIPTION],
+    ),
+    case(
+        "complex_description_is_not_missing",
+        skill_text(description="{a: 1}"),
+        warnings=[too_complex("description")],
+    ),
+    case(
+        "complex_description_keeps_other_checks",
+        skill_text("context: thread", name="other", description="&d Does a thing."),
+        ["context must be 'fork', got 'thread'"],
+        [
+            too_complex("description"),
+            "name 'other' does not match directory name 'demo'",
+        ],
+    ),
+    # A flow mapping as the whole block: no unknown field, no missing description.
+    case(
+        "complex_whole_block",
+        "---\n{name: demo, colour: red}\n---\nBody\n",
+        warnings=[too_complex("<whole block>")],
+    ),
+    case(
+        "complex_unknown_field",
+        skill_text("zeta: 1\ncolour:\n  a: b"),
+        [f"Unknown frontmatter field(s): colour, zeta. Allowed: {ALLOWED}"],
+        [too_complex("colour")],
+    ),
+    case(
+        "unquoted_colon_in_description",
+        skill_text(description="a: b"),
+        ["Frontmatter must be a YAML dictionary"],
+    ),
+    case(
+        "unquoted_colon_in_name",
+        skill_text(name="demo: x"),
+        ["Frontmatter must be a YAML dictionary"],
+    ),
+    case(
+        "empty_frontmatter",
+        "---\n\n---\nBody\n",
+        ["Frontmatter must be a YAML dictionary"],
+    ),
 ]
 
 
@@ -348,6 +408,50 @@ def test_cli_rejects_file_path(tmp_path: Path) -> None:
         1,
         f"[ERROR] Path is not a directory: {file_path}\n",
     )
+
+
+BLOCKED_YAML_PROBE = """
+import json
+import sys
+from pathlib import Path
+
+sys.modules["yaml"] = None
+sys.path.insert(0, sys.argv[1])
+from validate_skill import validate_skill
+
+print(json.dumps([validate_skill(Path(p)) for p in sys.argv[2:]]))
+"""
+
+
+def test_validates_skills_when_yaml_cannot_be_imported(tmp_path: Path) -> None:
+    good = make_skill(tmp_path, skill_text())
+    bad = make_skill(tmp_path, skill_text("context: thread", name="other"), "bad")
+
+    # A fresh interpreter run from tmp_path: nothing has put lib on sys.path.
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-E",
+            "-c",
+            BLOCKED_YAML_PROBE,
+            str(SCRIPT.parent),
+            str(good),
+            str(bad),
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == [
+        [[], []],
+        [
+            ["context must be 'fork', got 'thread'"],
+            ["name 'other' does not match directory name 'bad'"],
+        ],
+    ]
 
 
 def test_repo_skills_have_no_errors_or_complexity_warnings() -> None:
