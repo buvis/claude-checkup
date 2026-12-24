@@ -1,0 +1,106 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "Prefix-wildcard grants on destructive tools (`Bash(rm*)`, `Bash(dd*)`, `Bash(shred*)`, `Bash(git*)`) grade INFO \"unrecognized\", not HIGH, although they are broader than `Bash(rm:*)`; `_bash_tool` splits only on space and colon, so the command word is `rm*`",
+    "file": "skills/audit-config/scripts/checks_permissions.py:47",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "Fail-open, outside the PRD's listed changes: a settings file that does not parse (for example a trailing comma) loads as `{}` and is skipped with no finding, so the audit can report clean while the file holds unrestricted grants",
+    "file": "skills/audit-config/scripts/audit_config.py:32",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "The telemetry assertion passes against the old code and no longer checks severity. Assert both the telemetry title and INFO severity on the same finding. Separately assert that `typo_key` reaches the report as INFO.",
+    "file": "skills/audit-config/scripts/test_audit_config.py:23",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "Bare-tool tests check severity alone. Compare each complete classification tuple with its `Tool(*)` equivalent to protect the required reason and fix.",
+    "file": "skills/audit-config/scripts/test_checks.py:376",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "`_findings_per_entry` repeatedly scans findings and discards findings without matching line numbers. Compare the complete collection of `(line, severity)` pairs against the expected pairs to detect extra findings.",
+    "file": "skills/audit-config/scripts/test_checks.py:331",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "Two tests duplicate the five bare-tool grades. Define one `BARE_GRADES` mapping and reuse its entries in both tests.",
+    "file": "skills/audit-config/scripts/test_checks.py:400",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "A destructive tool called by path (`Bash(/bin/rm:*)`) grades MEDIUM \"broad but bounded\", the misleading result the PRD set out to remove for `rm`",
+    "file": "skills/audit-config/scripts/checks_permissions.py:102",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "`Read(//**)` (read the whole filesystem) and `Bash(:*)` grade only INFO, while bare `Read` and `Bash` grade CRITICAL",
+    "file": "skills/audit-config/scripts/checks_permissions.py:21",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "The scoped-write rule grades any two plain path segments LOW, so `Write(~/Library/LaunchAgents/**)` (a persistence directory) and `Write(~/git/**/src/**)` are dropped from the report",
+    "file": "skills/audit-config/scripts/checks_permissions.py:27",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "Malformed data crashes the whole audit: `\"permissions\": null` or a non-string allow entry raises AttributeError or TypeError instead of producing a finding",
+    "file": "skills/audit-config/scripts/checks_permissions.py:127",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "The design example still ends `_SCOPED_WRITE` with `$`. Replace it with `\\Z` to match the accepted contract and implementation.",
+    "file": "docs/dev/project-management/designs/00004-fix-permission-classifier-fail-open-v1-design.md:49",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "The replay reports 15 passing cases against the base in `test_checks.py`. These cover preserved grades and empty inputs. The design expressly requires regression guards for unchanged behavior, so making those cases fail against the base is outside scope.",
+    "file": "skills/audit-config/scripts/test_checks.py:239",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "`_NARROW` still uses `$`, so `Grep\\n` qualifies as LOW and disappears from the report. The design explicitly requires preserving `_NARROW` unchanged.",
+    "file": "skills/audit-config/scripts/checks_permissions.py:26",
+    "reason": "single-voice"
+  }
+]
