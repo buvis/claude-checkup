@@ -16,3 +16,4 @@ htmlcov/
 .claude/
 .local/
 dev/local/
+docs/dev/tmp/

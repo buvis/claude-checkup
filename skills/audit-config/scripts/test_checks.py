@@ -48,8 +48,8 @@ def test_classify_broad_write_with_path_prefix_is_high():
 
 def test_classify_scoped_write_is_not_high():
     # the inverse regression: a deliberately scoped write must NOT be flagged HIGH
-    assert classify_permission("Write(./dev/local/**)")[0] == "LOW"
-    assert classify_permission("Write(~/git/**/dev/local/**)")[0] == "LOW"
+    assert classify_permission("Write(./docs/dev/project-management/**)")[0] == "LOW"
+    assert classify_permission("Write(~/git/**/docs/dev/project-management/**)")[0] == "LOW"
 
 
 def test_classify_root_wildcard_is_high():

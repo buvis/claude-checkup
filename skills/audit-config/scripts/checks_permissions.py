@@ -43,7 +43,7 @@ def _is_broad_write(entry: str) -> bool:
     """A Write/Edit grant whose wildcard sits <=1 segment under a broad anchor.
 
     HIGH: Edit(./**), Write(~/git/**), Edit(/tmp/**) -- write a whole broad tree.
-    Not broad: Write(./dev/local/**), Write(~/git/**/dev/local/**) -- scoped to a
+    Not broad: Write(./docs/dev/project-management/**), Write(~/git/**/docs/dev/project-management/**) -- scoped to a
     named subdirectory, so they fall through to LOW like the old skill judged.
     """
     if not (entry.startswith("Write(") or entry.startswith("Edit(")):
@@ -52,7 +52,7 @@ def _is_broad_write(entry: str) -> bool:
     if not pattern or "*" not in pattern:
         return False
     # Count specific (non-wildcard) path segments anywhere in the pattern. A grant
-    # confined to a named subdir (./dev/local/**, ~/git/**/dev/local/**) has >=2;
+    # confined to a named subdir (./docs/dev/project-management/**, ~/git/**/docs/dev/project-management/**) has >=2;
     # a whole-tree grant (./**, ~/git/**, /tmp/**) has <=1.
     segments = [s for s in pattern.split("/") if s not in ("", "~", ".", "..") and "*" not in s]
     return len(segments) <= 1

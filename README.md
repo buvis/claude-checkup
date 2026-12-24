@@ -54,7 +54,7 @@ Or invoke any individual audit by name, e.g. `audit security`, `audit hooks`,
 `audit memory`, `audit plugins` — those phrases still route (to `audit-config`,
 `audit-config`, `audit-filesystem`, `audit-filesystem` respectively).
 
-The orchestrator saves a dated report to `dev/local/audit-results/{YYYY-MM-DD}.md`.
+The orchestrator saves a dated report to `docs/dev/project-management/audit-results/{YYYY-MM-DD}.md`.
 
 ## Severity grading
 
