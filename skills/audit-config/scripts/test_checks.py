@@ -436,37 +436,12 @@ def test_check_permissions_with_empty_allow_list_reports_no_grants():
 # --- MCP definition sources ---
 
 
-@pytest.fixture
-def home(tmp_path, monkeypatch):
-    """Point HOME into the fixture tree so no test reads the real ~/.claude.json."""
-    path = tmp_path / "home"
-    path.mkdir()
-    monkeypatch.setenv("HOME", str(path))
-    return path
-
-
-def _write(path, data):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data if isinstance(data, bytes) else json.dumps(data).encode())
-
-
 def _servers(name):
     return {name: {"command": f"{name}-cmd"}}
 
 
 def _mcp(name):
     return {"mcpServers": _servers(name)}
-
-
-def _plugin_manifest(config, key, version):
-    name, marketplace = key.split("@")
-    cache = config / "plugins" / "cache" / marketplace / name / version
-    return cache / ".claude-plugin" / "plugin.json"
-
-
-def _install(config, versions):
-    records = {key: [{"version": version}] for key, version in versions.items()}
-    _write(config / "plugins" / "installed_plugins.json", {"version": 2, "plugins": records})
 
 
 def _scan(config, project):
@@ -483,7 +458,7 @@ def _unparseable(path):
     return ("HIGH", title, "Repair the file, then re-run the audit", str(path), None, "config")
 
 
-def _file_sources(config, project):
+def _file_sources(plugin_manifest, config, project):
     return [
         config / "settings.json",
         config / "settings.local.json",
@@ -491,26 +466,26 @@ def _file_sources(config, project):
         project / ".claude" / "settings.local.json",
         config / ".claude.json",
         project / ".mcp.json",
-        _plugin_manifest(config, "alpha@market-a", "2.0.0"),
+        plugin_manifest(config, "alpha@market-a", "2.0.0"),
     ]
 
 
-def test_mcp_sources_yields_every_source_once_in_order(tmp_path, home):
+def test_mcp_sources_yields_every_source_once_in_order(tmp_path, home, write, plugin_manifest, install):
     config, project = tmp_path / "claude", tmp_path / "repo"
-    _write(config / "settings.json", _mcp("g"))
-    _write(config / "settings.local.json", _mcp("gl"))
-    _write(project / ".claude" / "settings.json", _mcp("p"))
-    _write(project / ".claude" / "settings.local.json", _mcp("pl"))
+    write(config / "settings.json", _mcp("g"))
+    write(config / "settings.local.json", _mcp("gl"))
+    write(project / ".claude" / "settings.json", _mcp("p"))
+    write(project / ".claude" / "settings.local.json", _mcp("pl"))
     projects = {"/work/zeta": _mcp("z"), "/work/alpha": _mcp("a")}
-    _write(config / ".claude.json", {**_mcp("top"), "projects": projects})
-    _write(home / ".claude.json", _mcp("home-decoy"))
-    _write(project / ".mcp.json", _mcp("dotmcp"))
-    _install(config, {"alpha@market-a": "2.0.0", "beta@market-b": "0.3.0"})
-    _write(_plugin_manifest(config, "alpha@market-a", "1.0.0"), _mcp("stale-old"))
-    _write(_plugin_manifest(config, "alpha@market-a", "2.0.0"), _mcp("alpha"))
-    _write(_plugin_manifest(config, "alpha@market-a", "3.0.0"), _mcp("stale-new"))
-    _write(_plugin_manifest(config, "beta@market-b", "0.3.0"), _mcp("beta"))
-    _write(_plugin_manifest(config, "alpha@market-b", "2.0.0"), _mcp("orphan"))
+    write(config / ".claude.json", {**_mcp("top"), "projects": projects})
+    write(home / ".claude.json", _mcp("home-decoy"))
+    write(project / ".mcp.json", _mcp("dotmcp"))
+    install(config, {"alpha@market-a": "2.0.0", "beta@market-b": "0.3.0"})
+    write(plugin_manifest(config, "alpha@market-a", "1.0.0"), _mcp("stale-old"))
+    write(plugin_manifest(config, "alpha@market-a", "2.0.0"), _mcp("alpha"))
+    write(plugin_manifest(config, "alpha@market-a", "3.0.0"), _mcp("stale-new"))
+    write(plugin_manifest(config, "beta@market-b", "0.3.0"), _mcp("beta"))
+    write(plugin_manifest(config, "alpha@market-b", "2.0.0"), _mcp("orphan"))
 
     found, problems = _scan(config, project)
 
@@ -537,10 +512,10 @@ def test_mcp_sources_yields_every_source_once_in_order(tmp_path, home):
         (("home", ".claude-work"), "in-config"),
     ],
 )
-def test_mcp_sources_locates_claude_json_by_config_dir(tmp_path, home, config_parts, expected):
+def test_mcp_sources_locates_claude_json_by_config_dir(tmp_path, home, config_parts, expected, write):
     config = tmp_path.joinpath(*config_parts)
-    _write(config / ".claude.json", _mcp("in-config"))
-    _write(home / ".claude.json", _mcp("in-home"))
+    write(config / ".claude.json", _mcp("in-config"))
+    write(home / ".claude.json", _mcp("in-home"))
 
     found, problems = _scan(config, tmp_path / "repo")
 
@@ -556,24 +531,24 @@ def test_mcp_sources_missing_files_are_silent(tmp_path, home):
     assert _scan(not_a_dir, not_a_dir) == ([], [])
 
 
-def test_mcp_sources_empty_or_absent_servers_yield_nothing(tmp_path, home):
+def test_mcp_sources_empty_or_absent_servers_yield_nothing(tmp_path, home, write, plugin_manifest):
     config, project = tmp_path / "claude", tmp_path / "repo"
-    _write(config / "settings.json", {"mcpServers": {}})
-    _write(config / "settings.local.json", {"mcpServers": None})
-    _write(project / ".claude" / "settings.json", {})
-    _write(config / ".claude.json", {"mcpServers": {}, "projects": {"/w": {"mcpServers": {}}}})
-    _write(project / ".mcp.json", {"mcpServers": None})
-    _write(_plugin_manifest(config, "alpha@market-a", "2.0.0"), _mcp("no-install-manifest"))
+    write(config / "settings.json", {"mcpServers": {}})
+    write(config / "settings.local.json", {"mcpServers": None})
+    write(project / ".claude" / "settings.json", {})
+    write(config / ".claude.json", {"mcpServers": {}, "projects": {"/w": {"mcpServers": {}}}})
+    write(project / ".mcp.json", {"mcpServers": None})
+    write(plugin_manifest(config, "alpha@market-a", "2.0.0"), _mcp("no-install-manifest"))
 
     assert _scan(config, project) == ([], [])
 
 
-def test_mcp_sources_reports_every_unparseable_file_and_keeps_appending(tmp_path, home):
+def test_mcp_sources_reports_every_unparseable_file_and_keeps_appending(tmp_path, home, write, plugin_manifest, install):
     config, project = tmp_path / "claude", tmp_path / "repo"
-    _install(config, {"alpha@market-a": "2.0.0"})
-    paths = _file_sources(config, project)
+    install(config, {"alpha@market-a": "2.0.0"})
+    paths = _file_sources(plugin_manifest, config, project)
     for path in paths:
-        _write(path, b"{not json")
+        write(path, b"{not json")
     problems = ["earlier"]
 
     assert list(iter_mcp_sources(config, project, problems)) == []
@@ -583,12 +558,12 @@ def test_mcp_sources_reports_every_unparseable_file_and_keeps_appending(tmp_path
 
 @pytest.mark.parametrize("content", [b"{not json", b"\xff\xfe\x00", b"", b"[1]", b'"text"', b"null", None])
 @pytest.mark.parametrize("index", range(7))
-def test_mcp_sources_surfaces_bad_source_without_losing_others(tmp_path, home, index, content):
+def test_mcp_sources_surfaces_bad_source_without_losing_others(tmp_path, home, index, content, write, plugin_manifest, install):
     config, project = tmp_path / "claude", tmp_path / "repo"
-    _install(config, {"alpha@market-a": "2.0.0"})
-    paths = _file_sources(config, project)
+    install(config, {"alpha@market-a": "2.0.0"})
+    paths = _file_sources(plugin_manifest, config, project)
     for i, path in enumerate(paths):
-        _write(path, _mcp(f"s{i}"))
+        write(path, _mcp(f"s{i}"))
     bad = paths[index]
     if content is None:  # exists but cannot be read as a file
         bad.unlink()
@@ -602,11 +577,11 @@ def test_mcp_sources_surfaces_bad_source_without_losing_others(tmp_path, home, i
     assert _problem_fields(problems) == [_unparseable(bad)]
 
 
-def test_mcp_sources_reports_a_shared_bad_path_once(tmp_path, home):
+def test_mcp_sources_reports_a_shared_bad_path_once(tmp_path, home, write):
     project = tmp_path / "repo"
     config = project / ".claude"  # global and project settings are the same files
-    _write(config / "settings.json", b"{not json")
-    _write(config / "settings.local.json", b"[]")
+    write(config / "settings.json", b"{not json")
+    write(config / "settings.local.json", b"[]")
 
     _, problems = _scan(config, project)
 
@@ -620,12 +595,12 @@ def test_mcp_sources_reports_a_shared_bad_path_once(tmp_path, home):
     "content",
     [b"{not json", b"\xff\xfe\x00", b"[]", b'{"plugins": []}', b'{"plugins": "x"}', b'{"plugins": null}'],
 )
-def test_mcp_sources_bad_install_manifest_is_reported_and_skips_plugins(tmp_path, home, content):
+def test_mcp_sources_bad_install_manifest_is_reported_and_skips_plugins(tmp_path, home, content, write, plugin_manifest):
     config = tmp_path / "claude"
-    _write(config / "settings.json", _mcp("g"))
-    _write(_plugin_manifest(config, "alpha@market-a", "2.0.0"), _mcp("alpha"))
+    write(config / "settings.json", _mcp("g"))
+    write(plugin_manifest(config, "alpha@market-a", "2.0.0"), _mcp("alpha"))
     manifest = config / "plugins" / "installed_plugins.json"
-    _write(manifest, content)
+    write(manifest, content)
 
     found, problems = _scan(config, tmp_path / "repo")
 
@@ -633,35 +608,35 @@ def test_mcp_sources_bad_install_manifest_is_reported_and_skips_plugins(tmp_path
     assert _problem_fields(problems) == [_unparseable(manifest)]
 
 
-def test_mcp_sources_install_manifest_without_plugins_key_is_silent(tmp_path, home):
+def test_mcp_sources_install_manifest_without_plugins_key_is_silent(tmp_path, home, write, plugin_manifest):
     config = tmp_path / "claude"
-    _write(config / "plugins" / "installed_plugins.json", {"version": 2})
-    _write(_plugin_manifest(config, "alpha@market-a", "2.0.0"), _mcp("alpha"))
+    write(config / "plugins" / "installed_plugins.json", {"version": 2})
+    write(plugin_manifest(config, "alpha@market-a", "2.0.0"), _mcp("alpha"))
 
     assert _scan(config, tmp_path / "repo") == ([], [])
 
 
 @pytest.mark.parametrize("bad", ["text", ["a"], 7, None])
-def test_mcp_sources_skips_non_object_project_entries_silently(tmp_path, home, bad):
+def test_mcp_sources_skips_non_object_project_entries_silently(tmp_path, home, bad, write):
     config = tmp_path / "claude"
-    _write(config / ".claude.json", {"projects": {"/a": bad, "/b": _mcp("b")}})
+    write(config / ".claude.json", {"projects": {"/a": bad, "/b": _mcp("b")}})
 
     assert _scan(config, tmp_path / "repo") == ([(".claude.json projects[/b]", _servers("b"))], [])
 
-    _write(config / ".claude.json", {**_mcp("top"), "projects": bad})
+    write(config / ".claude.json", {**_mcp("top"), "projects": bad})
 
     assert _scan(config, tmp_path / "repo") == ([(".claude.json", _servers("top"))], [])
 
 
 @pytest.mark.parametrize("value", ["./servers.json", ["./a.json"], [], "", 0, False])
-def test_mcp_sources_non_object_servers_is_info_under_its_label(tmp_path, home, value):
+def test_mcp_sources_non_object_servers_is_info_under_its_label(tmp_path, home, value, write, plugin_manifest, install):
     config, project = tmp_path / "claude", tmp_path / "repo"
     bad = {"mcpServers": value}
-    _write(config / "settings.json", _mcp("g"))
-    _write(config / ".claude.json", {"projects": {"/work/a": bad}})
-    _write(project / ".mcp.json", bad)
-    _install(config, {"alpha@market-a": "2.0.0"})
-    _write(_plugin_manifest(config, "alpha@market-a", "2.0.0"), bad)
+    write(config / "settings.json", _mcp("g"))
+    write(config / ".claude.json", {"projects": {"/work/a": bad}})
+    write(project / ".mcp.json", bad)
+    install(config, {"alpha@market-a": "2.0.0"})
+    write(plugin_manifest(config, "alpha@market-a", "2.0.0"), bad)
 
     found, problems = _scan(config, project)
 
@@ -675,9 +650,9 @@ def test_mcp_sources_non_object_servers_is_info_under_its_label(tmp_path, home, 
 
 
 @pytest.mark.parametrize("content", [b'{"n": ' + b"9" * 5000 + b"}", b"[" * 100_000], ids=["int", "deep"])
-def test_mcp_sources_reports_json_the_parser_refuses(tmp_path, home, content):
+def test_mcp_sources_reports_json_the_parser_refuses(tmp_path, home, content, write):
     config = tmp_path / "claude"
-    _write(config / "settings.json", content)
+    write(config / "settings.json", content)
 
     found, problems = _scan(config, tmp_path / "repo")
 

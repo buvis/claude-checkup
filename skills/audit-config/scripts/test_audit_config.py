@@ -8,14 +8,7 @@ import audit_config
 
 UNPARSEABLE = "audit input unparseable; results incomplete"
 
-
-@pytest.fixture(autouse=True)
-def home(tmp_path, monkeypatch):
-    """Point HOME into the fixture tree so no test reads the real ~/.claude.json."""
-    path = tmp_path / "home"
-    path.mkdir()
-    monkeypatch.setenv("HOME", str(path))
-    return path
+pytestmark = pytest.mark.usefixtures("home")
 
 
 @pytest.fixture
@@ -26,22 +19,6 @@ def config(tmp_path):
 @pytest.fixture
 def project(tmp_path):
     return tmp_path / "repo"
-
-
-def _write(path, data):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data if isinstance(data, bytes) else json.dumps(data).encode())
-
-
-def _plugin_manifest(config, key, version):
-    name, marketplace = key.split("@")
-    cache = config / "plugins" / "cache" / marketplace / name / version
-    return cache / ".claude-plugin" / "plugin.json"
-
-
-def _install(config, versions):
-    records = {key: [{"version": version}] for key, version in versions.items()}
-    _write(config / "plugins" / "installed_plugins.json", {"version": 2, "plugins": records})
 
 
 def _npx(*args):
@@ -84,9 +61,9 @@ def _unparseable(result):
     return [(f["severity"], f["file"]) for f in result["findings"] if f["title"] == UNPARSEABLE]
 
 
-def test_run_reports_exposed_bind_from_claude_json_top_level(config, project):
+def test_run_reports_exposed_bind_from_claude_json_top_level(config, project, write):
     servers = {"loop": _bind("127.0.0.1"), "wide": _bind("0.0.0.0"), "also": _bind("0.0.0.0")}
-    _write(config / ".claude.json", {"mcpServers": servers})
+    write(config / ".claude.json", {"mcpServers": servers})
 
     result = audit_config.run(config, project)
 
@@ -96,13 +73,13 @@ def test_run_reports_exposed_bind_from_claude_json_top_level(config, project):
     ]
 
 
-def test_run_reports_servers_of_every_project_in_claude_json(config, project):
+def test_run_reports_servers_of_every_project_in_claude_json(config, project, write):
     projects = {
         "/work/a": {"mcpServers": {"first": _npx("-y", "pkg")}},
         "/work/clean": {"mcpServers": {"pinned": _npx("pkg")}},
         "/work/b": {"mcpServers": {"last": _bind("0.0.0.0")}},
     }
-    _write(config / ".claude.json", {"projects": projects})
+    write(config / ".claude.json", {"projects": projects})
 
     result = audit_config.run(config, project)
 
@@ -112,26 +89,26 @@ def test_run_reports_servers_of_every_project_in_claude_json(config, project):
     ]
 
 
-def test_run_reports_hardcoded_secret_in_project_mcp_json_server_env(config, project, tmp_path):
+def test_run_reports_hardcoded_secret_in_project_mcp_json_server_env(config, project, tmp_path, write):
     servers = {"short": _token("ghp_short"), "leaky": _token("ghp_" + "a" * 36)}
-    _write(project / ".mcp.json", {"mcpServers": servers})
+    write(project / ".mcp.json", {"mcpServers": servers})
     other = tmp_path / "other" / ".mcp.json"
-    _write(other, {"mcpServers": {"elsewhere": _token("ghp_" + "c" * 36)}})
+    write(other, {"mcpServers": {"elsewhere": _token("ghp_" + "c" * 36)}})
 
     result = audit_config.run(config, project)
 
     assert _mcp_and_env_findings(result) == [_token_hit("leaky", "project .mcp.json")]
 
 
-def test_run_reports_npx_server_defined_only_in_active_plugin_manifest(config, project):
-    _install(config, {"alpha@market-a": "2.0.0", "beta@market-b": "3.1.0"})
+def test_run_reports_npx_server_defined_only_in_active_plugin_manifest(config, project, write, plugin_manifest, install):
+    install(config, {"alpha@market-a": "2.0.0", "beta@market-b": "3.1.0"})
     for key, version, name in (
         ("alpha@market-a", "2.0.0", "auto"),
         ("alpha@market-a", "1.0.0", "stale"),
         ("beta@market-b", "3.1.0", "other"),
     ):
-        manifest = _plugin_manifest(config, key, version)
-        _write(manifest, {"mcpServers": {name: _npx("-y", "pkg")}})
+        manifest = plugin_manifest(config, key, version)
+        write(manifest, {"mcpServers": {name: _npx("-y", "pkg")}})
 
     result = audit_config.run(config, project)
 
@@ -141,23 +118,21 @@ def test_run_reports_npx_server_defined_only_in_active_plugin_manifest(config, p
     ]
 
 
-def test_run_reports_hardcoded_secrets_in_settings_env(config, project):
+def test_run_reports_hardcoded_secrets_in_settings_env(config, project, write):
     env = {"SHORT": "ghp_short", "GH": "ghp_" + "b" * 36}
-    _write(config / "settings.json", {"env": env})
-    _write(project / ".claude" / "settings.json", {"env": {"CI_PAT": "ghp_" + "d" * 36}})
+    write(config / "settings.json", {"env": env})
+    write(project / ".claude" / "settings.json", {"env": {"CI_PAT": "ghp_" + "d" * 36}})
 
     result = audit_config.run(config, project)
 
-    found = _mcp_and_env_findings(result)
-    assert [(severity, title) for severity, title, _ in found] == [
-        ("CRITICAL", "hardcoded GitHub personal access token in env.CI_PAT"),
-        ("CRITICAL", "hardcoded GitHub personal access token in env.GH"),
+    assert _mcp_and_env_findings(result) == [
+        ("CRITICAL", "hardcoded GitHub personal access token in env.CI_PAT", "project .claude/settings.json"),
+        ("CRITICAL", "hardcoded GitHub personal access token in env.GH", "global settings.json"),
     ]
-    assert found[1][2] == "global settings.json"
 
 
-def test_run_reports_settings_mcp_server_exactly_once(config, project):
-    _write(config / "settings.json", {"mcpServers": {"auto": _npx("-y", "pkg")}})
+def test_run_reports_settings_mcp_server_exactly_once(config, project, write):
+    write(config / "settings.json", {"mcpServers": {"auto": _npx("-y", "pkg")}})
 
     result = audit_config.run(config, project)
 
@@ -168,10 +143,10 @@ def test_run_reports_settings_mcp_server_exactly_once(config, project):
     "relative",
     ["claude/settings.json", "repo/.claude/settings.local.json", "claude/plugins/installed_plugins.json"],
 )
-def test_run_reports_invalid_utf8_once_and_keeps_scanning(config, project, tmp_path, relative):
+def test_run_reports_invalid_utf8_once_and_keeps_scanning(config, project, tmp_path, relative, write):
     broken = tmp_path / relative
-    _write(broken, b'\xff\xfe{"env": {}}')
-    _write(project / ".mcp.json", {"mcpServers": {"leaky": _token("ghp_" + "a" * 36)}})
+    write(broken, b'\xff\xfe{"env": {}}')
+    write(project / ".mcp.json", {"mcpServers": {"leaky": _token("ghp_" + "a" * 36)}})
 
     result = audit_config.run(config, project)
 
@@ -179,10 +154,10 @@ def test_run_reports_invalid_utf8_once_and_keeps_scanning(config, project, tmp_p
     assert _mcp_and_env_findings(result) == [_token_hit("leaky", "project .mcp.json")]
 
 
-def test_run_reports_plugins_list_in_install_manifest_once(config, project):
+def test_run_reports_plugins_list_in_install_manifest_once(config, project, write):
     manifest = config / "plugins" / "installed_plugins.json"
-    _write(manifest, {"plugins": []})
-    _write(config / ".claude.json", {"mcpServers": {"wide": _bind("0.0.0.0")}})
+    write(manifest, {"plugins": []})
+    write(config / ".claude.json", {"mcpServers": {"wide": _bind("0.0.0.0")}})
 
     result = audit_config.run(config, project)
 
@@ -190,11 +165,11 @@ def test_run_reports_plugins_list_in_install_manifest_once(config, project):
     assert _mcp_and_env_findings(result) == [_bind_hit("wide", ".claude.json")]
 
 
-def test_run_with_empty_sources_has_no_mcp_findings(config, project):
-    _write(config / "settings.json", {"mcpServers": {}, "env": {}})
-    _write(config / ".claude.json", {"mcpServers": {}, "projects": {}})
-    _write(project / ".mcp.json", {"mcpServers": {}})
-    _install(config, {})
+def test_run_with_empty_sources_has_no_mcp_findings(config, project, write, install):
+    write(config / "settings.json", {"mcpServers": {}, "env": {}})
+    write(config / ".claude.json", {"mcpServers": {}, "projects": {}})
+    write(project / ".mcp.json", {"mcpServers": {}})
+    install(config, {})
 
     result = audit_config.run(config, project)
 
@@ -247,9 +222,9 @@ def _malformed_hit(name, fields, source):
         ("env", "A=1"),
     ],
 )
-def test_run_reports_malformed_server_field_and_still_reports_sibling(config, project, field, value):
+def test_run_reports_malformed_server_field_and_still_reports_sibling(config, project, field, value, write):
     servers = {"broken": {"command": "srv", field: value}, "wide": _bind("0.0.0.0")}
-    _write(project / ".mcp.json", {"mcpServers": servers})
+    write(project / ".mcp.json", {"mcpServers": servers})
 
     result = audit_config.run(config, project)
 
@@ -262,14 +237,14 @@ def test_run_reports_malformed_server_field_and_still_reports_sibling(config, pr
     assert "config" in finding.values()
 
 
-def test_run_checks_the_remaining_fields_of_a_malformed_server(config, project):
+def test_run_checks_the_remaining_fields_of_a_malformed_server(config, project, write):
     token = "ghp_" + "a" * 36
     servers = {
         "listenv": {**_npx("-y", "pkg"), "env": ["A=1"]},
         "nocmd": {**_token(token), "command": None},
         "intargs": {**_token(token), "args": 5},
     }
-    _write(project / ".mcp.json", {"mcpServers": servers})
+    write(project / ".mcp.json", {"mcpServers": servers})
 
     result = audit_config.run(config, project)
 
@@ -284,16 +259,16 @@ def test_run_checks_the_remaining_fields_of_a_malformed_server(config, project):
     ])
 
 
-def test_run_names_bad_fields_in_order_for_every_source(config, project):
+def test_run_names_bad_fields_in_order_for_every_source(config, project, write, plugin_manifest, install):
     all_bad = {"env": "x", "args": 5, "command": None}
-    _write(config / "settings.json", {"mcpServers": {"every": all_bad}})
+    write(config / "settings.json", {"mcpServers": {"every": all_bad}})
     two_bad = {"env": [], "args": "x", "command": "srv"}
-    _write(config / ".claude.json", {"mcpServers": {"pair": two_bad}})
+    write(config / ".claude.json", {"mcpServers": {"pair": two_bad}})
     nulls_are_fine = {"args": None, "env": None}
-    _write(project / ".mcp.json", {"mcpServers": {"sparse": nulls_are_fine}})
-    _install(config, {"alpha@market-a": "2.0.0"})
-    manifest = _plugin_manifest(config, "alpha@market-a", "2.0.0")
-    _write(manifest, {"mcpServers": {"shipped": {"command": 7, "env": 7}}})
+    write(project / ".mcp.json", {"mcpServers": {"sparse": nulls_are_fine}})
+    install(config, {"alpha@market-a": "2.0.0"})
+    manifest = plugin_manifest(config, "alpha@market-a", "2.0.0")
+    write(manifest, {"mcpServers": {"shipped": {"command": 7, "env": 7}}})
 
     result = audit_config.run(config, project)
 
@@ -304,16 +279,16 @@ def test_run_names_bad_fields_in_order_for_every_source(config, project):
     ])
 
 
-def _install_records(config, plugins):
+def _install_records(write, plugin_manifest, config, plugins):
     """Write raw install records between two good ones that ship an npx -y server."""
     for key in ("first@market-a", "last@market-b"):
         name = key.split("@")[0]
-        manifest = _plugin_manifest(config, key, "1.0.0")
-        _write(manifest, {"mcpServers": {name: _npx("-y", "pkg")}})
+        manifest = plugin_manifest(config, key, "1.0.0")
+        write(manifest, {"mcpServers": {name: _npx("-y", "pkg")}})
     good = [{"version": "1.0.0"}]
     records = {"first@market-a": good, **plugins, "last@market-b": good}
     path = config / "plugins" / "installed_plugins.json"
-    _write(path, {"version": 2, "plugins": records})
+    write(path, {"version": 2, "plugins": records})
     return path
 
 
@@ -321,17 +296,17 @@ def _install_records(config, plugins):
     "record",
     ["x", 5, None, ["1.0.0"], {"version": 2}, {"version": 0}, {"version": ["1.0.0"]}],
 )
-def test_run_reports_bad_install_record_once_and_scans_good_ones(config, project, record):
+def test_run_reports_bad_install_record_once_and_scans_good_ones(config, project, record, write, plugin_manifest):
     expected_hits = [
         _npx_hit("first", "plugin:first@market-a"),
         _npx_hit("last", "plugin:last@market-b"),
     ]
-    _install_records(config, {"bare@m": [{}], "nulled@m": [{"version": None}]})
+    _install_records(write, plugin_manifest, config, {"bare@m": [{}], "nulled@m": [{"version": None}]})
     accepted = audit_config.run(config, project)
     assert _unparseable(accepted) == []
     assert _mcp_and_env_findings(accepted) == expected_hits
 
-    manifest = _install_records(config, {"a@m": [record], "b@m": [record]})
+    manifest = _install_records(write, plugin_manifest, config, {"a@m": [record], "b@m": [record]})
     result = audit_config.run(config, project)
 
     assert _unparseable(result) == [("HIGH", str(manifest))]
@@ -352,14 +327,12 @@ SETTINGS_FILES = [
     ids=["huge-integer", "deep-nesting"],
 )
 @pytest.mark.parametrize("relative", SETTINGS_FILES)
-def test_run_reports_unloadable_settings_once_and_keeps_scanning(
-    config, project, tmp_path, relative, payload
-):
+def test_run_reports_unloadable_settings_once_and_keeps_scanning(config, project, tmp_path, relative, payload, write):
     broken = tmp_path / relative
-    _write(broken, payload)
+    write(broken, payload)
     good = next(name for name in SETTINGS_FILES if name != relative)
-    _write(tmp_path / good, {"env": {"GH": "ghp_" + "b" * 36}})
-    _write(project / ".mcp.json", {"mcpServers": {"wide": _bind("0.0.0.0")}})
+    write(tmp_path / good, {"env": {"GH": "ghp_" + "b" * 36}})
+    write(project / ".mcp.json", {"mcpServers": {"wide": _bind("0.0.0.0")}})
 
     result = audit_config.run(config, project)
 
@@ -371,11 +344,11 @@ def test_run_reports_unloadable_settings_once_and_keeps_scanning(
     ]
 
 
-def test_run_reports_each_unloadable_settings_file_separately(config, project):
+def test_run_reports_each_unloadable_settings_file_separately(config, project, write):
     deep = config / "settings.json"
     huge = project / ".claude" / "settings.local.json"
-    _write(deep, b"[" * 200000)
-    _write(huge, b"9" * 5000)
+    write(deep, b"[" * 200000)
+    write(huge, b"9" * 5000)
 
     result = audit_config.run(config, project)
 
@@ -387,9 +360,9 @@ def test_run_reports_each_unloadable_settings_file_separately(config, project):
     [b'{"n": ' + b"1" * 4300 + b"}", b'{"n": ' + b"[" * 50 + b"]" * 50 + b"}"],
     ids=["4300-digit-integer", "modest-nesting"],
 )
-def test_run_accepts_large_but_loadable_settings(config, project, payload):
+def test_run_accepts_large_but_loadable_settings(config, project, payload, write):
     for relative in (config / "settings.json", project / ".claude" / "settings.json"):
-        _write(relative, payload)
+        write(relative, payload)
 
     result = audit_config.run(config, project)
 
@@ -400,11 +373,11 @@ NOT_INLINE = "mcpServers is not an inline object; not scanned"
 NON_OBJECTS = [[{"a": 1}], [{"b": 2}, {"c": 3}], ["shared"], "shared", 5]
 
 
-def _run_with_servers(root, filename, global_servers, project_servers):
+def _run_with_servers(write, root, filename, global_servers, project_servers):
     """Audit a fresh tree; return (not-inline findings, every other finding)."""
     config, project = root / "claude", root / "repo"
-    _write(config / filename, {"mcpServers": global_servers})
-    _write(project / ".claude" / filename, {"mcpServers": project_servers})
+    write(config / filename, {"mcpServers": global_servers})
+    write(project / ".claude" / filename, {"mcpServers": project_servers})
     findings = audit_config.run(config, project)["findings"]
     hits = [(f["severity"], f["file"]) for f in findings if f["title"] == NOT_INLINE]
     others = sorted(
@@ -417,13 +390,13 @@ def _run_with_servers(root, filename, global_servers, project_servers):
 @pytest.mark.parametrize("filename", ["settings.json", "settings.local.json"])
 @pytest.mark.parametrize("bad", NON_OBJECTS)
 @pytest.mark.parametrize("bad_side", ["global", "project"])
-def test_run_treats_one_sided_non_object_mcp_servers_as_empty(tmp_path, filename, bad, bad_side):
+def test_run_treats_one_sided_non_object_mcp_servers_as_empty(tmp_path, filename, bad, bad_side, write):
     good = {"shared": {"command": "srv"}, "other": {"command": "srv"}}
     pair = (bad, good) if bad_side == "global" else (good, bad)
     empty_pair = ({}, good) if bad_side == "global" else (good, {})
 
-    hits, others = _run_with_servers(tmp_path / "bad", filename, *pair)
-    _, baseline = _run_with_servers(tmp_path / "empty", filename, *empty_pair)
+    hits, others = _run_with_servers(write, tmp_path / "bad", filename, *pair)
+    _, baseline = _run_with_servers(write, tmp_path / "empty", filename, *empty_pair)
 
     assert [severity for severity, _ in hits] == ["INFO"]
     if bad_side == "global":
@@ -434,12 +407,12 @@ def test_run_treats_one_sided_non_object_mcp_servers_as_empty(tmp_path, filename
 
 
 @pytest.mark.parametrize("bad", NON_OBJECTS)
-def test_run_reports_non_object_mcp_servers_in_each_bad_file(tmp_path, bad):
-    global_only, _ = _run_with_servers(tmp_path / "g", "settings.json", bad, {})
-    project_only, _ = _run_with_servers(tmp_path / "p", "settings.json", {}, bad)
+def test_run_reports_non_object_mcp_servers_in_each_bad_file(tmp_path, bad, write):
+    global_only, _ = _run_with_servers(write, tmp_path / "g", "settings.json", bad, {})
+    project_only, _ = _run_with_servers(write, tmp_path / "p", "settings.json", {}, bad)
 
-    hits, others = _run_with_servers(tmp_path / "both", "settings.json", bad, bad)
-    _, baseline = _run_with_servers(tmp_path / "empty", "settings.json", {}, {})
+    hits, others = _run_with_servers(write, tmp_path / "both", "settings.json", bad, bad)
+    _, baseline = _run_with_servers(write, tmp_path / "empty", "settings.json", {}, {})
 
     assert len(global_only) == len(project_only) == 1
     assert global_only != project_only
@@ -447,11 +420,11 @@ def test_run_reports_non_object_mcp_servers_in_each_bad_file(tmp_path, bad):
     assert others == baseline
 
 
-def test_run_still_compares_object_mcp_servers_across_levels(tmp_path):
+def test_run_still_compares_object_mcp_servers_across_levels(tmp_path, write):
     shared = {"shared": {"command": "srv"}}
 
-    hits, both = _run_with_servers(tmp_path / "both", "settings.json", shared, shared)
-    _, one = _run_with_servers(tmp_path / "one", "settings.json", shared, {})
+    hits, both = _run_with_servers(write, tmp_path / "both", "settings.json", shared, shared)
+    _, one = _run_with_servers(write, tmp_path / "one", "settings.json", shared, {})
 
     assert hits == []
     assert len(both) > len(one)
