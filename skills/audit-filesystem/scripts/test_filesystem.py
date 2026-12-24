@@ -5,6 +5,7 @@ import os
 from datetime import datetime, timezone
 
 import audit_filesystem
+import pytest
 from checks_memory import check_memory, parse_index, parse_type
 from checks_plugins import check_plugins
 from checks_projects import check_projects
@@ -37,6 +38,17 @@ def test_check_plugins_flags_stale_and_orphan(tmp_path):
     titles = [f.title for f in check_plugins(tmp_path)]
     assert any("stale cached version superpowers 5.0.6" in t for t in titles)
     assert any("orphaned plugin cache 'ghost'" in t for t in titles)
+
+
+@pytest.mark.parametrize(
+    "content",
+    [None, "{", '{"plugins": []}', '{"plugins": {"p@m": "x"}}', '{"plugins": {"p@m": [{"version": 2}]}}'],
+)
+def test_check_plugins_never_suggests_deleting_on_bad_manifest(tmp_path, content):
+    (tmp_path / "plugins" / "cache" / "m" / "p" / "1.0.0").mkdir(parents=True)
+    if content is not None:
+        _write(tmp_path / "plugins" / "installed_plugins.json", content)
+    assert not any("rm -rf" in f.fix for f in check_plugins(tmp_path))
 
 
 # --- projects ---

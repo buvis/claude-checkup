@@ -40,12 +40,13 @@ def read_installed_plugins(config: Path) -> dict:
     manifest = config / "plugins" / "installed_plugins.json"
     try:
         data = json.loads(manifest.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError):
+    except (ValueError, RecursionError, OSError):
         return {}
-    if not isinstance(data, dict):
+    plugins = data.get("plugins", {}) if isinstance(data, dict) else None
+    if not isinstance(plugins, dict):
         return {}
     out: dict = {}
-    for key, records in data.get("plugins", {}).items():
+    for key, records in plugins.items():
         if isinstance(records, list) and records:
             out[key] = records[0]
         elif isinstance(records, dict):
@@ -68,7 +69,8 @@ def enumerate_plugins(cache_dir: Path, installed: dict) -> list[PluginInfo]:
         for plugin_dir in sorted(p for p in marketplace_dir.iterdir() if p.is_dir()):
             key = f"{plugin_dir.name}@{marketplace_dir.name}"
             record = installed.get(key)
-            active = record.get("version") if record else None
+            version = record.get("version") if isinstance(record, dict) else None
+            active = version if isinstance(version, str) else None
             infos.append(
                 PluginInfo(
                     name=plugin_dir.name,

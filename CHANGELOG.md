@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-mcp-health**: no longer searches a retired usage source; "Last Used" is reported as `unknown` and no server is flagged as never used, because MCP tool calls are not tracked.
 - **audit-mcp-health**: servers configured for any project are now listed with their project path, and working plugin servers are no longer reported as disconnected.
 - **audit-sessions**: plugin skills are now inventoried from the plugin cache (so `never_invoked` and `skill_unused` can grow sharply, which is not a regression), and `CLAUDE_CONFIG_DIR` is honored.
+- **audit-sessions**: a malformed or non-UTF-8 `installed_plugins.json` no longer crashes the analyzer.
+- **audit-filesystem**: an unreadable plugin manifest no longer marks every plugin cache as orphaned and suggests deleting it.
 
 ## [0.2.2] - 2026-08-29
 

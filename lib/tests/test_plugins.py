@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+import pytest
 from plugins import enumerate_plugins, read_installed_plugins
 
 
@@ -39,6 +40,17 @@ def test_read_installed_plugins_tolerates_non_object(tmp_path):
     (tmp_path / "plugins").mkdir()
     (tmp_path / "plugins" / "installed_plugins.json").write_text("[1, 2, 3]")
     assert read_installed_plugins(tmp_path) == {}
+
+
+@pytest.mark.parametrize(
+    "content",
+    [b'{"plugins": []}', b"\xff", b'{"plugins": {"p@m": ["x"]}}', b'{"plugins": {"p@m": [{"version": 2}]}}'],
+)
+def test_malformed_manifest_yields_no_active_version(tmp_path, content):
+    cache = _make_cache(tmp_path, {"m": {"p": ["1.0.0"]}})
+    (tmp_path / "plugins" / "installed_plugins.json").write_bytes(content)
+    infos = enumerate_plugins(cache, read_installed_plugins(tmp_path))
+    assert [info.active_version for info in infos] == [None]
 
 
 def test_enumerate_marks_stale_versions(tmp_path):
