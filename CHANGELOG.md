@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-config**: a grant finding now points at the line in the allow list, not at a hook matcher with the same name higher in the file.
 - **audit-config**: MCP servers in `.claude.json`, project `.mcp.json` and active plugin manifests are now audited, hardcoded secrets in settings `env` are reported, and a non-UTF-8 config file no longer crashes the audit.
 - **audit-mcp-health**: servers from `.claude.json`, settings files, project `.mcp.json` and active plugin manifests are now gathered, with plugin servers shown as `plugin:<name>`.
+- **audit-mcp-health**: no longer searches a retired usage source; "Last Used" is reported as `unknown` and no server is flagged as never used, because MCP tool calls are not tracked.
 
 ## [0.2.2] - 2026-08-29
 

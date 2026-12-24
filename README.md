@@ -15,7 +15,7 @@ scripts (so audits are reproducible); judgment calls stay with the model.
 | `audit-filesystem` | Stale/orphaned plugin caches, orphaned and dormant project configs, memory index drift and stale memories |
 | `audit-authoring` | Skill structure/frontmatter, duplicate or confusable skills, rule conflicts/redundancy/shadowing/staleness |
 | `audit-context` | Per-component token overhead, classified as always-loaded / hidden tax / on-demand |
-| `audit-mcp-health` | Configured MCP servers vs live tools, disconnected servers, last-used tracking |
+| `audit-mcp-health` | Configured MCP servers vs live tools, disconnected servers |
 | `audit-sessions` | Patterns, anomalies, and unused skills across past session transcripts |
 | `audit-claude-config` | **Orchestrator** — runs them all, prints a dashboard, builds a remediation plan |
 
