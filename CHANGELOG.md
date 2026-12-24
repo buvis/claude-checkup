@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audits**: recognize `docs/dev/project-management/` as the tracked working
   document root and `docs/dev/tmp/` as the ignored temporary root.
 
+### Fixed
+
+- **audit-config**: permission grants the classifier cannot grade are now reported as INFO for manual review instead of being silently dropped, bare `Bash`/`Write`/`Edit`/`Read`/`WebFetch` grants are graded like their `(*)` forms, and `rm`, `dd` and `shred` grants are graded HIGH.
+
 ## [0.2.2] - 2026-08-29
 
 ### Fixed

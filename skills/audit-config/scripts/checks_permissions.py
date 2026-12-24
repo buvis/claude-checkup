@@ -16,13 +16,21 @@ from claude_paths import any_usage_telemetry, iter_jsonl
 from findings import Finding
 
 SENSITIVE_PATHS = ("~/.ssh", "~/.aws", "~/.gnupg", "/etc")
-DESTRUCTIVE_BASH = frozenset({"docker", "kubectl", "git"})
+DESTRUCTIVE_BASH = frozenset({"docker", "kubectl", "git", "rm", "dd", "shred"})
+_BARE_GRADED = frozenset({"Bash", "Write", "Edit", "Read", "WebFetch"})
 _UNRESTRICTED = re.compile(r"^(Bash|Write|Edit|Read)\(\*{1,2}(:\*)?\)$")
 _ROOT_WILDCARD = re.compile(r"^[A-Za-z_]+\(/\*\)$")
 _MCP_WILDCARD = re.compile(r"^mcp__[^_]+__\*$|^mcp__\*")
 _BOUNDED_BASH = re.compile(r"^Bash\([^*]+:\*\)$|^Bash\([^*]+ \*\)$")
 _BROAD_READ = re.compile(r"^Read\((~|\.).*\*\*\)$")
 _NARROW = re.compile(r"^(Grep|Glob|WebSearch)(\(\*?\))?$")
+_SCOPED_WRITE = re.compile(
+    r"^(?:Write|Edit)\((?:\./|~/)"   # relative or home anchor
+    r"[\w-]+"                        # first segment is a literal directory name
+    r"(?:/\*\*)?"                    # optional one-time gap: ~/git/**/...
+    r"(?:/[\w-]+)+"                  # at least one more literal directory name
+    r"/\*\*\)\Z"                     # grants a directory tree, never a single file
+)
 
 
 def split_permission(entry: str) -> tuple[str, str | None]:
@@ -77,6 +85,8 @@ def _grants_sensitive_path(entry: str) -> bool:
 
 def classify_permission(entry: str) -> tuple[str, str, str]:
     """Return (severity, reason, fix) for one allow-list entry."""
+    if entry in _BARE_GRADED:
+        return classify_permission(f"{entry}(*)")
     if _grants_sensitive_path(entry):
         return ("HIGH", f"grants access to a sensitive path: {entry}",
                 "Remove the sensitive path unless strictly required")
@@ -100,7 +110,10 @@ def classify_permission(entry: str) -> tuple[str, str, str]:
                 "Tighten the scope if this grant is not exercised")
     if _NARROW.match(entry):
         return ("LOW", f"{entry} is narrow and read/search-only", "")
-    return ("LOW", f"{entry}", "")
+    if _SCOPED_WRITE.match(entry):
+        return ("LOW", f"{entry} is a scoped write", "")
+    return ("INFO", f"unrecognized grant shape: {entry} - classifier cannot grade it",
+            "Review manually; report the shape upstream if legitimate")
 
 
 def _find_line(raw_text: str, entry: str) -> int | None:
