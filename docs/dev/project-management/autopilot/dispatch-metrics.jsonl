@@ -29,3 +29,9 @@
 {"id":"5c857766","ended_at":1798125020,"elapsed_s":676,"outcome":"ok","detail":null}
 {"id":"03078d1d","ended_at":1798125020,"elapsed_s":54,"outcome":"error","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1798125034,"phase":"review","prd":"00004-fix-permission-classifier-fail-open-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798125051,"phase":"review","prd":"00004-fix-permission-classifier-fail-open-v1.md"}
+{"id":"1833ae3a","kind":"pat","task":"3","queued_at":1798125075,"prompt_bytes":5148}
+{"id":"1833ae3a","ended_at":1798125083,"elapsed_s":8,"outcome":"ok","detail":null}
+{"id":"5b9acb02","kind":"pat","task":"4","queued_at":1798125130,"prompt_bytes":7202}
+{"id":"5b9acb02","ended_at":1798125143,"elapsed_s":13,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"review","edge":"leave","at":1798125158,"phase":"done","prd":"00004-fix-permission-classifier-fail-open-v1.md"}
