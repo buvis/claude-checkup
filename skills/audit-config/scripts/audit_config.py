@@ -31,7 +31,7 @@ def _load(path: Path) -> tuple[dict, str]:
         raw = path.read_text(encoding="utf-8")
         data = json.loads(raw)
         return (data if isinstance(data, dict) else {}), raw
-    except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+    except (OSError, ValueError, RecursionError):
         return {}, ""
 
 

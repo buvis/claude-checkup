@@ -39,8 +39,10 @@ def _unknown_keys(settings: dict, label: str) -> list[Finding]:
 
 
 def _duplicate_mcp(global_eff: dict, overlay: dict, label: str) -> list[Finding]:
-    g = global_eff.get("mcpServers") or {}
-    o = overlay.get("mcpServers") or {}
+    g = global_eff.get("mcpServers")
+    o = overlay.get("mcpServers")
+    g = g if isinstance(g, dict) else {}
+    o = o if isinstance(o, dict) else {}
     findings: list[Finding] = []
     for name in sorted(set(g) & set(o)):
         if g[name] == o[name]:
