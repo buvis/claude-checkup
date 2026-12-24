@@ -408,6 +408,19 @@ def test_check_permissions_reports_bare_tools_and_drops_low_grants():
         assert [f.severity for f in by_entry[entry]] == [severity], entry
 
 
+def test_bare_grant_line_points_at_allow_entry_not_hook_matcher():
+    settings = {
+        "hooks": {"PreToolUse": [{"matcher": "Bash"}]},
+        "permissions": {"allow": ["Bash"], "deny": ["Bash(sudo:*)"]},
+    }
+    raw = json.dumps(settings, indent=2)
+    entry_line = raw.splitlines().index('      "Bash"') + 1
+
+    findings = check_permissions(settings, "global", raw)
+
+    assert [f.line for f in findings] == [entry_line]
+
+
 def test_check_permissions_with_empty_allow_list_reports_no_grants():
     settings = {"permissions": {"allow": [], "deny": ["Bash(sudo:*)"]}}
     findings = check_permissions(settings, "global", json.dumps(settings))

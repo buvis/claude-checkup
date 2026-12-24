@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **audit-config**: permission grants the classifier cannot grade are now reported as INFO for manual review instead of being silently dropped, bare `Bash`/`Write`/`Edit`/`Read`/`WebFetch` grants are graded like their `(*)` forms, and `rm`, `dd` and `shred` grants are graded HIGH.
 - **audit-config**: current Claude Code settings keys such as `statusLine`, `autoMode` and `fastMode` are no longer reported as unknown, and unknown keys are now INFO instead of MEDIUM.
+- **audit-config**: a grant finding now points at the line in the allow list, not at a hook matcher with the same name higher in the file.
 
 ## [0.2.2] - 2026-08-29
 

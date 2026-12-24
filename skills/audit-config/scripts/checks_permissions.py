@@ -117,7 +117,10 @@ def classify_permission(entry: str) -> tuple[str, str, str]:
 
 
 def _find_line(raw_text: str, entry: str) -> int | None:
-    for i, line in enumerate(raw_text.splitlines(), 1):
+    lines = raw_text.splitlines()
+    # start at the allow list: a hook matcher above it can quote the same name
+    start = next((i for i, line in enumerate(lines, 1) if '"allow":' in line), 1)
+    for i, line in enumerate(lines[start - 1:], start):
         if f'"{entry}"' in line:
             return i
     return None
