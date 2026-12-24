@@ -31,13 +31,13 @@ _QUOTED = re.compile(_STRING)
 _APOSTROPHE = re.compile(r"(?<=\w)'(?=\w)")
 _SPACES = re.compile(r" *")
 _SKIPPED_LINES = re.compile(r"(?: *(?:#.*)?\n)*")
-_MARKS = re.compile(r"(?: |[-?:](?=[ \n]|\Z))*")
+_MARKS = re.compile(r"(?: |[-?:](?=[ \n]))*")
 _PROPERTIES = re.compile(rf"(?: |{_PROPERTY})*")
 _GLUED_COMMENT = re.compile(r"(?:#.*)?")
-_PLAIN = re.compile(r"((?:[^\n:#]+|:(?![ \n]|\Z)|(?<! )#)*)(:|#.*)?")
+_PLAIN = re.compile(r"((?:[^\n:#]+|:(?![ \n])|(?<! )#)*)(:|#.*)?")
 _FLOW_STEP = re.compile(
     rf"(?:[ \n]+|#.*|{_PROPERTY}|{_STRING}[ \n]*:)*(?:{_STRING}(?:#.*)?)?"
-    r"""(?:(?![!"'])((?:[^,\[\]{}?:#]+|:(?![ \n,\[\]{}"'&!*#]|\Z)|(?<![ \n])#|\?(?![ \n]*["'&!*#]))*)"""
+    r"""(?:(?![!"'])((?:[^,\[\]{}?:#]+|:(?![ \n,\[\]{}"'&!*#])|(?<![ \n])#|\?(?![ \n]*["'&!*#]))*)"""
     r"""([,\[\]{}]|:(?=[ \n,\[\]{}])|(?<=[ \n])#.*)?)?"""
 )
 _KEYWORDS = {
@@ -200,13 +200,13 @@ def _starts_text(value: str) -> bool:
 
 def _has_value_sign(line: str) -> bool:
     """Tell whether plain text holds a `: ` or a last `:`, which YAML rejects there."""
-    text = line.partition(" #")[0].rstrip(" ")
+    text = line.partition(" #")[0]
     return ": " in text or text.endswith(":")
 
 
 def _is_stray(line: str) -> bool:
     """Tell whether YAML rejects this column-0 line between the keys of a mapping."""
-    if line.startswith("- ") or line.rstrip(" ") == "-":
+    if line.startswith("- ") or line == "-":
         return True
     return (_starts_text(line) or line[0].isdigit()) and ":" not in line.partition(" #")[0]
 
@@ -232,7 +232,7 @@ def _is_closed(text: str) -> bool:
             pos = _PROPERTIES.match(text, marks.end()).end()
             char = text[pos : pos + 1]
             if char in ("|", ">"):
-                body = rf".*(?:\n(?: {{{parent + 1},}}.*| *(?=\n|\Z)))*"
+                body = rf".*(?:\n(?: {{{parent + 1},}}.*| *(?=\n)))*"
                 pos = re.compile(body).match(text, pos).end()
             elif char in ("[", "{"):
                 pos = _skip_flow(text, pos, rest)
@@ -240,7 +240,7 @@ def _is_closed(text: str) -> bool:
                 quoted = _QUOTED.match(text, pos)
                 pos = quoted.end() if quoted else -1
             else:
-                wraps = char not in ("", "\n", "#")
+                wraps = char not in ("\n", "#")
             if pos < 0:
                 return False
             pos = _GLUED_COMMENT.match(text, pos).end()
