@@ -44,21 +44,12 @@ def _merge(base: dict, overlay: dict) -> dict:
 def run(config: Path, project_dir: Path) -> dict:
     from checks_hooks import check_hooks
     from checks_permissions import check_permissions, check_unused_permissions
-    from checks_security import check_mcp, check_secrets, check_settings_env, iter_mcp_sources
+    from checks_security import check_mcp, check_secrets, check_settings_env, iter_mcp_sources, settings_files
     from checks_settings import check_settings
     from findings import SEVERITIES, Finding, sort_findings, to_dict
 
-    g_settings, g_raw = _load(config / "settings.json")
-    g_local, g_local_raw = _load(config / "settings.local.json")
-    p_settings, p_raw = _load(project_dir / ".claude" / "settings.json")
-    p_local, p_local_raw = _load(project_dir / ".claude" / "settings.local.json")
-
-    per_file = [
-        ("global settings.json", g_settings, g_raw),
-        ("global settings.local.json", g_local, g_local_raw),
-        ("project .claude/settings.json", p_settings, p_raw),
-        ("project .claude/settings.local.json", p_local, p_local_raw),
-    ]
+    per_file = [(label, *_load(path)) for label, path in settings_files(config, project_dir)]
+    g_settings, g_local, p_settings, p_local = (settings for _, settings, _ in per_file)
 
     findings = []
     for label, settings, raw in per_file:

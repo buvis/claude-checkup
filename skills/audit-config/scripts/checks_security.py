@@ -87,14 +87,18 @@ def _read_object(path: Path, problems: list[Finding]) -> dict | None:
     return data
 
 
-def _mcp_containers(config: Path, project_dir: Path, problems: list[Finding]) -> Iterator[tuple[str, dict]]:
-    """Yield (source_label, object that may hold mcpServers) for every definition source."""
-    for label, path in (
+def settings_files(config: Path, project_dir: Path) -> list[tuple[str, Path]]:
+    return [
         ("global settings.json", config / "settings.json"),
         ("global settings.local.json", config / "settings.local.json"),
         ("project .claude/settings.json", project_dir / ".claude" / "settings.json"),
         ("project .claude/settings.local.json", project_dir / ".claude" / "settings.local.json"),
-    ):
+    ]
+
+
+def _mcp_containers(config: Path, project_dir: Path, problems: list[Finding]) -> Iterator[tuple[str, dict]]:
+    """Yield (source_label, object that may hold mcpServers) for every definition source."""
+    for label, path in settings_files(config, project_dir):
         yield label, _read_object(path, problems) or {}
 
     home = Path.home()
@@ -116,13 +120,34 @@ def _mcp_containers(config: Path, project_dir: Path, problems: list[Finding]) ->
     if not isinstance(installed.get("plugins", {}), dict):
         _report_unparseable(manifest, problems)
         return
-    for info in enumerate_plugins(config / "plugins" / "cache", read_installed_plugins(config)):
+    records = {}
+    for key, record in read_installed_plugins(config).items():
+        if isinstance(record, dict) and isinstance(record.get("version"), str | None):
+            records[key] = record
+        else:
+            _report_unparseable(manifest, problems)
+    for info in enumerate_plugins(config / "plugins" / "cache", records):
         if info.active_version is None:
             continue
         path = info.cache_dir / info.active_version / ".claude-plugin" / "plugin.json"
         # cache_dir is <cache>/<marketplace>/<name>
         label = f"plugin:{info.cache_dir.name}@{info.cache_dir.parent.name}"
         yield label, _read_object(path, problems) or {}
+
+
+def _drop_malformed(servers: dict, label: str, problems: list[Finding]) -> dict:
+    """Report wrongly typed server fields and drop them, so the rest is still checked."""
+    cleaned = {}
+    for name, entry in servers.items():
+        if isinstance(entry, dict):
+            bad = [field for field, kind in (("command", str), ("args", list | None), ("env", dict | None))
+                   if field in entry and not isinstance(entry[field], kind)]
+            if bad:
+                problems.append(Finding("HIGH", f"MCP server '{name}' has malformed {', '.join(bad)}; results incomplete",
+                                        "Fix the server definition, then re-run the audit", label, audit="config"))
+                entry = {key: val for key, val in entry.items() if key not in bad}
+        cleaned[name] = entry
+    return cleaned
 
 
 def iter_mcp_sources(config: Path, project_dir: Path, problems: list[Finding]) -> Iterator[tuple[str, dict]]:
@@ -135,7 +160,7 @@ def iter_mcp_sources(config: Path, project_dir: Path, problems: list[Finding]) -
             problems.append(Finding("INFO", "mcpServers is not an inline object; not scanned",
                                     "Check the referenced servers by hand", label, audit="config"))
         elif servers:
-            yield label, servers
+            yield label, _drop_malformed(servers, label, problems)
 
 
 def check_secrets(config: Path) -> list[Finding]:
