@@ -1,16 +1,24 @@
 """Tests for path resolution: config dir, the lossy project-dir decoder, telemetry."""
 
 import json
-from datetime import datetime, timezone
+import os
+import subprocess
+import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import claude_paths
+import pytest
 from claude_paths import (
     STALENESS_DAYS,
+    _parse_iso,
     any_usage_telemetry,
     config_dir,
     decode_project_dir,
     iter_jsonl,
+    iter_jsonl_numbered,
     last_session_date,
+    parse_iso,
     resolve_project_path,
     telemetry_sources,
 )
@@ -149,3 +157,139 @@ def test_staleness_windows_documented():
     assert STALENESS_DAYS["project_orphan"] == 90
     assert STALENESS_DAYS["memory_project"] == 30
     assert STALENESS_DAYS["memory_user"] == 180
+
+
+@pytest.mark.parametrize(
+    ("value", "expected", "offset"),
+    [
+        ("2026-05-20T10:00:00Z", datetime(2026, 5, 20, 10, 0, tzinfo=timezone.utc), timedelta(0)),
+        (
+            "2025-01-02T03:04:05.250000Z",
+            datetime(2025, 1, 2, 3, 4, 5, 250000, tzinfo=timezone.utc),
+            timedelta(0),
+        ),
+        (
+            "2026-05-20T10:00:00+02:00",
+            datetime(2026, 5, 20, 8, 0, tzinfo=timezone.utc),
+            timedelta(hours=2),
+        ),
+        (
+            "2026-05-20T10:00:00-05:30",
+            datetime(2026, 5, 20, 15, 30, tzinfo=timezone.utc),
+            timedelta(hours=-5, minutes=-30),
+        ),
+    ],
+)
+def test_parse_iso_accepts_z_suffix_and_offsets(value, expected, offset):
+    got = parse_iso(value)
+    assert got == expected
+    assert got.utcoffset() == offset
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        None,
+        "",
+        "garbage",
+        "Z",
+        "2026-13-20T10:00:00Z",
+        "2026-05-20T10:00:00Zjunk",
+        "at 2026-05-20T10:00:00Z",
+    ],
+)
+def test_parse_iso_returns_none_for_missing_or_unparseable_input(value):
+    assert parse_iso(value) is None
+
+
+def test_private_parse_iso_name_stays_an_alias_for_existing_callers():
+    assert _parse_iso is parse_iso
+
+
+def test_numbered_rows_report_physical_lines_across_blank_and_malformed_lines(tmp_path):
+    f = tmp_path / "s.jsonl"
+    f.write_text(
+        "not json\n"  # 1
+        '{"a": 1}\n'  # 2
+        "\n"  # 3
+        "   \n"  # 4
+        '{"broken": \n'  # 5
+        '{"a": 9} trailing\n'  # 6
+        '{"b": 2}\n'  # 7
+        "\n"  # 8
+        '{"c": 3}',  # 9, no final newline
+        encoding="utf-8",
+    )
+    assert list(iter_jsonl_numbered(f)) == [(2, {"a": 1}), (7, {"b": 2}), (9, {"c": 3})]
+
+
+def test_only_json_objects_are_yielded_and_skipped_values_still_count(tmp_path):
+    f = tmp_path / "s.jsonl"
+    f.write_text(
+        '[{"a": 1}]\n"{\\"a\\": 1}"\n42\nnull\ntrue\n{"kept": [1, 2]}\n[]\n{}\n',
+        encoding="utf-8",
+    )
+    assert list(iter_jsonl_numbered(f)) == [(6, {"kept": [1, 2]}), (8, {})]
+    assert list(iter_jsonl(f)) == [{"kept": [1, 2]}, {}]
+
+
+def test_unicode_line_separator_inside_a_value_does_not_split_the_line(tmp_path):
+    f = tmp_path / "s.jsonl"
+    f.write_text('{"a": "x\u2028y"}\n{"b": 2}\n', encoding="utf-8")
+    assert list(iter_jsonl_numbered(f)) == [(1, {"a": "x\u2028y"}), (2, {"b": 2})]
+
+
+def test_empty_file_yields_no_rows(tmp_path):
+    f = tmp_path / "empty.jsonl"
+    f.write_text("", encoding="utf-8")
+    assert list(iter_jsonl_numbered(f)) == []
+    assert list(iter_jsonl(f)) == []
+
+
+def test_relative_path_is_read_from_the_current_directory(monkeypatch, tmp_path):
+    for name, value in (("first", "one"), ("second", "two")):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "s.jsonl").write_text(json.dumps({"v": value}) + "\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path / "first")
+    assert list(iter_jsonl_numbered(Path("s.jsonl"))) == [(1, {"v": "one"})]
+    monkeypatch.chdir(tmp_path / "second")
+    assert list(iter_jsonl_numbered(Path("s.jsonl"))) == [(1, {"v": "two"})]
+
+
+@pytest.mark.parametrize("name", ["missing.jsonl", "."])
+def test_unreadable_path_raises_from_numbered_and_is_silent_from_iter_jsonl(tmp_path, name):
+    # "." resolves to tmp_path itself: a directory cannot be opened as a file.
+    path = tmp_path / name
+    with pytest.raises(OSError):
+        list(iter_jsonl_numbered(path))
+    assert list(iter_jsonl(path)) == []
+
+
+@pytest.mark.parametrize("reader", [iter_jsonl_numbered, iter_jsonl])
+def test_invalid_utf8_raises_unicode_decode_error(tmp_path, reader):
+    f = tmp_path / "s.jsonl"
+    f.write_bytes(b'{"a": 1}\n{"b": "\xff\xfe"}\n')
+    with pytest.raises(UnicodeDecodeError):
+        list(reader(f))
+
+
+def test_numbered_rows_are_decoded_as_utf8_under_a_non_utf8_locale(tmp_path):
+    f = tmp_path / "s.jsonl"
+    f.write_bytes('{"name": "Tomáš"}\n'.encode("utf-8"))
+    script = (
+        "import locale, sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]);"
+        "from claude_paths import iter_jsonl_numbered;"
+        "assert locale.getpreferredencoding(False).upper() != 'UTF-8';"
+        "print(ascii(list(iter_jsonl_numbered(Path(sys.argv[2])))))"
+    )
+    lib = str(Path(claude_paths.__file__).parent)
+    env = {**os.environ, "LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}
+    got = subprocess.run(
+        [sys.executable, "-c", script, lib, str(f)],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert got.returncode == 0, got.stderr
+    assert got.stdout.strip() == ascii([(1, {"name": "Tomáš"})])
