@@ -62,5 +62,149 @@
     "issue": "The PRD lists the field allowlist as its own helper, but the check is inlined in `_parse_frontmatter` with shape checking and the complexity warning.",
     "file": "skills/audit-authoring/scripts/validate_skill.py:94",
     "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "severity": "🟠",
+    "issue": "One unreadable construct discards every frontmatter field. Name, description, typed-field and ALLOWED_FIELDS checks are all skipped, the warning names no key, and the CLI exits 0. Reproduced on valid YAML with `context: thread` plus `colour: red`, plus nested `metadata:` containing `the users' guide` or `5\" disk`: result is only `<whole block>`, no errors. An odd apostrophe in a nested `hooks:` command does the same. The spec requires listing only the affected key and still checking the rest",
+    "file": "lib/frontmatter.py:134",
+    "disposition": "settled-deferral",
+    "reason": "rework cap reached with this finding unresolved"
+  },
+  {
+    "cycle": 2,
+    "severity": "🟠",
+    "issue": "Any tab, even inside a quoted string, returns `({}, [DOCUMENT])`. Valid YAML `description: \"TODO<tab>x\"` with `context: thread` reports no errors and exits 0, so both errors are lost",
+    "file": "lib/frontmatter.py:89",
+    "disposition": "settled-deferral",
+    "reason": "rework cap reached with this finding unresolved"
+  },
+  {
+    "cycle": 2,
+    "severity": "🟠",
+    "issue": "A top-level line that is not `key:` form returns too-complex instead of the specified `None`. Frontmatter `name:x` parses as a plain string in YAML, so it is not a mapping, yet it now warns and exits 0 instead of \"Frontmatter must be a YAML dictionary\" with exit 1. The tests pin this behaviour (lib/tests/test_frontmatter.py:456)",
+    "file": "lib/frontmatter.py:104",
+    "disposition": "settled-deferral",
+    "reason": "rework cap reached with this finding unresolved"
+  },
+  {
+    "cycle": 2,
+    "severity": "🟠",
+    "issue": "A closed `allowed-tools: [Bash(git:*), Read]` still suppresses unrelated errors. `_FLOW_STEP` excludes `:*` from plain text and cannot consume it as a separator. Recognize this plain scalar and test that `context: thread` remains an error.",
+    "file": "lib/frontmatter.py:40",
+    "disposition": "settled-deferral",
+    "reason": "rework cap reached with this finding unresolved"
+  },
+  {
+    "cycle": 2,
+    "severity": "🟡",
+    "issue": "An unreadable `scripts/`, `references/` or `assets/` directory crashes with a `PermissionError` traceback (reproduced with mode-000 `assets/`). `iterdir()` is unguarded",
+    "file": "skills/audit-authoring/scripts/validate_skill.py:243",
+    "disposition": "settled-deferral",
+    "reason": "rework cap reached with this finding unresolved"
+  },
+  {
+    "cycle": 2,
+    "severity": "🟡",
+    "issue": "Invalid YAML such as `description: \"Does` (unterminated quote) or `context: thread<tab>` now gives only a warning and exit 0. A YAML loader rejects these, so the verdict and exit code are weaker than a load-and-report validator gives",
+    "file": "lib/frontmatter.py:135",
+    "disposition": "discarded",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "severity": "🟡",
+    "issue": "Plain digits with a leading zero or over 18 digits are not read as int, against \"int (plain digits, so wrong-typed fields keep today's verdicts)\". `effort: 007` yields only a too-complex warning and exit 0, not the effort error",
+    "file": "lib/frontmatter.py:24",
+    "disposition": "discarded",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "severity": "🟡",
+    "issue": "The `typed_fields` contract differs from the spec. Values may be `None`, and the too-complex list may hold the sentinel `\"\"` (`DOCUMENT`), which is not a top-level key. The validator prints it as a new `<whole block>` string",
+    "file": "lib/frontmatter.py:79",
+    "disposition": "discarded",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "severity": "🟡",
+    "issue": "A hostile SKILL.md link with a 300-character target crashes with an `OSError: File name too long` traceback on Python 3.13 (reproduced); CI also runs 3.10. `full_path.exists()` is unguarded",
+    "file": "skills/audit-authoring/scripts/validate_skill.py:236",
+    "disposition": "discarded",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "severity": "🟡",
+    "issue": "`_is_closed` compares total bracket counts in plain text. A nested `note: x][` passes despite the unmatched closing bracket. Check delimiter order and pairing to enforce the amended contract.",
+    "file": "lib/frontmatter.py:254",
+    "disposition": "discarded",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "severity": "🟡",
+    "issue": "The nested block-scalar branch has no dedicated regression test. Add a nested literal containing an unmatched quote and bracket, followed by a sibling and an invalid top-level context. Assert that only the nested key is complex.",
+    "file": "lib/frontmatter.py:233",
+    "disposition": "discarded",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "severity": "🟡",
+    "issue": "The bootstrap checks only the directory. An incomplete installation containing an empty `lib/` still reaches a raw import traceback. Check for `frontmatter.py` and extend the missing-library subprocess test to cover this case.",
+    "file": "skills/audit-authoring/scripts/validate_skill.py:20",
+    "disposition": "discarded",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "severity": "🟡",
+    "issue": "`may_spill` constructs a tuple of individual characters on every call and combines it with a list-valued condition. Use `raw.startswith()` with a constant tuple of prefixes and an explicit boolean for the body.",
+    "file": "lib/frontmatter.py:133",
+    "disposition": "discarded",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "severity": "🟡",
+    "issue": "Five new timing cases pass against the previous parser. Add a long closed flow value containing a quoted hash so the performance test also exercises the repaired parsing path and fails against the previous implementation.",
+    "file": "lib/tests/test_frontmatter_limits.py:26",
+    "disposition": "discarded",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "severity": "🟡",
+    "issue": "199 touched tests pass against the pre-change code: test_typed_lists_the_key_of_a_too_complex_scalar +193 more.",
+    "file": "lib/tests/test_frontmatter.py",
+    "disposition": "discarded",
+    "reason": "cases that hold before and after the rework, kept as regression guards"
+  },
+  {
+    "cycle": 2,
+    "severity": "⚪",
+    "issue": "The new Fixed entry describes changes against unreleased code. 0.2.2 parsed with PyYAML, so a stray line was already an error there and one wrapped value hid nothing. Drop this bullet and let the \"no longer needs PyYAML\" bullet above cover the parser",
+    "file": "CHANGELOG.md:31",
+    "disposition": "discarded",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "severity": "⚪",
+    "issue": "The link regex is quadratic on a long run of `[`: 20k characters take 0.84 s and time roughly quadruples per doubling, so a large hostile SKILL.md can stall the audit",
+    "file": "skills/audit-authoring/scripts/validate_skill.py:232",
+    "disposition": "discarded",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "severity": "⚪",
+    "issue": "The repo-skills fixture test checks only for errors and \"too complex\" text, not the full (errors, warnings) lists the Risks section asks for. It asserts `len > 0`, so fixtures can disappear unnoticed (the PRD expects \"eight-plus\"; 7 skill directories exist)",
+    "file": "skills/audit-authoring/scripts/test_validate_skill.py:661",
+    "disposition": "discarded",
+    "reason": "single-voice"
   }
 ]

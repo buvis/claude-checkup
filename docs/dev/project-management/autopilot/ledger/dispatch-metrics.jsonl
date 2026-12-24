@@ -224,3 +224,11 @@
 {"kind":"handoff","site":"review","edge":"leave","at":1798155351,"phase":"review","prd":"00008-test-and-slim-validate-skill-v1.md"}
 {"kind":"handoff","site":"review","edge":"resume","at":1798155371,"phase":"review","prd":"00008-test-and-slim-validate-skill-v1.md"}
 {"kind":"handoff","site":"review","edge":"leave","at":1798155403,"phase":"review","prd":"00008-test-and-slim-validate-skill-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798155417,"phase":"review","prd":"00008-test-and-slim-validate-skill-v1.md"}
+{"id":"38934c16","kind":"bob","task":"review-00008-c2","queued_at":1798155458,"prompt_bytes":24854}
+{"id":"0ae5cb87","kind":"carl","task":"review-00008-c2","queued_at":1798155458,"prompt_bytes":17838}
+{"id":"38934c16","ended_at":1798155685,"elapsed_s":227,"outcome":"ok","detail":null}
+{"id":"0ae5cb87","ended_at":1798155686,"elapsed_s":228,"outcome":"error","detail":"exit 1"}
+{"id":"e6b709cc","kind":"carl","task":"review-00008-c2","queued_at":1798155686,"detail":"retry of 0ae5cb87"}
+{"id":"e6b709cc","ended_at":1798155695,"elapsed_s":9,"outcome":"error","detail":"retry: exit 1"}
+{"kind":"handoff","site":"review","edge":"leave","at":1798156356,"phase":"build","prd":"00008-test-and-slim-validate-skill-v1.md"}

@@ -74,6 +74,73 @@
       "reason": "rework cap reached with this finding unresolved",
       "prd": "00005-audit-mcp-servers-where-they-live-v1.md",
       "op_id": "9aec9b268740-dd3"
+    },
+    {
+      "type": "stall",
+      "site": "cap_regression",
+      "detail": "R1 f6c6e28; R3 f6c6e28; R4 7300c18",
+      "op_id": "48fdf3433e2b",
+      "prd": "00008-test-and-slim-validate-skill-v1.md"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "One unreadable construct discards every frontmatter field. Name, description, typed-field and ALLOWED_FIELDS checks are all skipped, the warning names no key, and the CLI exits 0. Reproduced on valid YAML with `context: thread` plus `colour: red`, plus nested `metadata:` containing `the users' guide` or `5\" disk`: result is only `<whole block>`, no errors. An odd apostrophe in a nested `hooks:` command does the same. The spec requires listing only the affected key and still checking the rest",
+      "severity": "high",
+      "consensus": "1/3",
+      "file": "lib/frontmatter.py:134",
+      "action": "deferred to batch end",
+      "reason": "rework cap reached with this finding unresolved",
+      "prd": "00008-test-and-slim-validate-skill-v1.md",
+      "op_id": "48fdf3433e2b-dd0"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "Any tab, even inside a quoted string, returns `({}, [DOCUMENT])`. Valid YAML `description: \"TODO<tab>x\"` with `context: thread` reports no errors and exits 0, so both errors are lost",
+      "severity": "high",
+      "consensus": "1/3",
+      "file": "lib/frontmatter.py:89",
+      "action": "deferred to batch end",
+      "reason": "rework cap reached with this finding unresolved",
+      "prd": "00008-test-and-slim-validate-skill-v1.md",
+      "op_id": "48fdf3433e2b-dd1"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "A top-level line that is not `key:` form returns too-complex instead of the specified `None`. Frontmatter `name:x` parses as a plain string in YAML, so it is not a mapping, yet it now warns and exits 0 instead of \"Frontmatter must be a YAML dictionary\" with exit 1. The tests pin this behaviour (lib/tests/test_frontmatter.py:456)",
+      "severity": "high",
+      "consensus": "1/3",
+      "file": "lib/frontmatter.py:104",
+      "action": "deferred to batch end",
+      "reason": "rework cap reached with this finding unresolved",
+      "prd": "00008-test-and-slim-validate-skill-v1.md",
+      "op_id": "48fdf3433e2b-dd2"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "A closed `allowed-tools: [Bash(git:*), Read]` still suppresses unrelated errors. `_FLOW_STEP` excludes `:*` from plain text and cannot consume it as a separator. Recognize this plain scalar and test that `context: thread` remains an error.",
+      "severity": "high",
+      "consensus": "1/3",
+      "file": "lib/frontmatter.py:40",
+      "action": "deferred to batch end",
+      "reason": "rework cap reached with this finding unresolved",
+      "prd": "00008-test-and-slim-validate-skill-v1.md",
+      "op_id": "48fdf3433e2b-dd3"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "An unreadable `scripts/`, `references/` or `assets/` directory crashes with a `PermissionError` traceback (reproduced with mode-000 `assets/`). `iterdir()` is unguarded",
+      "severity": "medium",
+      "consensus": "2/3",
+      "file": "skills/audit-authoring/scripts/validate_skill.py:243",
+      "action": "deferred to batch end",
+      "reason": "rework cap reached with this finding unresolved",
+      "prd": "00008-test-and-slim-validate-skill-v1.md",
+      "op_id": "48fdf3433e2b-dd4"
     }
   ]
 }
