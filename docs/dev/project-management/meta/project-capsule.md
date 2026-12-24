@@ -20,7 +20,8 @@ Generated: 2026-12-24
 
 ### Batch 202612241520 (active)
 - [x] 00004-fix-permission-classifier-fail-open-v1 (1 cycle) - audit-config classifier: unrecognized grants -> INFO, bare tools -> CRITICAL, rm/dd/shred -> HIGH; KNOWN_KEYS refresh, unknown key -> INFO
-- [ ] 00005-00009, 00011-00022 (backlog). 00006 also edits `parser.py`/`analyze.py`
+- [ ] 00005-audit-mcp-servers-where-they-live-v1 (wip) - MCP checks read real server sources, settings `env` secret scan, audit-mcp-health Steps 1 and 3
+- [ ] 00006-00009, 00011-00022 (backlog). 00006 also edits `parser.py`/`analyze.py`
 - hold: 00001 (safe-delete remediation; PRDs 00009 and 00017 reuse its contract), 00003, 00010
 
 Observations: `_find_line` in checks_permissions.py starts at the first `allow` key in the file, not necessarily `permissions.allow` (LOW, left open).
