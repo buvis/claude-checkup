@@ -51,6 +51,10 @@ def test_check_plugins_never_suggests_deleting_on_bad_manifest(tmp_path, content
     assert not any("rm -rf" in f.fix for f in check_plugins(tmp_path))
 
 
+def test_check_plugins_is_silent_without_a_plugin_cache(tmp_path):
+    assert check_plugins(tmp_path) == []
+
+
 # --- projects ---
 
 

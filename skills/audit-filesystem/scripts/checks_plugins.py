@@ -19,6 +19,8 @@ def check_plugins(config: Path) -> list[Finding]:
     cache = config / "plugins" / "cache"
     findings: list[Finding] = []
     manifest = config / "plugins" / "installed_plugins.json"
+    if not cache.is_dir():
+        return findings
     try:
         listed = set(json.loads(manifest.read_text(encoding="utf-8"))["plugins"].keys())
     except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
