@@ -104,3 +104,29 @@
 {"id":"565009f0","ended_at":1798127666,"elapsed_s":624,"outcome":"error","detail":"exit 1"}
 {"id":"d4d6b1f5","ended_at":1798127667,"elapsed_s":25,"outcome":"error","detail":"retry: exit 1"}
 {"kind":"handoff","site":"review","edge":"leave","at":1798127739,"phase":"build","prd":"00005-audit-mcp-servers-where-they-live-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798130508,"phase":"build","prd":"00006-route-audit-sessions-through-lib-v1.md"}
+{"id":"44a2959e","kind":"tess","task":"1","queued_at":1798131486,"prompt_bytes":11098}
+{"id":"34982099","kind":"ivan","task":"1","queued_at":1798131547,"prompt_bytes":14080}
+{"id":"ea2cf8ab","kind":"pat","task":"1","queued_at":1798131587,"prompt_bytes":12621}
+{"id":"ea2cf8ab","ended_at":1798131603,"elapsed_s":16,"outcome":"ok","detail":null}
+{"id":"44a2959e","ended_at":1798131604,"elapsed_s":118,"outcome":"ok","detail":null}
+{"id":"34982099","ended_at":1798131604,"elapsed_s":57,"outcome":"ok","detail":null}
+{"id":"d5703c6b","kind":"tess","task":"2","queued_at":1798131615,"prompt_bytes":9235}
+{"id":"2501b6af","kind":"ivan","task":"2","queued_at":1798131682,"prompt_bytes":10965}
+{"id":"ea9b7078","kind":"pat","task":"2","queued_at":1798131713,"prompt_bytes":12751}
+{"id":"d5703c6b","ended_at":1798131721,"elapsed_s":106,"outcome":"ok","detail":null}
+{"id":"2501b6af","ended_at":1798131721,"elapsed_s":39,"outcome":"ok","detail":null}
+{"id":"ea9b7078","ended_at":1798131722,"elapsed_s":9,"outcome":"ok","detail":null}
+{"id":"4f584058","kind":"tess","task":"3","queued_at":1798131736,"prompt_bytes":9355}
+{"id":"c85f5fac","kind":"ivan","task":"3","queued_at":1798131818,"prompt_bytes":12442}
+{"id":"3d384d4e","kind":"pat","task":"3","queued_at":1798131866,"prompt_bytes":18471}
+{"id":"3d384d4e","ended_at":1798131877,"elapsed_s":11,"outcome":"ok","detail":null}
+{"id":"4f584058","ended_at":1798131878,"elapsed_s":142,"outcome":"ok","detail":null}
+{"id":"c85f5fac","ended_at":1798131878,"elapsed_s":60,"outcome":"ok","detail":null}
+{"id":"01fe1ed3","kind":"tess","task":"4","queued_at":1798131892,"prompt_bytes":9561}
+{"id":"28e67dd2","kind":"ivan","task":"4","queued_at":1798131986,"prompt_bytes":13396}
+{"id":"abd0361e","kind":"pat","task":"4","queued_at":1798132029,"prompt_bytes":18066}
+{"id":"abd0361e","ended_at":1798132047,"elapsed_s":18,"outcome":"ok","detail":null}
+{"id":"01fe1ed3","ended_at":1798132048,"elapsed_s":156,"outcome":"ok","detail":null}
+{"id":"28e67dd2","ended_at":1798132048,"elapsed_s":62,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"build","edge":"leave","at":1798132108,"phase":"review","prd":"00006-route-audit-sessions-through-lib-v1.md"}

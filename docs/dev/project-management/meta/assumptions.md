@@ -1,25 +1,26 @@
-## 1: Add iter_mcp_sources enumerator for every MCP definition source
+## 1: shared JSONL helpers (PRD 00006)
 
-- A present, non-null, non-object `mcpServers` includes falsy values (`[]`, `""`, `0`, `False`).
-- A top-level `null` or an empty source file counts as unparseable (HIGH finding); a directory at a source path does too.
-- A plugins manifest with no `plugins` key is silent.
-- The plugin label comes from the cache path (`<name>@<marketplace>`).
-- "Each path is reported once" means an equal finding is not appended to `problems` twice.
-- A valid file shared by two sources (config == project/.claude) is yielded under both labels.
+- "Physical line" means newline-delimited (U+2028 does not split).
+- Junk around a timestamp gives None; input without a time zone is unspecified.
+- `_parse_iso` is the same object as `parse_iso`.
+- The platform honours the C locale as non-UTF-8.
 
-## 6: [D1] checks_security.py
+## 2: shared frontmatter field parser
 
-- `"command": null` is malformed; null `args` and `env` are accepted.
-- A plugin key whose value is not a list or object is not reported (read_installed_plugins drops it).
+- `from frontmatter import fields` resolves like the `plugins` import.
+- A block marker with no indented lines gives ""; a blank or one-space indent ends the block.
+- A value that only starts with the marker is literal; a line without a colon is ignored.
+- An empty value is kept and counts as first.
 
-## 7: [D1] unloadable settings and non-object mcpServers
+## 3: parser uses the lib helpers
 
-- A 4300-digit integer still loads; a string or number `mcpServers` counts as not an object.
+- `message_count` stays the last usable 1-based physical line number.
+- `earliest`/`latest` are time-zone aware or None; a numeric timestamp is ignored.
+- A row with a bad timestamp is still usable; a valid row then invalid UTF-8 gives None.
+- CLI JSON keys are on stdout; `--help` contains `--claude-dir`.
 
-## 9: [D1] shared test fixtures
+## 4: plugin inventory from the cache and CLAUDE_CONFIG_DIR
 
-- `home` stays opt-in per module, not autouse in conftest.
-
-## 8: [D1] prose
-
-- Projects with no `mcpServers` are left out of the jq output.
+- `main()` prints the report to stdout and returns normally.
+- A blank `name:` counts as empty; a `{}` manifest means no plugins.
+- The lib signatures are as given to the implementor.
