@@ -15,8 +15,12 @@ import re
 import sys
 from pathlib import Path
 
-# The shared parser lives in the repo's lib/, three levels above this script.
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+# Bootstrap the shared lib onto sys.path. Fail loud if it is missing.
+_LIB = Path(__file__).resolve().parents[3] / "lib"
+if not _LIB.is_dir():
+    sys.exit(f"claude-checkup: shared lib not found at {_LIB}")
+if str(_LIB) not in sys.path:
+    sys.path.insert(0, str(_LIB))
 
 from frontmatter import DOCUMENT, typed_fields
 
@@ -56,14 +60,13 @@ SHELL_VALUES = {"bash", "powershell"}
 
 
 def _read_skill_md(skill_md: Path, errors: list[str]) -> str | None:
-    if not skill_md.exists():
-        errors.append("SKILL.md not found")
-        return None
     try:
         return skill_md.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        errors.append("SKILL.md not found")
     except (OSError, UnicodeDecodeError):
         errors.append("SKILL.md could not be read as UTF-8")
-        return None
+    return None
 
 
 def _parse_frontmatter(

@@ -552,6 +552,31 @@ def test_skill_md_without_read_permission_yields_only_the_read_error(
         skill_md.chmod(0o600)
 
 
+def test_skill_dir_without_search_permission_yields_only_the_read_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def deny(*args: object, **kwargs: object) -> None:
+        raise PermissionError(13, "Permission denied")
+
+    skill = make_skill(tmp_path, skill_text())
+    # Path.exists raises PermissionError here on Python 3.13 and older.
+    monkeypatch.setattr(Path, "exists", deny)
+    monkeypatch.setattr(Path, "read_text", deny)
+
+    assert validate_skill(skill) == ([UNREADABLE], [])
+
+
+def test_script_without_the_shared_lib_names_the_missing_path(tmp_path: Path) -> None:
+    script = tmp_path.resolve() / "skills/audit-authoring/scripts" / SCRIPT.name
+    script.parent.mkdir(parents=True)
+    script.write_bytes(SCRIPT.read_bytes())
+
+    result = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=30)
+
+    message = f"claude-checkup: shared lib not found at {tmp_path.resolve() / 'lib'}\n"
+    assert (result.returncode, result.stderr) == (1, message)
+
+
 @pytest.mark.parametrize(
     ("data", "errors"),
     [
