@@ -14,6 +14,66 @@
       "detail": "module_drift 4 > 1 (., skills/audit-claude-config, skills/audit-config, skills/audit-sessions); note docs/dev/project-management/autopilot/split-notes/00003-make-audits-fail-loud-on-unreadable-inputs-v1.md; design doc reviewed and reusable; unblock: list those files in the PRD Repository Structure or set plan_expansion: allow",
       "op_id": "0f8c24900c61",
       "prd": "00003-make-audits-fail-loud-on-unreadable-inputs-v1.md"
+    },
+    {
+      "type": "stall",
+      "site": "cap_critical",
+      "detail": "R1: checks_security.py:125 and :143 crash the audit on Python 3.9 (isinstance with a PEP 604 union), introduced by rework commit 469c294; see reviews/00005-audit-mcp-servers-where-they-live-v1-review-2.md",
+      "op_id": "9aec9b268740",
+      "commit_range": "9675b04693beb646239a610bb3d5d431e57fe350..f3d048bc6f3927d12d680b3dc9a454194010c4da",
+      "commits": 21,
+      "branch": "master",
+      "repo_root": "/Users/bob/git/src/github.com/buvis/claude-checkup",
+      "git_dir": null,
+      "prd": "00005-audit-mcp-servers-where-they-live-v1.md"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "The audit crashes with `TypeError` on Python 3.9, because `Optional[str]` in PEP 604 form, `Optional[list]` in PEP 604 form and `Optional[dict]` in PEP 604 form are evaluated at runtime inside `isinstance`. Reproduced with macOS `/usr/bin/python3` (3.9.6): exit 1 with one plugin install record, and with one ordinary MCP server. Anyone who installed this plugin has an install record, and README.md:72 asks only for `python3`. It passes on the default newer `python3`, so the green suite does not catch it",
+      "severity": "critical",
+      "consensus": "2/3",
+      "file": "skills/audit-config/scripts/checks_security.py:125",
+      "action": "deferred to batch end",
+      "reason": "rework cap reached with this finding unresolved",
+      "prd": "00005-audit-mcp-servers-where-they-live-v1.md",
+      "op_id": "9aec9b268740-dd0"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "`audit-mcp-health` now lists servers from every project in `.claude.json`, but Steps 2 and 5 still mark any server with no live tools as Disconnected and advise \"check server command/config or remove\". Another project's servers cannot load in this session, so working configs are flagged for removal. Servers of disabled plugins are likely flagged the same way, since \"active version\" is not the same as enabled",
+      "severity": "high",
+      "consensus": "2/3",
+      "file": "skills/audit-mcp-health/SKILL.md:82",
+      "action": "deferred to batch end",
+      "reason": "rework cap reached with this finding unresolved",
+      "prd": "00005-audit-mcp-servers-where-they-live-v1.md",
+      "op_id": "9aec9b268740-dd1"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "A server entry that is not an object (for example `\"x\": \"npx -y pkg\"`) passes through `_drop_malformed`, and `check_mcp` skips it, so no finding says results are incomplete. Report it as malformed, as for wrongly typed fields",
+      "severity": "medium",
+      "consensus": "3/3",
+      "file": "skills/audit-config/scripts/checks_security.py:142",
+      "action": "deferred to batch end",
+      "reason": "rework cap reached with this finding unresolved",
+      "prd": "00005-audit-mcp-servers-where-they-live-v1.md",
+      "op_id": "9aec9b268740-dd2"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "The new `mcpServers` tests have weak assertions: `!= f\"global {filename}\"` accepts any wrong project label, and `len(both) > len(one)` accepts any extra finding, not the duplicate-server one. Assert `project .claude/{filename}` and the exact duplicate finding",
+      "severity": "medium",
+      "consensus": "2/3",
+      "file": "skills/audit-config/scripts/test_audit_config.py:405",
+      "action": "deferred to batch end",
+      "reason": "rework cap reached with this finding unresolved",
+      "prd": "00005-audit-mcp-servers-where-they-live-v1.md",
+      "op_id": "9aec9b268740-dd3"
     }
   ]
 }

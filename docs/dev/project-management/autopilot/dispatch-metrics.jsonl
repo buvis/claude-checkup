@@ -96,3 +96,11 @@
 {"id":"4e034dd8","kind":"ivan","task":"8","queued_at":1798126943,"prompt_bytes":6413}
 {"id":"4e034dd8","ended_at":1798126964,"elapsed_s":21,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1798126994,"phase":"review","prd":"00005-audit-mcp-servers-where-they-live-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798127006,"phase":"review","prd":"00005-audit-mcp-servers-where-they-live-v1.md"}
+{"id":"12bc6eb7","kind":"bob","task":"review-20261224-00005-c2","queued_at":1798127042,"prompt_bytes":35200}
+{"id":"565009f0","kind":"carl","task":"review-20261224-00005-c2","queued_at":1798127042,"prompt_bytes":28363}
+{"id":"d4d6b1f5","kind":"carl","task":"review-20261224-00005-c2","queued_at":1798127642,"detail":"retry of 565009f0"}
+{"id":"12bc6eb7","ended_at":1798127665,"elapsed_s":623,"outcome":"ok","detail":null}
+{"id":"565009f0","ended_at":1798127666,"elapsed_s":624,"outcome":"error","detail":"exit 1"}
+{"id":"d4d6b1f5","ended_at":1798127667,"elapsed_s":25,"outcome":"error","detail":"retry: exit 1"}
+{"kind":"handoff","site":"review","edge":"leave","at":1798127739,"phase":"build","prd":"00005-audit-mcp-servers-where-they-live-v1.md"}

@@ -86,5 +86,117 @@
     "issue": "The mechanical replay confirms `test_run_reports_settings_mcp_server_exactly_once` and `test_run_with_empty_sources_has_no_mcp_findings` pass against the base. Both preserve existing behavior required by the PRD, so retain them as regression tests.",
     "file": "skills/audit-config/scripts/test_audit_config.py:159",
     "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "🔴",
+    "issue": "The audit crashes with `TypeError` on Python 3.9, because `Optional[str]` in PEP 604 form, `Optional[list]` in PEP 604 form and `Optional[dict]` in PEP 604 form are evaluated at runtime inside `isinstance`. Reproduced with macOS `/usr/bin/python3` (3.9.6): exit 1 with one plugin install record, and with one ordinary MCP server. Anyone who installed this plugin has an install record, and README.md:72 asks only for `python3`. It passes on the default newer `python3`, so the green suite does not catch it",
+    "file": "skills/audit-config/scripts/checks_security.py:125",
+    "reason": "rework cap reached with this finding unresolved"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "🟠",
+    "issue": "`audit-mcp-health` now lists servers from every project in `.claude.json`, but Steps 2 and 5 still mark any server with no live tools as Disconnected and advise \"check server command/config or remove\". Another project's servers cannot load in this session, so working configs are flagged for removal. Servers of disabled plugins are likely flagged the same way, since \"active version\" is not the same as enabled",
+    "file": "skills/audit-mcp-health/SKILL.md:82",
+    "reason": "rework cap reached with this finding unresolved"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "🟡",
+    "issue": "A server entry that is not an object (for example `\"x\": \"npx -y pkg\"`) passes through `_drop_malformed`, and `check_mcp` skips it, so no finding says results are incomplete. Report it as malformed, as for wrongly typed fields",
+    "file": "skills/audit-config/scripts/checks_security.py:142",
+    "reason": "rework cap reached with this finding unresolved"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "🟡",
+    "issue": "The new `mcpServers` tests have weak assertions: `!= f\"global {filename}\"` accepts any wrong project label, and `len(both) > len(one)` accepts any extra finding, not the duplicate-server one. Assert `project .claude/{filename}` and the exact duplicate finding",
+    "file": "skills/audit-config/scripts/test_audit_config.py:405",
+    "reason": "rework cap reached with this finding unresolved"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "With `CLAUDE_CONFIG_DIR` set explicitly to `$HOME/.claude`, the script picks the user file by path equality and reads `~/.claude.json`. SKILL.md says the user file is then `$CLAUDE_CONFIG_DIR/.claude.json`. The script and skill disagree, and the file it skips is skipped silently",
+    "file": "skills/audit-config/scripts/checks_security.py:105",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "Step 1 now depends on `jq`, which the PRD does not name and README Requirements does not list, and no fallback is given. Both commands also hardcode `~/.claude.json`, and the `$CLAUDE_CONFIG_DIR` override comes only after them",
+    "file": "skills/audit-mcp-health/SKILL.md:23",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "The new project query fails on string-valued project entries or `mcpServers` references. Array-valued `mcpServers` produce numeric server names. Filter project entries and server mappings by object type before extracting keys.",
+    "file": "skills/audit-mcp-health/SKILL.md:24",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "The integer boundary tests assume Python always uses a 4300-digit conversion limit. A configured limit changes both expected outcomes. Set the limit explicitly in a fixture and restore its previous value afterward.",
+    "file": "skills/audit-config/scripts/test_audit_config.py:326",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "`_duplicate_mcp` converts each invalid mapping to an empty dictionary before computing an intersection. Return `[]` immediately when either value is not a dictionary.",
+    "file": "skills/audit-config/scripts/checks_settings.py:44",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "18 touched tests pass against the pre-change code (fail-first replay). They are tests from cycle 1 or earlier that the rework only moved onto shared fixtures",
+    "file": "skills/audit-config/scripts/test_audit_config.py",
+    "reason": "behavior-preserving fixture move, passes by design"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "🟡",
+    "issue": "75 touched tests pass against the pre-change code (fail-first replay). They are tests from cycle 1 or earlier that the rework only moved onto shared fixtures",
+    "file": "skills/audit-config/scripts/test_checks.py",
+    "reason": "behavior-preserving fixture move, passes by design"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "Unrequested finding types were added: HIGH \"malformed field\" with field stripping, INFO \"mcpServers is not an inline object\", and install-record validation",
+    "file": "skills/audit-config/scripts/checks_security.py:138",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "Plugin labels differ: the script emits `plugin:<name>@<marketplace>`, while the skill reports `plugin:<name>`. The Phase 1 exit criterion says skill and script agree on sources",
+    "file": "skills/audit-config/scripts/checks_security.py:134",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "⚪",
+    "issue": "When the audit runs from `$HOME`, the project settings paths are the global settings files. Each server and env finding from them is then reported twice under two labels; only the unparseable-file findings are deduplicated",
+    "file": "skills/audit-config/scripts/checks_security.py:90",
+    "reason": "single-voice"
   }
 ]

@@ -1,3 +1,7 @@
+---
+critical_on_master: 9675b04693beb646239a610bb3d5d431e57fe350..f3d048bc6f3927d12d680b3dc9a454194010c4da
+ledger: deferred/202612241520-deferred.json#9aec9b268740
+---
 # Audit MCP Servers Where They Actually Live
 
 > Source: evolution assessment 2026-07-08, finding C5 (MED); source locations re-probed live 2026-07-09.
@@ -6,6 +10,9 @@
 ## Overview
 
 ### Problem Statement
+
+> **Custody (cap_critical, batch 202612241520):** R1: checks_security.py:125 and :143 crash the audit on Python 3.9 (isinstance with a PEP 604 union), introduced by rework commit 469c294; see reviews/00005-audit-mcp-servers-where-they-live-v1-review-2.md Commits 9675b04693beb646239a610bb3d5d431e57fe350..f3d048bc6f3927d12d680b3dc9a454194010c4da (21) are live on master. Resolve with autopilot custody resolve.
+
 The scripted MCP risk checks scan a location that is empty in practice, so they are near-dead:
 
 1. **Wrong source**: `check_mcp` (`skills/audit-config/scripts/checks_security.py:33-51`) only ever receives the four settings files `audit_config.py` loads (`:49-58`, fed per-file at `:67`). On the reference machine `settings.json` holds **no** `mcpServers` key at all (verified 2026-07-09). Real definitions live elsewhere: `~/.claude.json` (top-level `mcpServers` plus per-project `projects.<path>.mcpServers`), project `.mcp.json`, and plugin manifests - live example: `plugins/cache/context-mode/context-mode/1.0.162/.claude-plugin/plugin.json` carries an `mcpServers` block. The npx `-y`, `0.0.0.0`, and env-secret checks therefore fire on nothing.
