@@ -60,27 +60,41 @@ class ResolvedPath:
     path: str | None
 
 
-def _parse_iso(value: str) -> datetime | None:
+def parse_iso(value: str | None) -> datetime | None:
+    """Parse an ISO-8601 timestamp (`Z` or offset); None if missing or unparseable."""
     try:
         return datetime.fromisoformat(value.replace("Z", "+00:00"))
     except (ValueError, AttributeError):
         return None
 
 
+_parse_iso = parse_iso  # alias for existing callers
+
+
+def iter_jsonl_numbered(path: Path) -> Iterator[tuple[int, dict]]:
+    """Yield (physical line number, object) for each JSON object in a .jsonl file.
+
+    Line numbers are 1-based. Blank, malformed and non-object lines are skipped.
+    OSError and UnicodeDecodeError propagate.
+    """
+    with path.open(encoding="utf-8") as handle:
+        for line_no, line in enumerate(handle, start=1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(obj, dict):
+                yield line_no, obj
+
+
 def iter_jsonl(path: Path) -> Iterator[dict]:
     """Yield each well-formed JSON object in a .jsonl file; skip malformed lines."""
     try:
-        with path.open(encoding="utf-8") as handle:
-            for line in handle:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    obj = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if isinstance(obj, dict):
-                    yield obj
+        for _, obj in iter_jsonl_numbered(path):
+            yield obj
     except OSError:
         return
 
