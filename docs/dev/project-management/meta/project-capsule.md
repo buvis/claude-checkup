@@ -19,9 +19,11 @@ Generated: 2026-12-24
 ## Active Work
 
 ### Batch 202612241520 (active)
-- wip: 00004-fix-permission-classifier-fail-open-v1 (audit-config classifier: unrecognized grants -> INFO, bare tools -> CRITICAL, rm/dd/shred -> HIGH; KNOWN_KEYS refresh, unknown key -> INFO)
+- [x] 00004-fix-permission-classifier-fail-open-v1 (1 cycle) - audit-config classifier: unrecognized grants -> INFO, bare tools -> CRITICAL, rm/dd/shred -> HIGH; KNOWN_KEYS refresh, unknown key -> INFO
+- [ ] 00005-00009, 00011-00022 (backlog). 00006 also edits `parser.py`/`analyze.py`
 - hold: 00001 (safe-delete remediation; PRDs 00009 and 00017 reuse its contract), 00003, 00010
-- backlog: 00005-00009, 00011-00022. 00006 also edits `parser.py`/`analyze.py`
+
+Observations: `_find_line` in checks_permissions.py starts at the first `allow` key in the file, not necessarily `permissions.allow` (LOW, left open).
 
 ### Batch 202606091341 (complete)
 - [x] 00001-audit-sessions-analyze-reliability-v1 (2 cycles) — 3 analyze.py defects fixed; doubt-review added 3 more fixes (escape-aware quote masking, evidence schema conformance, de-slop)
