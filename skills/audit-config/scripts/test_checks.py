@@ -3,6 +3,7 @@
 import json
 import os
 
+import pytest
 from checks_hooks import check_hooks, flatten_hooks, resolve_executable
 from checks_permissions import (
     check_permissions,
@@ -239,3 +240,123 @@ def test_classify_bash_grant_embedding_sensitive_path_is_high():
     # after the command word, so the boundary check must scan the whole entry,
     # not just anchor to the start of the extracted pattern.
     assert classify_permission("Bash(cat ~/.ssh/id_rsa:*)")[0] == "HIGH"
+
+
+# --- permission fail-closed grading ---
+
+UNRECOGNIZED = [
+    "Read(/**)",
+    "Bash(npm*)",
+    "Bash(npm test)",
+    "Bash(find . -delete)",
+    "SomeNewTool(x y)",
+    "Bash()",
+    "Edit(~/)",
+    "Edit(//Users/bob/**)",
+    "mcp__context7__query-docs",
+    "Write(docs/dev/**)",
+    "Write(.//docs/dev/**)",
+    "Write(././docs/dev/**)",
+    "Write(./config/credentials.json)",
+    "Write(./config/credentials)",
+    "Write(./config/credentials/*)",
+    "Write(./config/.ssh/**)",
+    "Write(./docs/{a,b}/dev/**)",
+    "Write(./docs/../dev/**)",
+    "Write(~/a/**/**/b/**)",
+    "Write(~/git/**/docs/**/x/**)",
+]
+
+ACCEPTED_LOW = [
+    "Write(./docs/dev/project-management/**)",
+    "Write(~/git/**/docs/dev/project-management/**)",
+    "Edit(~/git/docs/**)",
+    "Grep",
+    "WebSearch",
+]
+
+
+def _findings_per_entry(allow):
+    """Run check_permissions and group its findings by the allow entry's line."""
+    settings = {"permissions": {"allow": allow, "deny": ["Bash(sudo:*)"]}}
+    raw = json.dumps(settings, indent=2)
+    findings = check_permissions(settings, "global", raw)
+    first_entry_line = 4  # "{", "permissions", "allow" come first
+    return {
+        entry: [f for f in findings if f.line == first_entry_line + i]
+        for i, entry in enumerate(allow)
+    }
+
+
+@pytest.mark.parametrize("entry", UNRECOGNIZED)
+def test_classify_unrecognized_shape_is_info_for_manual_review(entry):
+    assert classify_permission(entry) == (
+        "INFO",
+        f"unrecognized grant shape: {entry} - classifier cannot grade it",
+        "Review manually; report the shape upstream if legitimate",
+    )
+
+
+def test_classify_trailing_newline_does_not_pass_as_low():
+    assert classify_permission("Write(./a/b/**)\n")[0] != "LOW"
+
+
+@pytest.mark.parametrize("entry", ACCEPTED_LOW)
+def test_classify_scoped_or_search_grant_is_low(entry):
+    assert classify_permission(entry)[0] == "LOW"
+
+
+@pytest.mark.parametrize(
+    ("entry", "severity"),
+    [
+        ("Bash", "CRITICAL"),
+        ("Write", "CRITICAL"),
+        ("Edit", "CRITICAL"),
+        ("Read", "CRITICAL"),
+        ("WebFetch", "MEDIUM"),
+        ("Bash(*)", "CRITICAL"),
+        ("Write(**)", "CRITICAL"),
+        ("Bash(docker:*)", "HIGH"),
+        ("Bash(git:*)", "HIGH"),
+        ("Bash(npm:*)", "MEDIUM"),
+    ],
+)
+def test_classify_grades_bare_tools_and_keeps_existing_grades(entry, severity):
+    assert classify_permission(entry)[0] == severity
+
+
+@pytest.mark.parametrize("entry", ["Bash(rm:*)", "Bash(rm -rf:*)", "Bash(dd:*)", "Bash(shred:*)"])
+def test_classify_destructive_tool_grant_is_high(entry):
+    severity, reason, _ = classify_permission(entry)
+    assert severity == "HIGH"
+    assert "destructive tool" in reason
+
+
+@pytest.mark.parametrize("entry", ["Bash(rmdir:*)", "Bash(ddrescue:*)", "Bash(shredder:*)"])
+def test_classify_tool_sharing_destructive_prefix_is_not_destructive(entry):
+    severity, reason, _ = classify_permission(entry)
+    assert severity != "HIGH"
+    assert "destructive tool" not in reason
+
+
+def test_check_permissions_reports_unrecognized_shapes_as_info():
+    by_entry = _findings_per_entry(UNRECOGNIZED)
+    for entry, findings in by_entry.items():
+        assert [f.severity for f in findings] == ["INFO"], entry
+
+
+def test_check_permissions_reports_bare_tools_and_drops_low_grants():
+    reported = {"Bash": "CRITICAL", "Write": "CRITICAL", "Edit": "CRITICAL", "Read": "CRITICAL"}
+    reported["WebFetch"] = "MEDIUM"
+    # bare names go first so a line lookup cannot land on a longer grant
+    by_entry = _findings_per_entry([*reported, *ACCEPTED_LOW])
+    for entry in ACCEPTED_LOW:
+        assert by_entry[entry] == [], entry
+    for entry, severity in reported.items():
+        assert [f.severity for f in by_entry[entry]] == [severity], entry
+
+
+def test_check_permissions_with_empty_allow_list_reports_no_grants():
+    settings = {"permissions": {"allow": [], "deny": ["Bash(sudo:*)"]}}
+    findings = check_permissions(settings, "global", json.dumps(settings))
+    assert findings == []
