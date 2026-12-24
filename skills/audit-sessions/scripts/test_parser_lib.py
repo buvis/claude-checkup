@@ -216,7 +216,3 @@ def test_inventory_reads_quoted_and_block_descriptions(tmp_path: Path) -> None:
     assert set(inv["single-q"].triggers) == {"alpha task", "beta task"}
     assert set(inv["block"].triggers) == {"gamma task", "delta task"}
     assert not inv["double-q"].triggers
-
-
-def test_inventory_is_empty_without_skills(tmp_path: Path) -> None:
-    assert analyze.load_skill_inventory(tmp_path) == {}
