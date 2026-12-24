@@ -1,5 +1,7 @@
 """Extract top-level frontmatter fields from markdown text."""
 
+from __future__ import annotations
+
 import re
 from itertools import takewhile
 
