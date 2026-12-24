@@ -8,7 +8,6 @@ from pathlib import Path
 
 import analyze
 
-
 # -----------------------------------------------------------------------------
 # Fixture helpers
 # -----------------------------------------------------------------------------
@@ -16,14 +15,18 @@ import analyze
 
 def _now_iso(offset_seconds: int = 0) -> str:
     return (
-        datetime.now(timezone.utc) + timedelta(seconds=offset_seconds)
-    ).isoformat().replace("+00:00", "Z")
+        (datetime.now(timezone.utc) + timedelta(seconds=offset_seconds))
+        .isoformat()
+        .replace("+00:00", "Z")
+    )
 
 
 def _ago_iso(days: int) -> str:
     return (
-        datetime.now(timezone.utc) - timedelta(days=days)
-    ).isoformat().replace("+00:00", "Z")
+        (datetime.now(timezone.utc) - timedelta(days=days))
+        .isoformat()
+        .replace("+00:00", "Z")
+    )
 
 
 def _user_text(
@@ -45,7 +48,10 @@ def _user_text(
 
 
 def _assistant_tool_use(
-    tool: str, tool_input: dict, tool_use_id: str, ts: str | None = None
+    tool: str,
+    tool_input: dict,
+    tool_use_id: str,
+    ts: str | None = None,
 ) -> dict:
     return {
         "type": "assistant",
@@ -57,7 +63,7 @@ def _assistant_tool_use(
                     "id": tool_use_id,
                     "name": tool,
                     "input": tool_input,
-                }
+                },
             ],
         },
         "timestamp": ts or _now_iso(),
@@ -66,7 +72,10 @@ def _assistant_tool_use(
 
 
 def _user_tool_result(
-    tool_use_id: str, content: str, is_error: bool = False, ts: str | None = None
+    tool_use_id: str,
+    content: str,
+    is_error: bool = False,
+    ts: str | None = None,
 ) -> dict:
     return {
         "type": "user",
@@ -78,7 +87,7 @@ def _user_tool_result(
                     "tool_use_id": tool_use_id,
                     "content": content,
                     "is_error": is_error,
-                }
+                },
             ],
         },
         "timestamp": ts or _now_iso(),
@@ -132,10 +141,12 @@ def test_harness_injected_messages_are_not_user_prompts(tmp_path: Path) -> None:
             _assistant_tool_use("Skill", {"skill": "work"}, "tu_1"),
             _user_text(
                 "<task-notification> <task-id>a27939ad</task-id> "
-                "<output>3 tests wrong, stop and revert</output> </task-notification>"
+                "<output>3 tests wrong, stop and revert</output> </task-notification>",
             ),
-            _user_text("<command-message>run-autopilot</command-message> "
-                       "<command-name>/run-autopilot</command-name>"),
+            _user_text(
+                "<command-message>run-autopilot</command-message> "
+                "<command-name>/run-autopilot</command-name>"
+            ),
             _user_text("[Request interrupted by user]"),
             _user_text("[Request interrupted by user for tool use]"),
             _user_text("real correction: no, that's wrong"),
@@ -202,7 +213,7 @@ def test_extract_user_messages_handles_list_content(tmp_path: Path) -> None:
                 ],
             },
             "timestamp": _now_iso(),
-        }
+        },
     ]
     _write_jsonl(p, entries)
     sess = analyze.parse_session(p)
@@ -295,7 +306,7 @@ def test_follows_skill_window(tmp_path: Path) -> None:
 
 def test_normalize_prompt_strips_paths_and_stopwords() -> None:
     norm = analyze.normalize_prompt(
-        "Please review the file /Users/alice/foo.py and tell me what's wrong"
+        "Please review the file /Users/alice/foo.py and tell me what's wrong",
     )
     assert "users" not in norm
     assert "alice" not in norm
@@ -369,13 +380,13 @@ def test_skill_inventory_parses_frontmatter(tmp_path: Path) -> None:
     skill_dir = tmp_path / "skills/example-skill"
     skill_dir.mkdir(parents=True)
     (skill_dir / "SKILL.md").write_text(
-        '---\n'
-        'name: example-skill\n'
-        'description: >-\n'
+        "---\n"
+        "name: example-skill\n"
+        "description: >-\n"
         '  Use when "frobnicate the widget" or "calibrate frobnicator".\n'
-        '---\n'
-        '\n'
-        'Body content.\n'
+        "---\n"
+        "\n"
+        "Body content.\n",
     )
     inv = analyze.load_skill_inventory(tmp_path)
     assert "example-skill" in inv
@@ -665,7 +676,9 @@ def test_compaction_early_finding_carries_evidence_anchor() -> None:
     assert anchor[0]["session"] == "s1"
     assert anchor[0]["project"] == "proj-y"
     assert anchor[0]["message_count"] == 90
-    assert anchor[0]["first_compaction_line"] == findings[0]["details"]["early_lines"][0]
+    assert (
+        anchor[0]["first_compaction_line"] == findings[0]["details"]["early_lines"][0]
+    )
     # Conform to the standard {session, line, snippet} evidence shape. Here the
     # source line is meaningful: it mirrors the first early-compaction line.
     assert anchor[0]["line"] == anchor[0]["first_compaction_line"]
@@ -715,13 +728,13 @@ def test_full_pipeline_minimal_fixture(tmp_path: Path) -> None:
     skill_dir = skills_dir / "review-deps-prs"
     skill_dir.mkdir(parents=True)
     (skill_dir / "SKILL.md").write_text(
-        '---\n'
-        'name: review-deps-prs\n'
-        'description: >-\n'
+        "---\n"
+        "name: review-deps-prs\n"
+        "description: >-\n"
         '  Use when triaging "review deps" or "dependency prs".\n'
-        '---\n'
-        '\n'
-        'body\n'
+        "---\n"
+        "\n"
+        "body\n",
     )
 
     p = projects / "proj"
@@ -784,7 +797,9 @@ def test_skill_negative_not_in_skill_usage_top_level(tmp_path: Path) -> None:
         _user_text("some context", ts=_now_iso(-120)),
         _user_text("more context", ts=_now_iso(-110)),
         _user_text("invoke the skill", ts=_now_iso(-100)),
-        _assistant_tool_use("Skill", {"skill": "myskill"}, "tu_neg_1", ts=_now_iso(-90)),
+        _assistant_tool_use(
+            "Skill", {"skill": "myskill"}, "tu_neg_1", ts=_now_iso(-90)
+        ),
         _user_tool_result("tu_neg_1", "skill output", ts=_now_iso(-80)),
         # Correction message 1
         _user_text("no, that's wrong", ts=_now_iso(-70)),

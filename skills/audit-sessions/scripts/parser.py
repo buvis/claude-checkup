@@ -14,7 +14,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-
 # -----------------------------------------------------------------------------
 # Data classes (frozen for immutability)
 # -----------------------------------------------------------------------------
@@ -130,7 +129,7 @@ def _extract_tool_calls(entry: dict) -> list[tuple[str, Any, str | None]]:
     for block in content:
         if isinstance(block, dict) and block.get("type") == "tool_use":
             out.append(
-                (block.get("name", ""), block.get("input", {}), block.get("id"))
+                (block.get("name", ""), block.get("input", {}), block.get("id")),
             )
     return out
 
@@ -142,7 +141,9 @@ def _tool_results(entry: dict) -> list[dict]:
     content = (entry.get("message") or {}).get("content")
     if not isinstance(content, list):
         return []
-    return [b for b in content if isinstance(b, dict) and b.get("type") == "tool_result"]
+    return [
+        b for b in content if isinstance(b, dict) and b.get("type") == "tool_result"
+    ]
 
 
 def _is_compaction(entry: dict) -> bool:
@@ -229,11 +230,15 @@ class _SessionBuilder:
             if len(self.user_messages) - idx_at_invoke < 3:
                 follows = skill_name
         self.user_messages.append(
-            UserMessage(text=text, line_no=line_no, follows_skill=follows)
+            UserMessage(text=text, line_no=line_no, follows_skill=follows),
         )
 
     def _add_tool_call(
-        self, tname: str, tinput: Any, tu_id: str | None, line_no: int
+        self,
+        tname: str,
+        tinput: Any,
+        tu_id: str | None,
+        line_no: int,
     ) -> None:
         excerpt = _stringify_input(tinput)[:200]
         skill_name = None
@@ -249,7 +254,7 @@ class _SessionBuilder:
                 line_no=line_no,
                 rejected=False,
                 skill_name=skill_name,
-            )
+            ),
         )
         if tu_id:
             self._pending[tu_id] = len(self.tool_calls) - 1
@@ -342,7 +347,9 @@ def load_skill_inventory(claude_dir: Path) -> dict[str, SkillMeta]:
             continue
         triggers = tuple(_QUOTED_RE.findall(desc)) if desc else ()
         inventory[name] = SkillMeta(
-            name=name, description=desc or "", triggers=triggers
+            name=name,
+            description=desc or "",
+            triggers=triggers,
         )
     return inventory
 
