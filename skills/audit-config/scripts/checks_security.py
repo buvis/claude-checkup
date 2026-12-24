@@ -54,6 +54,19 @@ def check_mcp(settings: dict, source: str) -> list[Finding]:
     return findings
 
 
+def check_settings_env(settings: dict, source: str) -> list[Finding]:
+    env = settings.get("env")
+    if not isinstance(env, dict):
+        return []
+    findings: list[Finding] = []
+    for key, val in env.items():
+        label = find_secret(val) if isinstance(val, str) else None
+        if label:
+            findings.append(Finding("CRITICAL", f"hardcoded {label} in env.{key}",
+                                    "Reference an environment variable instead", source, audit="config"))
+    return findings
+
+
 def _report_unparseable(path: Path, problems: list[Finding]) -> None:
     finding = Finding("HIGH", "audit input unparseable; results incomplete",
                       "Repair the file, then re-run the audit", str(path), audit="config")
