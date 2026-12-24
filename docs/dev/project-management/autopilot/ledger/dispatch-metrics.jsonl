@@ -140,3 +140,13 @@
 {"id":"fec56073","ended_at":1798132344,"elapsed_s":184,"outcome":"ok","detail":null}
 {"id":"5deccdc0","ended_at":1798132344,"elapsed_s":61,"outcome":"error","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1798132360,"phase":"review","prd":"00006-route-audit-sessions-through-lib-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798135637,"phase":"review","prd":"00006-route-audit-sessions-through-lib-v1.md"}
+{"id":"da9bd7e8","kind":"pat","task":"6","queued_at":1798135739,"prompt_bytes":10748}
+{"id":"c5c5b80a","kind":"pat","task":"6","queued_at":1798135765,"prompt_bytes":3117}
+{"id":"8770e4c3","kind":"pat","task":"7","queued_at":1798135805,"prompt_bytes":4756}
+{"id":"68076fda","kind":"pat","task":"8","queued_at":1798135835,"prompt_bytes":4254}
+{"id":"da9bd7e8","ended_at":1798135871,"elapsed_s":null,"outcome":"ok","detail":"closed-by: artifact"}
+{"id":"c5c5b80a","ended_at":1798135871,"elapsed_s":null,"outcome":"ok","detail":"closed-by: artifact"}
+{"id":"8770e4c3","ended_at":1798135871,"elapsed_s":null,"outcome":"ok","detail":"closed-by: artifact"}
+{"id":"68076fda","ended_at":1798135871,"elapsed_s":null,"outcome":"ok","detail":"closed-by: artifact"}
+{"kind":"handoff","site":"review","edge":"leave","at":1798135871,"phase":"done","prd":"00006-route-audit-sessions-through-lib-v1.md"}
