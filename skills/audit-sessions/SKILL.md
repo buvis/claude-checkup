@@ -125,12 +125,12 @@ If a section has no findings after qualitative filtering, print "None" under it.
 
 ## Step 5: Offer remediation
 
-For findings the user wants to act on, execute the remediation plan directly:
+For findings the user wants to act on, execute the remediation plan directly. `<config>` below is the audited config dir: `$CLAUDE_CONFIG_DIR` if set, else `~/.claude`.
 
-- New skill: invoke `create-skill` skill or write SKILL.md to `~/.claude/skills/<name>/`.
-- Memory entry: write to `~/.claude/projects/.../memory/` and update `MEMORY.md` index.
-- Skill description rewrite: edit the SKILL.md frontmatter `description`.
-- Rule addition: edit `~/.claude/CLAUDE.md` or appropriate rules file.
-- Config fix: edit `~/.claude/settings.json` (consider `update-config` skill).
+- New skill: invoke `create-skill` skill or write SKILL.md to `<config>/skills/<name>/`.
+- Memory entry: write to `<config>/projects/.../memory/` and update `MEMORY.md` index.
+- Skill description rewrite: edit the SKILL.md frontmatter `description`. For a `plugin:skill` name, edit the plugin's source repo, not the cache copy (the next plugin update overwrites it).
+- Rule addition: edit `<config>/CLAUDE.md` or appropriate rules file.
+- Config fix: edit `<config>/settings.json` (consider `update-config` skill).
 
 Ask before making changes. Group related fixes when possible.
