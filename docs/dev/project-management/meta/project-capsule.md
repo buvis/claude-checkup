@@ -22,7 +22,8 @@ Generated: 2026-12-24
 - [x] 00004-fix-permission-classifier-fail-open-v1 (1 cycle) - audit-config classifier: unrecognized grants -> INFO, bare tools -> CRITICAL, rm/dd/shred -> HIGH; KNOWN_KEYS refresh, unknown key -> INFO
 - [x] 00006-route-audit-sessions-through-lib-v1 (1 cycle) - audit-sessions on `lib/`, plugin-skill inventory from the plugin cache, honors `CLAUDE_CONFIG_DIR`, tolerates a malformed plugin manifest
 - [x] 00007-add-ci-pytest-workflow-v1 (1 cycle) - `.github/workflows/test.yml`, plain pytest on 3.10 and 3.14; not yet proven on GitHub (user push pending)
-- [ ] 00008-00009, 00011-00022 (backlog)
+- [ ] 00008-test-and-slim-validate-skill-v1 (in progress, wip)
+- [ ] 00009, 00011-00022 (backlog)
 - hold: 00001 (safe-delete remediation; PRDs 00009 and 00017 reuse its contract), 00003, 00005 (cap_critical, custody pending), 00010, 00023-00025 (triage)
 
 Observations: `_find_line` in checks_permissions.py starts at the first `allow` key in the file, not necessarily `permissions.allow` (LOW, left open).
