@@ -16,6 +16,7 @@ from typing import Any
 
 from claude_paths import iter_jsonl_numbered, parse_iso
 from frontmatter import fields
+from plugins import enumerate_plugins, read_installed_plugins
 
 # -----------------------------------------------------------------------------
 # Data classes (frozen for immutability)
@@ -312,16 +313,27 @@ _QUOTED_RE = re.compile(r'"([^"]+)"')
 def load_skill_inventory(claude_dir: Path) -> dict[str, SkillMeta]:
     """Load installed skills from personal + plugin directories."""
     inventory: dict[str, SkillMeta] = {}
-    paths = list(claude_dir.glob("skills/*/SKILL.md"))
-    paths.extend(claude_dir.glob("plugins/installed/*/skills/*/SKILL.md"))
+    # (path, key); a None key means "use the frontmatter name".
+    paths: list[tuple[Path, str | None]] = [
+        (p, None) for p in claude_dir.glob("skills/*/SKILL.md")
+    ]
+    installed = read_installed_plugins(claude_dir)
+    for info in enumerate_plugins(claude_dir / "plugins" / "cache", installed):
+        if not info.active_version:
+            continue
+        version_dir = info.cache_dir / info.active_version
+        paths.extend(
+            (p, f"{info.name}:{p.parent.name}")
+            for p in version_dir.glob("skills/*/SKILL.md")
+        )
 
-    for skill_md in paths:
+    for skill_md, key in paths:
         try:
             content = skill_md.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
         fm = fields(content)
-        name = fm.get("name", "")
+        name = key or fm.get("name", "")
         desc = fm.get("description", "")
         if not name:
             continue

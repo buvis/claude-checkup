@@ -24,6 +24,7 @@ if not _LIB.is_dir():
     sys.exit(f"claude-checkup: shared lib not found at {_LIB}")
 sys.path.insert(0, str(_LIB))
 
+from claude_paths import config_dir
 # Re-export parser symbols so existing test imports `analyze.SessionData`
 # (etc.) continue to work without churn.
 from parser import (
@@ -598,7 +599,7 @@ def analyze(claude_dir: Path, projects_dir: Path, days: int) -> dict:
 def main() -> int:
     arg_parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     arg_parser.add_argument("--days", type=int, default=30, help="lookback window in days")
-    arg_parser.add_argument("--claude-dir", type=Path, default=Path.home() / ".claude")
+    arg_parser.add_argument("--claude-dir", type=Path, default=config_dir())
     arg_parser.add_argument(
         "--projects-dir",
         type=Path,
