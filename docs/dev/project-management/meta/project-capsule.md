@@ -19,8 +19,9 @@ Generated: 2026-12-24
 ## Active Work
 
 ### Batch 202612241520 (active)
-- wip: 00001-add-safe-delete-remediation-to-claude-checkup-v1 (prose contract in `reference/conventions.md` plus `audit-filesystem` Step 4 and `audit-config` Step 3; PRDs 00009 and 00017 reuse it)
-- backlog: 00003-00009, 00011-00022; hold: 00010
+- wip: 00003-make-audits-fail-loud-on-unreadable-inputs-v1 (five silent-skip sites must report; missing files stay silent; no exit-code change)
+- hold: 00001 (safe-delete remediation; PRDs 00009 and 00017 reuse its contract), 00010
+- backlog: 00004-00009, 00011-00022. 00006 also edits `parser.py`/`analyze.py`
 
 ### Batch 202606091341 (complete)
 - [x] 00001-audit-sessions-analyze-reliability-v1 (2 cycles) — 3 analyze.py defects fixed; doubt-review added 3 more fixes (escape-aware quote masking, evidence schema conformance, de-slop)
@@ -30,8 +31,7 @@ Observations: codex was usage-limited at Phase 8 (exit 4) for PRD 00002 — doub
 
 ## Related context
 
-- `docs/dev/project-management/prds/backlog/00017-add-fix-findings-apply-layer-v1.md:1-9` — 0.0154, scripts the same trash/journal contract; the other hits were PRD 00001 itself.
-- Topic: "reversible cleanup and undo journal for claude-checkup". Index stale in places (portfolio: code stale=269 dead=690, prd stale=66 dead=509).
+- No related prior work: repo hits for "Make Audits Fail Loud On Unreadable Inputs" were all PRD 00003 itself. Portfolio not queried (PRD is repo-local).
 
 ## GitHub State
 

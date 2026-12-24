@@ -1,1 +1,3 @@
 {"kind":"handoff","site":"build","edge":"resume","at":1798122007,"phase":"build","prd":"00001-add-safe-delete-remediation-to-claude-checkup-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798122540,"phase":"build","prd":"00003-make-audits-fail-loud-on-unreadable-inputs-v1.md"}
+{"kind":"handoff","site":"build","edge":"leave","at":1798123339,"phase":"build","prd":"00003-make-audits-fail-loud-on-unreadable-inputs-v1.md"}
