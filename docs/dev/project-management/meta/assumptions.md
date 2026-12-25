@@ -1,12 +1,12 @@
-## 1: audit_prefix.py core
+## 1: Read Bash permission usage from the warden audit log
 
-- Without --project, the project is the config dir; history key is the real path (symlinks resolved).
-- Missing usage keys count as 0 when at least one is present; missing settings.json means 0 plugins.
-- Creep percent is rounded, so growth just over 10% can print "+10%".
-- Hidden directories under skills/ count as skills; text output is default, --json-only prints JSON.
+- Every logged row with a string `cmd` clears a grant, including `ask`, `deny` and rows with no decision.
+- The telemetry-absent count includes non-Bash entries; with no live log only that one INFO appears.
+- A single allow date renders as "between X and X".
+- A grant matches when the logged word equals the grant word or matches it with `fnmatchcase`.
+- A line raising `RecursionError` is skipped; no test covers it.
 
-## 2: live probe
+## 2: Merge deny lists across settings levels for the no-deny-list check
 
-- The probe's transcript is the newest new .jsonl in the project dir; a concurrent session creating one there could be picked instead.
-- ProbeError carries the last 2000 chars of claude's stderr (else stdout); the child gets no stdin.
-- A settings.json without enabledPlugins counts 0 plugins with no warning; a non-object JSON line before the first assistant record is skipped.
+- A deny list inside an unparseable settings file does not count as defined.
+- The project-versus-global "which global denies" CRITICAL is a separate finding and stays unchanged.
