@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-config**: a settings file that cannot be loaded (huge integer, deep nesting) or a non-object `mcpServers` value no longer crashes the audit.
 - **audit-config**: the audit no longer crashes on Python 3.9, the stock macOS `python3`, when a plugin or an MCP server is configured; 3.9 is now the stated minimum.
 - **audit-config**: an MCP server entry that is not an object is now reported as HIGH instead of being skipped silently.
+- **audit-config**: a settings file that exists but cannot be read or parsed is now listed in `scanned.skipped` with the reason, next to its HIGH finding.
 - **audit-mcp-health**: servers that this session cannot load (another project's servers, plugins not enabled here) now show as "Not loadable here" and are no longer reported as disconnected or suggested for removal as unused.
 - **audit-mcp-health**: servers from `.claude.json`, settings files, project `.mcp.json` and active plugin manifests are now gathered, with plugin servers shown as `plugin:<name>`.
 - **audit-mcp-health**: no longer searches a retired usage source; "Last Used" is reported as `unknown` and no server is flagged as never used, because MCP tool calls are not tracked.

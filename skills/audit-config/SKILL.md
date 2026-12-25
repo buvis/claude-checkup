@@ -26,7 +26,8 @@ do not fabricate findings.
 
 The output is `{audit, scanned, findings, summary}`. Each finding is
 `{severity, title, fix, file, line, audit}` (the shared schema -- see
-`reference/conventions.md`).
+`reference/conventions.md`). `scanned.skipped` lists inputs that exist but were
+not scanned, each as `{file, reason}`.
 
 ## Step 2: Present findings
 
@@ -38,7 +39,9 @@ For each finding render one line:
 ```
 
 Omit the `(file:line)` when absent. Omit any severity group with no findings.
-End with the `summary` counts. If `findings` is empty: "Config audit: clean."
+Print each `scanned.skipped` entry as `{file}: {reason}`. End with the `summary`
+counts. Only when `findings` and `scanned.skipped` are both empty:
+"Config audit: clean."
 
 Bounded `Bash(<tool>:*)` grants are graded MEDIUM and are often numerous; group
 them into one line ("N bounded Bash(tool:*) grants") rather than listing each.

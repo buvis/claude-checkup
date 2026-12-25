@@ -26,13 +26,21 @@ for _entry in (str(_LIB), str(_SCRIPTS)):
         sys.path.insert(0, _entry)
 
 
-def _load(path: Path) -> tuple[dict, str]:
+def _load(path: Path) -> tuple[dict, str, str | None]:
+    """Return (data, raw, error); a missing file is not an error."""
     try:
         raw = path.read_text(encoding="utf-8")
+    except (FileNotFoundError, NotADirectoryError):
+        return {}, "", None
+    except (OSError, UnicodeDecodeError) as exc:
+        return {}, "", f"unreadable: {exc}"
+    try:
         data = json.loads(raw)
-        return (data if isinstance(data, dict) else {}), raw
-    except (OSError, ValueError, RecursionError):
-        return {}, ""
+    except (ValueError, RecursionError) as exc:
+        return {}, "", f"invalid JSON: {exc}"
+    if not isinstance(data, dict):
+        return {}, "", "not a JSON object"
+    return data, raw, None
 
 
 def _merge(base: dict, overlay: dict) -> dict:
@@ -48,7 +56,20 @@ def run(config: Path, project_dir: Path) -> dict:
     from checks_settings import check_settings
     from findings import SEVERITIES, Finding, sort_findings, to_dict
 
-    per_file = [(label, *_load(path)) for label, path in settings_files(config, project_dir)]
+    per_file = []
+    problems: list[Finding] = []
+    skipped = []
+    for label, path in settings_files(config, project_dir):
+        settings, raw, error = _load(path)
+        per_file.append((label, settings, raw))
+        if error is None:
+            continue
+        # Same Finding as iter_mcp_sources reports, so it is not added twice.
+        problem = Finding("HIGH", "audit input unparseable; results incomplete",
+                          "Repair the file, then re-run the audit", str(path), audit="config")
+        if problem not in problems:
+            problems.append(problem)
+            skipped.append({"file": str(path), "reason": error})
     g_settings, g_local, p_settings, p_local = (settings for _, settings, _ in per_file)
 
     deny_elsewhere = any((s.get("permissions") or {}).get("deny") for _, s, _ in per_file)
@@ -61,7 +82,6 @@ def run(config: Path, project_dir: Path) -> dict:
         findings += check_hooks(settings, label, config)
         findings += check_settings_env(settings, label)
 
-    problems: list[Finding] = []
     for label, servers in iter_mcp_sources(config, project_dir, problems):
         findings += check_mcp({"mcpServers": servers}, label)
     findings += problems
@@ -80,7 +100,7 @@ def run(config: Path, project_dir: Path) -> dict:
     summary = {sev: sum(1 for f in ordered if f.severity == sev) for sev in SEVERITIES}
     return {
         "audit": "config",
-        "scanned": {"config_dir": str(config), "project_dir": str(project_dir)},
+        "scanned": {"config_dir": str(config), "project_dir": str(project_dir), "skipped": skipped},
         "findings": [to_dict(f) for f in ordered],
         "summary": summary,
     }
