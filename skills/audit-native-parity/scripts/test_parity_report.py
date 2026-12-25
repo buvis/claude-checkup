@@ -116,15 +116,23 @@ BAD_REGISTERS = {
     "no-verdict": [_without("verdict")],
     "none-verdict-without-twin-key": [{"component": "a.py", "verdict": "none"}],
     "component-not-a-string": [_entry(component=7)],
+    "empty-component": [_entry(component="")],
     "near-miss-verdict": [_entry(verdict="fully")],
     "uppercase-verdict": [_entry(verdict="FULL")],
     "list-verdict": [_entry(verdict=["full"])],
     "full-with-null-twin": [_entry(twin=None)],
     "partial-with-empty-twin": [_entry(verdict="partial", twin="")],
+    "twin-is-a-number": [_entry(twin=7)],
+    "twin-is-a-list": [_entry(twin=["a"])],
+    "none-verdict-with-a-numeric-twin": [
+        {"component": "a.py", "twin": 7, "verdict": "none"}],
     "full-without-probe": [_without("setting")],
     "partial-without-probe": [{**_without("setting"), "verdict": "partial"}],
     "setting-not-a-string": [_entry(setting=5)],
     "env-not-a-string": [_entry(env=["E_VAR"])],
+    "empty-setting-as-only-probe": [_entry(setting="")],
+    "empty-env-as-only-probe": [{**_without("setting"), "env": ""}],
+    "empty-env-beside-a-setting": [_entry(env="")],
     "two-part-min-version": [_entry(min_version="2.1")],
     "four-part-min-version": [_entry(min_version="2.1.119.4")],
     "min-version-not-a-string": [_entry(min_version=2)],
@@ -361,6 +369,29 @@ def test_finds_hook_scripts_with_their_tokens_as_written(config, write_json, hoo
     }
 
 
+def test_finds_scripts_next_to_shell_operators_without_the_operators(
+        config, write_json, hook_settings):
+    write_json(config / "settings.json", hook_settings(
+        "python3 /h/semi.py; true",
+        "(/h/sub.sh)",
+        "/h/amp.sh&&x",
+        "/h/redir.py>log",
+        "true|~/h/pipe.js",
+        '"/h/quoted;name.sh"',
+        "echo # /h/after_hash.py",
+    ))
+
+    assert parity_report.live_components(config) == {
+        "semi.py": ["/h/semi.py"],
+        "sub.sh": ["/h/sub.sh"],
+        "amp.sh": ["/h/amp.sh"],
+        "redir.py": ["/h/redir.py"],
+        "pipe.js": ["~/h/pipe.js"],
+        "quoted;name.sh": ["/h/quoted;name.sh"],
+        "after_hash.py": ["/h/after_hash.py"],
+    }
+
+
 def test_merges_both_settings_files_into_sorted_unique_sources(
         config, write_json, hook_settings):
     write_json(config / "settings.json",
@@ -434,6 +465,20 @@ def test_rejects_an_unusable_settings_file_and_names_it(config, name, content):
     assert str(caught.value).startswith(f"{path}: ")
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read every file")
+@pytest.mark.parametrize("name", ["settings.json", "settings.local.json"])
+def test_unreadable_settings_file_is_an_error(config, write_json, hook_settings, name):
+    path = write_json(config / name, hook_settings("python3 /h/hidden.py"))
+    path.chmod(0)
+    try:
+        with pytest.raises(OSError) as caught:
+            parity_report.live_components(config)
+    finally:
+        path.chmod(0o600)
+
+    assert str(path) in str(caught.value)
+
+
 @pytest.mark.skipif(os.geteuid() == 0, reason="root can read every directory")
 def test_unreadable_workflows_dir_is_an_error(config):
     workflows = config / "workflows"
@@ -481,6 +526,19 @@ def test_twin_is_available_only_when_every_declared_probe_passes(probes, expecte
     entry = {"component": "a.py", "twin": "A", "verdict": "partial", **probes}
 
     assert parity_report.is_available(entry, SCHEMA, (2, 1, 119)) is expected
+
+
+@pytest.mark.parametrize("version, expected", [
+    ((2, 2, 0), True),
+    ((3, 0, 0), True),
+    ((2, 0, 200), False),
+    ((1, 9, 200), False),
+])
+def test_minimum_version_compares_whole_versions_not_single_parts(version, expected):
+    entry = {"component": "a.py", "twin": "A", "verdict": "partial",
+             "min_version": "2.1.119"}
+
+    assert parity_report.is_available(entry, SCHEMA, version) is expected
 
 
 @pytest.mark.parametrize("properties", [

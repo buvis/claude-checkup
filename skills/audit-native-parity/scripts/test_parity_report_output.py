@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import re
 import subprocess
 
@@ -23,6 +24,8 @@ PARTIAL = {"component": "fanout.workflow.js", "twin": "Workflow tool",
 ABSENT = {"component": "cost.py", "twin": "telemetry", "verdict": "full",
           "setting": "agentPushNotif"}
 NO_TWIN = {"component": "own.sh", "twin": None, "verdict": "none"}
+KEPT = {"component": "x.py", "twin": "T", "verdict": "none",
+        "setting": "disableWorkflows"}
 LABEL = {"component": "cron loop", "twin": "native cron", "verdict": "partial",
          "env": "CRON_VAR"}
 HINT = "add artifact globs before tracking this tombstone"
@@ -72,10 +75,11 @@ def run(tmp_path, config, write_json, fake_claude, capsys):
 
 def test_report_classifies_every_registered_component_in_register_order():
     live = {"notify.py": ["/a/notify.py", "/b/notify.py"], "own.sh": ["/h/own.sh"],
-            "fanout.workflow.js": ["/w/fanout.workflow.js"], "cost.py": ["/h/cost.py"]}
+            "fanout.workflow.js": ["/w/fanout.workflow.js"], "cost.py": ["/h/cost.py"],
+            "x.py": ["/h/x.py"]}
 
     report = parity_report.build_report(
-        [PARTIAL, FULL, ABSENT, NO_TWIN, LABEL], live, SCHEMA, VERSION)
+        [PARTIAL, FULL, ABSENT, NO_TWIN, KEPT, LABEL], live, SCHEMA, VERSION)
 
     def row(entry, available, is_live, verdict, recommendation, tombstone=None):
         return {"component": entry["component"], "twin": entry["twin"],
@@ -91,6 +95,7 @@ def test_report_classifies_every_registered_component_in_register_order():
             "notify.py", "push setting", ["/a/notify.py", "/b/notify.py"])),
         row(ABSENT, False, True, "none", "keep"),
         row(NO_TWIN, False, True, "none", "keep"),
+        row(KEPT, True, True, "none", "keep"),
         row(LABEL, True, None, "partial", "stop-extending"),
     ]
     assert report["findings"] == [
@@ -222,15 +227,14 @@ def test_text_report_shows_version_table_and_finding_lines(
     rows = _rows(out)
     assert rows["component"] == ["twin", "live", "available", "verdict", "recommendation"]
     assert rows["stray.py"] == ["-", "-", "-", "unclassified", "-"]
-    shown = {name: rows[name][:2] + rows[name][3:] for name in
+    shown = {name: rows[name] for name in
              ("fanout.workflow.js", "cost.py", "own.sh", "cron loop")}
     assert shown == {
-        "fanout.workflow.js": ["Workflow tool", "no", "partial", "stop-extending"],
-        "cost.py": ["telemetry", "yes", "none", "keep"],
-        "own.sh": ["-", "yes", "none", "keep"],
-        "cron loop": ["native cron", "-", "partial", "stop-extending"],
+        "fanout.workflow.js": ["Workflow tool", "no", "yes", "partial", "stop-extending"],
+        "cost.py": ["telemetry", "yes", "no", "none", "keep"],
+        "own.sh": ["-", "yes", "no", "none", "keep"],
+        "cron loop": ["native cron", "-", "yes", "partial", "stop-extending"],
     }
-    assert rows["cron loop"][2] == rows["fanout.workflow.js"][2] != rows["cost.py"][2]
     assert [line for line in out.splitlines() if line.startswith("- [")] == [
         "- [LOW] stop extending: cron loop has a partial twin in native cron"
         " — Add no new features; use native cron for new needs.",
@@ -238,6 +242,8 @@ def test_text_report_shows_version_table_and_finding_lines(
         "- [INFO] unclassified bespoke component: stray.py (/h/stray.py)"
         " — Add it to the parity register.",
     ]
+    assert ("Summary: 0 critical, 0 high, 0 medium, 1 low, 2 info; "
+            "4 components, 1 unclassified") in out.splitlines()
     assert HINT not in out
 
 
@@ -256,11 +262,14 @@ def test_text_report_flags_only_the_tombstone_without_artifacts(
 
 
 def test_table_cells_escape_pipes_and_flatten_newlines(run):
-    code, out, _ = run([{**LABEL, "component": "a|b", "twin": "two\nlines"}, LABEL])
+    code, out, _ = run([{**LABEL, "component": "a|b\nc", "twin": "d|e\nf"}, LABEL])
 
-    rows = _rows(out)
+    rows = _rows(out)  # only lines with exactly six cells
     assert code == 0
-    assert rows["a\\|b"][0].split() == ["two", "lines"]
+    [name] = [name for name in rows if name.startswith("a")]
+    assert name.split() == ["a\\|b", "c"]
+    assert rows[name][0].split() == ["d\\|e", "f"]
+    assert rows[name][1:] == ["-", "yes", "partial", "stop-extending"]
     assert rows["cron loop"][0] == "native cron"
 
 
@@ -272,12 +281,8 @@ def test_summary_counts_severities_components_and_unclassified(
 
     _, out, _ = run([*labels, NO_TWIN])
 
-    severities = ("critical", "high", "medium", "low", "info")
-    [summary] = [line.lower() for line in out.splitlines()
-                 if all(name in line.lower() for name in severities)]
-    assert "component" in summary and "unclassified" in summary
-    # 0 critical, 0 high, 0 medium, 2 low, 5 info, 3 components, 5 unclassified
-    assert sorted(map(int, re.findall(r"\d+", summary))) == [0, 0, 0, 2, 3, 5, 5]
+    assert ("Summary: 0 critical, 0 high, 0 medium, 2 low, 5 info; "
+            "3 components, 5 unclassified") in out.splitlines()
 
 
 # --- main: exit codes ------------------------------------------------------
@@ -328,6 +333,23 @@ def test_missing_input_file_exits_1_and_names_the_file(
     assert len(err.splitlines()) == 1
     assert err.startswith("audit-native-parity: ")
     assert str(paths[missing]) in err
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read every file")
+@pytest.mark.parametrize("name", ["settings.json", "settings.local.json"])
+def test_unreadable_settings_file_exits_1_and_names_the_file(
+        config, write_json, hook_settings, run, name):
+    path = write_json(config / name, hook_settings("/h/notify.py"))
+    path.chmod(0)
+    try:
+        code, out, err = run([FULL])
+    finally:
+        path.chmod(0o600)
+
+    assert (code, out) == (1, "")
+    assert len(err.splitlines()) == 1
+    assert err.startswith("audit-native-parity: ")
+    assert str(path) in err
 
 
 @pytest.mark.parametrize("cli", [
