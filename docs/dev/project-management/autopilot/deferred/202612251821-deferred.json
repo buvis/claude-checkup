@@ -63,6 +63,24 @@
       "issue": "The backup and journal procedure is limited to `settings*.json`, `.claude.json`, `.mcp.json` and `warden.yaml`, and explicitly excludes `CLAUDE.md`. The audit emits CRITICAL \"Remove the secret\" fixes for `CLAUDE.md`, so an approved removal is irreversible and unlogged. MCP findings sourced from plugin `plugin.json` manifests (checks_security.py:132-135) also fall outside the list",
       "reason": "requirements ambiguity: the four journal kinds of the PRD do not cover this edit",
       "prd": "00001-add-safe-delete-remediation-to-claude-checkup-v1.md"
+    },
+    {
+      "type": "deferral",
+      "cycle": 1,
+      "issue": "An unreadable directory is dropped silently by every glob. Reproduced with chmod 000 on `projects/<p>`, which holds a CLAUDE.md with a GitHub token, a memory file and a session: audit_config gives 0 findings and empty skipped, audit_context gives no components and empty skipped, and analyze gives 0 sessions and sessions_unparseable 0. An unreadable `projects/` or `skills/` root does the same",
+      "severity": "high",
+      "file": "skills/audit-config/scripts/checks_security.py:171",
+      "reason": "the approved design accepts this limit (review log: Path.glob yields nothing for an unlistable directory; accepted limit)",
+      "prd": "00003-make-audits-fail-loud-on-unreadable-inputs-v1.md"
+    },
+    {
+      "type": "deferral",
+      "cycle": 1,
+      "issue": "A broken or unreadable installed_plugins.json makes every plugin skill, agent and command vanish from the context audit with an empty `skipped`, so the totals are understated and the report looks complete. `read_installed_plugins` returns an empty dict and its docstring says \"the caller reports that\" (lib/plugins.py:38), but this caller does not. `load_skill_inventory` in audit-sessions (skills/audit-sessions/scripts/parser.py:320) drops all plugin skills in the same way",
+      "severity": "high",
+      "file": "skills/audit-context/scripts/audit_context.py:116",
+      "reason": "the approved design puts the lib/plugins.py manifest reader outside the five sites of this PRD; the config audit reports the broken manifest as HIGH",
+      "prd": "00003-make-audits-fail-loud-on-unreadable-inputs-v1.md"
     }
   ]
 }

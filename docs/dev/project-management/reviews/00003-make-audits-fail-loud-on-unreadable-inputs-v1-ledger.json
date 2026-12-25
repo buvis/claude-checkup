@@ -1,0 +1,122 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "settled-deferral",
+    "severity": "high",
+    "issue": "An unreadable directory is dropped silently by every glob. Reproduced with chmod 000 on `projects/<p>`, which holds a CLAUDE.md with a GitHub token, a memory file and a session: audit_config gives 0 findings and empty skipped, audit_context gives no components and empty skipped, and analyze gives 0 sessions and sessions_unparseable 0. An unreadable `projects/` or `skills/` root does the same",
+    "file": "skills/audit-config/scripts/checks_security.py:171",
+    "reason": "the approved design accepts this limit (review log: Path.glob yields nothing for an unlistable directory; accepted limit)"
+  },
+  {
+    "cycle": 1,
+    "disposition": "settled-deferral",
+    "severity": "high",
+    "issue": "A broken or unreadable installed_plugins.json makes every plugin skill, agent and command vanish from the context audit with an empty `skipped`, so the totals are understated and the report looks complete. `read_installed_plugins` returns an empty dict and its docstring says \"the caller reports that\" (lib/plugins.py:38), but this caller does not. `load_skill_inventory` in audit-sessions (skills/audit-sessions/scripts/parser.py:320) drops all plugin skills in the same way",
+    "file": "skills/audit-context/scripts/audit_context.py:116",
+    "reason": "the approved design puts the lib/plugins.py manifest reader outside the five sites of this PRD; the config audit reports the broken manifest as HIGH"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_counts` and `_split_frontmatter` repeat the same read-and-except ladder. Extract one `_read_text(path)` helper and call it from both",
+    "file": "skills/audit-context/scripts/audit_context.py:42",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "audit-sessions still skips an unreadable or non-UTF-8 SKILL.md with a bare continue. The skill disappears from never_invoked and skill_unused with no finding, count or skipped entry",
+    "file": "skills/audit-sessions/scripts/parser.py:333",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "A broken .claude.json, .mcp.json, plugin.json or installed_plugins.json gets a HIGH finding but no `scanned.skipped` entry. A test locks the omission in (skills/audit-config/scripts/test_audit_config_skipped.py:318)",
+    "file": "skills/audit-config/scripts/checks_security.py:70",
+    "reason": "single-voice; the design limits scanned.skipped to settings files, hook scripts and CLAUDE.md files"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Python 3.9 silently drops self-referencing links ending in `CLAUDE.md` or `SKILL.md` during glob discovery. Enumerate the parent directories and inspect the named inputs explicitly. Restore the removed regression case for both paths",
+    "file": "skills/audit-context/scripts/audit_context.py:141",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Hook deduplication compares the entire entry. Two reads of the same script with different errors produce two entries. Deduplicate by `file` and test repeated references with different errors",
+    "file": "skills/audit-config/scripts/checks_hooks.py:71",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`test_readable_file_is_counted` and `test_healthy_components_keep_their_exact_cost_and_class` exercise unchanged successful reads and pass against the old implementation. Combine these controls with the unreadable-path assertions",
+    "file": "skills/audit-context/scripts/test_audit_context_skipped.py:258",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The oversized-integer test assumes that availability of `get_int_max_str_digits` means a 4301-digit integer is rejected. The configured limit can be higher or disabled. Set and restore a known limit for this test",
+    "file": "skills/audit-config/scripts/test_audit_config_skipped.py:129",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The fail-first replay produced no results because its interpreter lacked pytest. Repeat it with the Python 3.14 environment and record which regression cases fail against the old implementation",
+    "file": "N/A",
+    "reason": "single-voice; resolved in cycle 1: the replay was run with uv, 165 of 171 touched tests fail on the old code"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The new sentence \"`scanned.skipped` lists inputs that exist but were not scanned\" overstates the list. A broken `.claude.json`, `.mcp.json` or plugin manifest gets only a HIGH finding. Name settings files, hook scripts and CLAUDE.md files in the sentence",
+    "file": "skills/audit-config/SKILL.md:29",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "A context audit with a non-empty `skipped` still shows PASS in the Step 2 dashboard, and the report saved in Step 4 does not contain the skipped paths. Only the Step 5 chat output names them",
+    "file": "skills/audit-claude-config/SKILL.md:35",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "One unreadable script used by N hooks produces N identical HIGH findings and inflates summary.HIGH, while skipped holds one entry",
+    "file": "skills/audit-config/scripts/checks_hooks.py:73",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "One session line with an integer over 4300 digits raises ValueError, which iter_jsonl_numbered and parse_session do not catch. The whole session audit crashes instead of counting that file as unparseable",
+    "file": "skills/audit-sessions/scripts/parser.py:299",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "`test_full_pipeline_minimal_fixture` spans 56 lines and the file is over 800 lines. Both limits were exceeded before this PRD",
+    "file": "skills/audit-sessions/scripts/test_analyze.py:723",
+    "reason": "single-voice"
+  }
+]
