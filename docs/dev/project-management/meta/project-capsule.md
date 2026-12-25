@@ -24,7 +24,8 @@ Generated: 2026-12-25
 - [x] 00003-make-audits-fail-loud-on-unreadable-inputs-v1 (2 cycles, full lane; 2 high findings deferred to hold stubs 00027, 00028)
 - [x] 00009-fix-false-audit-signals-v1 (1 cycle, full lane; reviewed design reused)
 - [x] 00011-add-audit-spend-skill-v1 (2 cycles, full lane)
-- [ ] backlog: 00012, 00014, 00015, 00016, 00017, 00018, 00020, 00021, 00026
+- [ ] 00012-add-audit-frictions-skill-v1 (in wip; classified fast-track, uncardable, runs the full lane)
+- [ ] backlog: 00014, 00015, 00016, 00017, 00018, 00020, 00021, 00026
 
 Observations: the 3.9 CI leg has not run yet (push pending). `render report` needs an `issue` field on every deferred record. 00005 custody can now be resolved (attended only). The codex probe was unhealthy (nested sandbox).
 
@@ -68,9 +69,8 @@ Observations: codex was usage-limited at Phase 8 (exit 4) for PRD 00002 — doub
 
 ## Related context
 
-- `prds/backlog/00017-add-fix-findings-apply-layer-v1.md:5 — 0.0159`: scripts the contract that 00001 writes, and must not define a second one.
-- `prds/backlog/00009-fix-false-audit-signals-v1.md:1 — 0.0154`: uses the trash contract in its orphan-config fix text.
-- Portfolio: no hits outside this repo. Topic: "Add Reversible Cleanup And An Undo Journal To claude-checkup". Portfolio index is partly stale (prd stale=13, code stale=183; 2026-12-25).
+- `reviews/00013-add-audit-prefix-skill-v1-review-2.md:19 — 0.0161` and `-review-1.md:18 — 0.0159`: reviews of the last "add a new audit skill" PRD with the same wiring.
+- Portfolio: no hits outside this repo. Topic: "Add audit-frictions Skill". Portfolio index is partly stale (prd stale=13, code stale=196, memory stale=23; 2026-12-25).
 
 ## GitHub State
 

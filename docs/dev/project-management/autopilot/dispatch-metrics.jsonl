@@ -678,3 +678,15 @@
 {"kind":"handoff","site":"review","edge":"leave","at":1798234740,"phase":"done","prd":"00011-add-audit-spend-skill-v1.md"}
 {"kind":"handoff","site":"done","edge":"resume","at":1798234756,"phase":"done","prd":"00011-add-audit-spend-skill-v1.md"}
 {"kind":"handoff","site":"done","edge":"leave","at":1798234782,"phase":"build","prd":"00011-add-audit-spend-skill-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798234786,"phase":"build","prd":"00012-add-audit-frictions-skill-v1.md"}
+{"id":"8e8e5d82","kind":"tess","task":"1","queued_at":1798235031,"prompt_bytes":30017}
+{"id":"8e8e5d82","ended_at":1798235248,"elapsed_s":217,"outcome":"ok","detail":null}
+{"id":"fcba0dfd","kind":"ivan","task":"1","queued_at":1798235275,"prompt_bytes":13869}
+{"id":"fcba0dfd","ended_at":1798235446,"elapsed_s":171,"outcome":"ok","detail":null}
+{"id":"eeac3bc7","kind":"deslop","task":"1","queued_at":1798235498,"prompt_bytes":17206}
+{"id":"eeac3bc7","ended_at":1798235521,"elapsed_s":23,"outcome":"ok","detail":null}
+{"id":"5bc78151","kind":"pat","task":"1","queued_at":1798235527,"prompt_bytes":63909}
+{"id":"5bc78151","ended_at":1798235533,"elapsed_s":6,"outcome":"killed","detail":"oversize render, trimmed and re-rendered"}
+{"id":"3d057463","kind":"pat","task":"1","queued_at":1798235536,"prompt_bytes":46373}
+{"id":"3d057463","ended_at":1798235581,"elapsed_s":45,"outcome":"ok","detail":"native pat agent; sonnet-run.sh had no login"}
+{"kind":"handoff","site":"build","edge":"leave","at":1798235653,"phase":"build","prd":"00012-add-audit-frictions-skill-v1.md"}
