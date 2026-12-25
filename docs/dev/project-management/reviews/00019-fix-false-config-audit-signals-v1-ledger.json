@@ -1,0 +1,74 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "settled-deferral",
+    "severity": "medium",
+    "issue": "A Bash grant whose command word never leads a logged `cmd` is not reported \"no usage\" unless some row has `decision == \"allow\"`. An empty log, or one with only ask/deny or `cmd`-only rows, gives an INFO \"records no allow decisions\" instead. The PRD defines the verdict from `cmd` alone and says \"a log without it keeps the finding\"; it does not specify the extra gate.",
+    "file": "skills/audit-config/scripts/checks_permissions.py:192",
+    "reason": "Requirements ambiguity: the design doc chose this gate on purpose, because warden's default writes no allow rows and the PRD rule would then report used grants as unused. The code stays; the user can overrule at batch end"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "A truthy malformed `deny` value, such as a string, suppresses the no-deny warning across all four settings files. Require a non-empty list of rule strings before counting it.",
+    "file": "skills/audit-config/scripts/audit_config.py:54",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Eight touched test cases pass against the pre-change code (the no-deny, unparseable-file and same-file conflict tests, and two more), so they do not pin the new cross-level behavior.",
+    "file": "skills/audit-config/scripts/test_audit_config.py:512",
+    "reason": "single-voice; these cases guard behavior the PRD says must stay unchanged (the MEDIUM per file when no level denies, the per-file conflict check), so they pass at base by design. 48 other cases fail at base"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "README does not say that unused-grant verdicts now need warden's audit log with `auditAllowDecisions: true`; warden is still described only as enabling `/warden:review-decisions`.",
+    "file": "README.md:76",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Unspecified source: the `.1` rotation is read along with the live log, and its rows can clear grants and satisfy the allow-row gate.",
+    "file": "skills/audit-config/scripts/checks_permissions.py:222",
+    "reason": "single-voice; specified by the design doc"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Unspecified output: the LOW title carries a date window built from the `ts` of allow rows, a field that the PRD never names.",
+    "file": "skills/audit-config/scripts/checks_permissions.py:195",
+    "reason": "single-voice; specified by the design doc"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "An unreadable or partly read `.1` rotation is swallowed silently. Grants used only in that file can then be reported LOW \"no usage\" with no sign that data is missing.",
+    "file": "skills/audit-config/scripts/checks_permissions.py:240",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "A live log that exists but cannot be opened is reported as \"usage telemetry absent\", which hides the read error.",
+    "file": "skills/audit-config/scripts/checks_permissions.py:241",
+    "reason": "single-voice; specified by the design doc"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "`{\"permissions\": null}` in a settings file crashes the audit: `check_permissions` calls `.get` on None, while the new union line in `run()` guards against it. Found by reading, not run.",
+    "file": "skills/audit-config/scripts/checks_permissions.py:131",
+    "reason": "single-voice; that line is unchanged by this PRD"
+  }
+]
