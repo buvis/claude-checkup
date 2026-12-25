@@ -33,13 +33,11 @@ def check_projects(config: Path, now: datetime) -> list[Finding]:
             size = dir_size(project_dir)
             archives = (projects.resolve().parent / "projects-archive", config / "projects-archive")
             archive = next((a for a in archives if a.is_dir()), None)
-            if archive:
-                move = f"mv {quote(str(project_dir))} {quote(str(archive) + '/')}"
-            else:
-                today = now.astimezone(timezone.utc).date().isoformat()
-                trash = config / "_checkup_trash" / today / "projects"
-                move = (f"mkdir -p {quote(str(trash))} && "
-                        f"mv {quote(str(project_dir))} {quote(str(trash) + '/')}")
+            today = now.astimezone(timezone.utc).date().isoformat()
+            dest = archive or config / "_checkup_trash" / today / "projects"
+            move = f"mv {quote(str(project_dir))} {quote(str(dest) + '/')}"
+            if archive is None:
+                move = f"mkdir -p {quote(str(dest))} && {move}"
             findings.append(Finding(
                 "LOW", f"orphan project config: {resolved.path} no longer exists",
                 f"{move}  # reclaims {human_size(size)}",
