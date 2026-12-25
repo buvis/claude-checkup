@@ -205,6 +205,13 @@
       "detail": "premise failed: prerequisite PRD 00001 is not done (held, plan_expansion), so reference/conventions.md has no trash/journal contract to script. Resume: finish 00001 first (split note autopilot/split-notes/00001-*.md), then move 00017 from hold/ to backlog/",
       "op_id": "7a797b6a7214",
       "prd": "00017-add-fix-findings-apply-layer-v1.md"
+    },
+    {
+      "type": "stall",
+      "site": "sub_skill_fail",
+      "detail": "design failed twice (dispatch 3 blocker both runs). One open blocker: non_executable_scripts path match can flag a same-named skill's script; proposed fix and open non-blockers are in the Review log of designs/00018-fix-audit-accuracy-and-add-dimensions-v1-design-failed.md",
+      "op_id": "f45d172f6921",
+      "prd": "00018-fix-audit-accuracy-and-add-dimensions-v1.md"
     }
   ]
 }
