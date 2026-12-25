@@ -7,6 +7,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 
 import parity_report
 import pytest
@@ -143,9 +144,36 @@ def test_registered_script_missing_from_config_is_info_and_never_low():
     assert report["components"][0]["tombstone"] == _tombstone("notify.py", "push setting", [])
     prefix = "registered component not found in the config surface: "
     assert report["findings"] == [
-        _finding("INFO", prefix + "fanout.workflow.js"),
-        _finding("INFO", prefix + "notify.py"),
+        _finding("INFO", prefix + "fanout.workflow.js",
+                 "If it still runs, for example from a dispatcher: "
+                 "add no new features; use Workflow tool for new needs."),
+        _finding("INFO", prefix + "notify.py",
+                 "If it still runs, for example from a dispatcher: "
+                 "fold it into push setting; record the tombstone."),
     ]
+
+
+def test_not_live_fix_follows_each_rows_recommendation_and_twin_and_skips_keep_rows():
+    register = [FULL, {**FULL, "component": "gone.py", "twin": "other twin"},
+                PARTIAL, {**PARTIAL, "component": "old.sh", "twin": "native cron"},
+                ABSENT, NO_TWIN, KEPT]
+
+    report = parity_report.build_report(register, {}, SCHEMA, VERSION)
+
+    prefix = "registered component not found in the config surface: "
+    lead = "If it still runs, for example from a dispatcher: "
+    found = {item["title"]: (item["severity"], item["fix"]) for item in report["findings"]}
+    assert len(report["findings"]) == 4
+    assert found == {
+        prefix + "notify.py": (
+            "INFO", lead + "fold it into push setting; record the tombstone."),
+        prefix + "gone.py": (
+            "INFO", lead + "fold it into other twin; record the tombstone."),
+        prefix + "fanout.workflow.js": (
+            "INFO", lead + "add no new features; use Workflow tool for new needs."),
+        prefix + "old.sh": (
+            "INFO", lead + "add no new features; use native cron for new needs."),
+    }
 
 
 @pytest.mark.parametrize("component, live", [
@@ -238,7 +266,9 @@ def test_text_report_shows_version_table_and_finding_lines(
     assert [line for line in out.splitlines() if line.startswith("- [")] == [
         "- [LOW] stop extending: cron loop has a partial twin in native cron"
         " — Add no new features; use native cron for new needs.",
-        "- [INFO] registered component not found in the config surface: fanout.workflow.js",
+        "- [INFO] registered component not found in the config surface: fanout.workflow.js"
+        " — If it still runs, for example from a dispatcher:"
+        " add no new features; use Workflow tool for new needs.",
         "- [INFO] unclassified bespoke component: stray.py (/h/stray.py)"
         " — Add it to the parity register.",
     ]
@@ -283,6 +313,50 @@ def test_summary_counts_severities_components_and_unclassified(
 
     assert ("Summary: 0 critical, 0 high, 0 medium, 2 low, 5 info; "
             "3 components, 5 unclassified") in out.splitlines()
+
+
+# --- main: stdout encoding -------------------------------------------------
+
+
+@pytest.fixture
+def run_utf8(tmp_path, config, write_json, fake_claude, capsys, monkeypatch):
+    """Run main() in text mode on a strict UTF-8 stdout; returns (code, bytes, stderr)."""
+
+    def _run(register: list) -> tuple:
+        fake_claude()
+        raw = io.BytesIO()
+        stdout = io.TextIOWrapper(raw, encoding="utf-8", errors="strict")
+        monkeypatch.setattr(sys, "stdout", stdout)
+        code = parity_report.main([
+            "--config", str(config),
+            "--register", str(write_json(tmp_path / "register.json", register)),
+            "--schema", str(write_json(tmp_path / "schema.json", SCHEMA))])
+        stdout.flush()
+        return code, raw.getvalue(), capsys.readouterr().err
+
+    return _run
+
+
+@pytest.mark.parametrize("label", ["cron \ud800 loop", "tail\udfff"],
+                         ids=["high-surrogate", "low-surrogate"])
+def test_label_stdout_cannot_encode_exits_1_with_one_stderr_line_and_no_output(
+        run_utf8, label):
+    code, out, err = run_utf8([FULL, LABEL, {**LABEL, "component": label}])
+
+    assert (code, out) == (1, b"")
+    assert len(err.splitlines()) == 1
+    assert err.startswith("audit-native-parity: ")
+    assert err[len("audit-native-parity: "):].strip()
+    assert "Traceback" not in err
+
+
+@pytest.mark.parametrize("label", ["caf\u00e9 loop", "loop \U0001f501"],
+                         ids=["accented", "astral"])
+def test_non_ascii_label_is_printed_on_a_strict_utf8_stdout(run_utf8, label):
+    code, out, err = run_utf8([{**LABEL, "component": label}])
+
+    assert (code, err) == (0, "")
+    assert label in _rows(out.decode("utf-8"))
 
 
 # --- main: exit codes ------------------------------------------------------
