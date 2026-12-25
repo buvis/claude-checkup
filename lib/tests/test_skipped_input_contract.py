@@ -4,39 +4,12 @@ import re
 from pathlib import Path
 
 import pytest
+from test_cleanup_contract import heading_lines, normalize, split_blocks
 
 ROOT = Path(__file__).resolve().parents[2]
 CONVENTIONS = ROOT / "reference" / "conventions.md"
 SKILL = ROOT / "skills" / "audit-claude-config" / "SKILL.md"
 CLEAN = "setup is clean"
-
-
-def normalize(text):
-    return re.sub(r"\s+", " ", text)
-
-
-def heading_lines(path, prefix):
-    """Body of the one `## ` section whose heading starts with prefix."""
-    lines = path.read_text(encoding="utf-8").splitlines()
-    starts = [i for i, line in enumerate(lines) if line.startswith(prefix)]
-    assert len(starts) == 1
-    body = lines[starts[0] + 1 :]
-    end = next((i for i, line in enumerate(body) if line.startswith("## ")), len(body))
-    return body[:end]
-
-
-def split_blocks(lines):
-    """Each list item or paragraph, lowercased."""
-    blocks = [[]]
-    for line in lines:
-        text = line.strip()
-        if re.match(r"([-*]|\d+\.) ", text):
-            blocks.append([text])
-        elif not text:
-            blocks.append([])
-        else:
-            blocks[-1].append(text)
-    return [normalize(" ".join(block)).lower() for block in blocks if block]
 
 
 def shared_rule():
