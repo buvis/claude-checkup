@@ -3,8 +3,9 @@
 [![GitHub license](https://img.shields.io/github/license/buvis/claude-checkup)](https://github.com/buvis/claude-checkup/blob/master/LICENSE)
 
 A health-check toolkit for [Claude Code](https://claude.ai/code). Seven focused
-audit skills plus a single orchestrator that runs them all, prints a dashboard,
-and produces a prioritized remediation plan. Deterministic work runs in helper
+audit skills plus a single orchestrator that runs them all (except
+`audit-prefix`, which runs on its own because its probe costs an API call),
+prints a dashboard, and produces a prioritized remediation plan. Deterministic work runs in helper
 scripts (so audits are reproducible); judgment calls stay with the model.
 
 ## What it audits
@@ -18,7 +19,7 @@ scripts (so audits are reproducible); judgment calls stay with the model.
 | `audit-prefix` | Boot prefix over its token budget, and prefix creep between runs |
 | `audit-mcp-health` | Configured MCP servers vs live tools, disconnected servers |
 | `audit-sessions` | Patterns, anomalies, and unused skills across past session transcripts |
-| `audit-claude-config` | **Orchestrator** — runs them all, prints a dashboard, builds a remediation plan |
+| `audit-claude-config` | **Orchestrator** — runs them all except `audit-prefix` (its probe costs an API call, so run it on its own), prints a dashboard, builds a remediation plan |
 
 ## Install
 
