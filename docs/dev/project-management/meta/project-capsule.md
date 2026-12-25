@@ -26,6 +26,11 @@ Generated: 2026-12-24
 - hold: 00005 (custody pending: choose `accept` after 00023 is done, then move it to done/), 00008 (move it to done/ after 00026 is done), 00010 (user decision open: re-elicit here, move to agent-plugins, or close)
 - Triage stubs 00023-00030 are gone. 00023 and 00026 are the promoted fix PRDs and own all eight ledger keys.
 - Assumption to confirm: the Python floor becomes 3.9 (PRD 00023, Risks). PRD 00007 named 3.10 as an unproven guess.
+- Not done: no review dispatch ran on the five hand-repaired designs (00015, 00016, 00018, 00020, 00021), and no `/review-prd-backlog` ran on the new backlog.
+- Open items outside this repo (reported to the user, nothing filed):
+  - create-prd and the autopilot plan-expansion gate: a `feat` or `fix` PRD must list `CHANGELOG.md` in its tree, or the repo root counts as an unlisted module and one more unlisted file stalls the PRD. Six PRDs stalled on it.
+  - design-solution: a blocker that the reviewer finds at dispatch 3 fails the design, because no dispatch is left to confirm the fix. Five PRDs stalled on it, each with the fix already named.
+  - After 00023, only the CI leg checks the Python 3.9 floor; the local gate runs the default interpreter.
 
 ### Batch 202612241520 (complete; the hold lines below show the state at batch end)
 - [x] 00004-fix-permission-classifier-fail-open-v1 (1 cycle) - audit-config classifier: unrecognized grants -> INFO, bare tools -> CRITICAL, rm/dd/shred -> HIGH; KNOWN_KEYS refresh, unknown key -> INFO
