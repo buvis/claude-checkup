@@ -393,3 +393,5 @@
 {"id":"bce75d98","ended_at":1798219746,"elapsed_s":29,"outcome":"ok","detail":null}
 {"id":"dff447af","ended_at":1798220176,"elapsed_s":630,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1798220253,"phase":"done","prd":"00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md"}
+{"kind":"handoff","site":"done","edge":"resume","at":1798220271,"phase":"done","prd":"00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md"}
+{"kind":"handoff","site":"done","edge":"leave","at":1798220309,"phase":"build","prd":"00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md"}

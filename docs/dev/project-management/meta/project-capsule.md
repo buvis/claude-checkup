@@ -18,6 +18,12 @@ Generated: 2026-12-24
 
 ## Active Work
 
+### Batch 202612251821 (in progress)
+- [x] 00023-fix-python-39-crash-and-false-mcp-disconnects-v1 (1 cycle, fast-track)
+- [ ] backlog: 00001, 00003, 00009, 00011, 00012, 00014, 00015, 00016, 00017, 00018, 00020, 00021, 00026
+
+Observations: the 3.9 CI leg has not run yet (push pending). `render report` needs an `issue` field on every deferred record. 00005 custody can now be resolved (attended only).
+
 ### Backlog state 2026-12-25 (attended unblock; no product code changed)
 - Order: 00023 runs first. It fixes the critical finding on master (Python 3.9 crash) and the false MCP disconnect findings. Every other backlog PRD waits for it through `eligibility:`, except 00026.
 - backlog, after 00023: 00001, 00003, 00011, 00012, 00014 (each PRD tree now lists every planned file, so the plan-expansion gate passes), 00015, 00016, 00021 (open design blockers closed by hand; designs renamed to `-design.md`; not re-reviewed by a dispatch)

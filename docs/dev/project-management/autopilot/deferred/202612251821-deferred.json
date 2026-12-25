@@ -5,6 +5,7 @@
       "type": "review-finding",
       "severity": "MEDIUM",
       "title": "Non-object server entry test pins one string only",
+      "issue": "Non-object server entry test pins one string only",
       "file": "skills/audit-config/scripts/test_audit_config.py:285",
       "detail": "Two mutants of _drop_malformed pass all tests: isinstance(entry, str), and pass instead of continue. Fix: parametrize the entry over a plain string, the string command, a list, 5 and None. Found by eve, bob, fanout.",
       "prd": "00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md"
@@ -13,6 +14,7 @@
       "type": "review-finding",
       "severity": "MEDIUM",
       "title": "Same-named server still gets drop/unused on another project pair",
+      "issue": "Same-named server still gets drop/unused on another project pair",
       "file": "skills/audit-mcp-health/SKILL.md:130",
       "detail": "PRD gap: status is per server name, verdicts are per server and source pair. Fix: add a verdict bullet: when a Disconnected server also has a source that is not loadable here, unused applies only to its loadable pairs; judge the others on the two prongs. Related wording: PRD line 70 says no removal advice, line 71 keeps the two prongs; say which one holds. Found by blake, eve, bob.",
       "prd": "00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md"
@@ -21,6 +23,7 @@
       "type": "review-finding",
       "severity": "LOW",
       "title": "Small wording and readability items from the 00023 review",
+      "issue": "Small wording and readability items from the 00023 review",
       "file": "skills/audit-mcp-health/SKILL.md:59",
       "detail": "SKILL.md:59 say one of its install records, and define enabledPlugins precedence; CHANGELOG.md:30 names a 3.9 crash that no release contained, keep only the stated minimum; checks_security.py:139 docstring omits non-object entries; checks_security.py:146 and test_checks.py:724 are hard to read (bob rated 146 MEDIUM); the new MCP statuses are prose with no test scenario (bob MEDIUM). See reviews/00023-fix-python-39-crash-and-false-mcp-disconnects-v1-review-1.md.",
       "prd": "00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md"
@@ -29,6 +32,7 @@
       "type": "verification",
       "severity": "MEDIUM",
       "title": "Review lanes and CI need a check outside this session",
+      "issue": "Review lanes and CI need a check outside this session",
       "file": ".github/workflows/test.yml",
       "detail": "The 3.9 CI leg has never run: after the push, confirm job pytest (3.9) installs Python and passes. Carl did not review: copilot reports gemini-3.8-flash not available, twice. Codex cannot run any shell command inside the nested sandbox, so bob reviews only when the material is inlined.",
       "prd": "00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md"
