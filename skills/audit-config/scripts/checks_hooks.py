@@ -61,11 +61,17 @@ def resolve_executable(command: str, config: Path) -> Path | None:
     return None
 
 
-def _scan_script(script: Path, event: str) -> list[Finding]:
+def _scan_script(script: Path, event: str, skipped: list[dict] | None = None) -> list[Finding]:
     try:
         lines = script.read_text(encoding="utf-8").splitlines()
-    except (OSError, UnicodeDecodeError):
+    except (FileNotFoundError, NotADirectoryError):
         return []
+    except (OSError, UnicodeDecodeError) as exc:
+        entry = {"file": str(script), "reason": f"unreadable: {exc}"}
+        if skipped is not None and entry not in skipped:
+            skipped.append(entry)
+        return [Finding("HIGH", "hook script exists but could not be read; not scanned - the hook likely fails at runtime too",
+                        "Fix the file's permissions or encoding, then re-run", str(script), audit="config")]
     findings: list[Finding] = []
     src = str(script)
     for i, line in enumerate(lines, 1):
@@ -91,7 +97,8 @@ def _scan_script(script: Path, event: str) -> list[Finding]:
     return findings
 
 
-def check_hooks(settings: dict, source: str, config: Path) -> list[Finding]:
+def check_hooks(settings: dict, source: str, config: Path,
+                skipped: list[dict] | None = None) -> list[Finding]:
     findings: list[Finding] = []
     for hook in flatten_hooks(settings):
         cmd, event = hook["command"], hook["event"]
@@ -107,7 +114,7 @@ def check_hooks(settings: dict, source: str, config: Path) -> list[Finding]:
         if script.suffix in (".sh", ".bash") and not os.access(script, os.X_OK):
             findings.append(Finding("HIGH", f"hook script not executable: {script}",
                                     f"chmod +x {script}", source, audit="config"))
-        findings.extend(_scan_script(script, event))
+        findings.extend(_scan_script(script, event, skipped))
     return findings
 
 

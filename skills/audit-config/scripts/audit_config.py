@@ -88,7 +88,7 @@ def run(config: Path, project_dir: Path) -> dict:
         if not settings:
             continue
         findings += check_permissions(settings, label, raw, deny_elsewhere=deny_elsewhere)
-        findings += check_hooks(settings, label, config)
+        findings += check_hooks(settings, label, config, skipped)
         findings += check_settings_env(settings, label)
 
     for label, servers in iter_mcp_sources(config, project_dir, problems):
