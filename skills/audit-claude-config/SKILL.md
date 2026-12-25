@@ -89,6 +89,8 @@ Apply every line that matches. An absent field counts as empty (in `fast` mode
 - If `audit-sessions` `scanned.sessions_unparseable` is greater than 0: say
   that these sessions were not read, name the sampled paths (the evidence of
   the `unparseable_session` finding) and give the count of the rest.
+- If any audit has status FAIL: say which audit failed and that its inputs
+  were not read.
 - Only if none of the lines above matches: "Setup is clean — consider scheduling periodic audits with `/schedule`."
 
 Follow the consent boundary in `${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`: ask before any change.
