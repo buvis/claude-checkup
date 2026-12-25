@@ -701,7 +701,7 @@ def test_session_filter_lookback(tmp_path: Path) -> None:
         new,
         [_user_text(f"prompt {i}", ts=_now_iso()) for i in range(15)],
     )
-    sessions, _ = analyze.discover_sessions(tmp_path, days=30)
+    sessions, _, _, _ = analyze.discover_sessions(tmp_path, days=30)
     ids = {s.session_id for s in sessions}
     assert "new" in ids
     assert "old" not in ids
@@ -710,7 +710,7 @@ def test_session_filter_lookback(tmp_path: Path) -> None:
 def test_session_filter_short(tmp_path: Path) -> None:
     short = tmp_path / "proj/short.jsonl"
     _write_jsonl(short, [_user_text("hi", ts=_now_iso())])
-    sessions, skipped = analyze.discover_sessions(tmp_path, days=30)
+    sessions, skipped, _, _ = analyze.discover_sessions(tmp_path, days=30)
     assert skipped == 1
     assert sessions == []
 
