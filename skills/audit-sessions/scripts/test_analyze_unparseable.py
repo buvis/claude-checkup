@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import json
 import os
 import sys
@@ -9,13 +10,19 @@ from pathlib import Path
 
 import analyze
 import pytest
-from test_analyze import _ago_iso, _user_text, _write_jsonl
+from test_analyze import _ago_iso, _assistant_tool_use, _user_text, _write_jsonl
 
 GARBAGE = b"\x00\xff\xfe\x80garbage\n"
 
 
 def _write_valid(path: Path, messages: int = 15, ts: str | None = None) -> None:
     _write_jsonl(path, [_user_text(f"prompt {i}", ts=ts) for i in range(messages)])
+
+
+def _write_rule_breaking(path: Path) -> None:
+    prompts = [_user_text(f"prompt {i}") for i in range(15)]
+    grep = _assistant_tool_use("Bash", {"command": "grep -r foo /tmp"}, "tu1")
+    _write_jsonl(path, [*prompts, grep])
 
 
 def _write_bytes(path: Path, content: bytes = GARBAGE) -> Path:
@@ -75,8 +82,10 @@ def test_reports_one_garbage_file_among_valid_sessions(
     tmp_path: Path, project: str, stem: str
 ) -> None:
     projects = tmp_path / "projects"
-    _write_valid(projects / project / "a-valid.jsonl")
-    _write_valid(projects / "zz-clean" / "z-valid.jsonl")
+    _write_rule_breaking(projects / project / "a-valid.jsonl")
+    _write_rule_breaking(projects / "zz-clean" / "z-valid.jsonl")
+    without_bad = analyze.analyze(tmp_path, projects, days=30)["findings"]
+    assert "rule_violation" in {f["category"] for f in without_bad}
     bad = _write_bytes(projects / project / f"{stem}.jsonl")
 
     result = analyze.analyze(tmp_path, projects, days=30)
@@ -84,7 +93,9 @@ def test_reports_one_garbage_file_among_valid_sessions(
     assert result["scanned"]["sessions_unparseable"] == 1
     assert result["scanned"]["sessions_total"] == 2
     assert result["scanned"]["sessions_skipped_short"] == 0
-    assert _gap_findings(result) == [_expected_finding(1, [bad], [project])]
+    gaps = _gap_findings(result)
+    assert gaps == [_expected_finding(1, [bad], [project])]
+    assert [f for f in result["findings"] if f not in gaps] == without_bad
 
 
 @pytest.mark.parametrize("unparseable", [3, 10, 11, 12])
@@ -115,6 +126,30 @@ def test_counts_every_unparseable_file_but_samples_first_ten_in_sorted_order(
     assert _gap_findings(result) == [
         _expected_finding(unparseable, paths[:10], ["proj-a", "proj-b"])
     ]
+
+
+def test_samples_a_bad_file_that_sorts_after_many_valid_files(tmp_path: Path) -> None:
+    for i in range(12):
+        _write_valid(tmp_path / "proj" / f"a{i:02d}.jsonl")
+    bad = _write_bytes(tmp_path / "proj" / "z-bad.jsonl")
+
+    sessions, skipped, count, sample = analyze.discover_sessions(tmp_path, days=30)
+
+    assert (len(sessions), skipped) == (12, 0)
+    assert (count, sample) == (1, [bad])
+
+
+def test_counts_bad_files_with_the_same_name_in_different_projects(
+    tmp_path: Path,
+) -> None:
+    projects = tmp_path / "projects"
+    bad = [_write_bytes(projects / p / "same.jsonl") for p in ("proj-a", "proj-b")]
+
+    assert analyze.discover_sessions(projects, days=30) == ([], 0, 2, bad)
+
+    result = analyze.analyze(tmp_path, projects, days=30)
+
+    assert _gap_findings(result) == [_expected_finding(2, bad, ["proj-a", "proj-b"])]
 
 
 @pytest.mark.parametrize(
@@ -148,16 +183,31 @@ def test_counts_directory_and_symlink_loop_in_place_of_a_session_file(
     assert result == ([], 0, 2, [directory, loop])
 
 
+def test_counts_garbage_behind_a_symlink_under_the_link_path(tmp_path: Path) -> None:
+    target = _write_bytes(tmp_path / "outside.bin")
+    link = tmp_path / "proj" / "link.jsonl"
+    link.parent.mkdir()
+    link.symlink_to(target)
+
+    assert analyze.discover_sessions(tmp_path, days=30) == ([], 0, 1, [link])
+
+
+@pytest.mark.parametrize("content", [b"", GARBAGE], ids=["empty", "with-content"])
 @pytest.mark.parametrize(
     "error",
-    [PermissionError(13, "Permission denied"), OSError(5, "Input/output error")],
-    ids=["permission", "io"],
+    [
+        PermissionError(13, "Permission denied"),
+        OSError(5, "Input/output error"),
+        OSError(errno.ESTALE, "Stale file handle"),
+        OSError("no errno"),
+    ],
+    ids=["permission", "io", "stale", "no-errno"],
 )
-def test_counts_unreadable_empty_file_but_not_readable_empty_file(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: OSError
+def test_counts_unreadable_file_of_any_size_but_not_readable_empty_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: OSError, content: bytes
 ) -> None:
     projects = tmp_path / "projects"
-    locked = _write_bytes(projects / "proj" / "empty-locked.jsonl", b"")
+    locked = _write_bytes(projects / "proj" / "locked.jsonl", content)
     _write_bytes(projects / "proj" / "empty.jsonl", b"")
     _fail_open_for(monkeypatch, locked, error)
 
@@ -182,6 +232,17 @@ def test_stays_silent_for_empty_file_and_dangling_symlinks(tmp_path: Path) -> No
 
     assert result["scanned"]["sessions_unparseable"] == 0
     assert _gap_findings(result) == []
+
+
+@pytest.mark.parametrize("error", [FileNotFoundError, NotADirectoryError])
+def test_stays_silent_for_regular_file_that_vanishes_before_open(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: type[OSError]
+) -> None:
+    vanished = _write_bytes(tmp_path / "proj" / "a-vanished.jsonl")
+    bad = _write_bytes(tmp_path / "proj" / "bad.jsonl")
+    _fail_open_for(monkeypatch, vanished, error("vanished"))
+
+    assert analyze.discover_sessions(tmp_path, days=30) == ([], 0, 1, [bad])
 
 
 @pytest.mark.parametrize("create", [True, False], ids=["empty-dir", "missing-dir"])
@@ -226,6 +287,24 @@ def test_does_not_count_parsed_or_unrelated_files_as_unparseable(
     assert [s.session_id for s in sessions] == ["one-bad-line", "short-b"]
     assert skipped == 1
     assert (count, sample) == (1, [bad])
+
+
+def test_does_not_count_parsed_file_without_timestamps_as_unparseable(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "proj" / "no-timestamps.jsonl"
+    entries = [_user_text(f"prompt {i}") for i in range(15)]
+    _write_jsonl(
+        path,
+        [{k: v for k, v in e.items() if k != "timestamp"} for e in entries],
+    )
+    parsed = analyze.parse_session(path)
+    assert parsed is not None
+    assert parsed.latest is None
+
+    _, _, count, sample = analyze.discover_sessions(tmp_path, days=30)
+
+    assert (count, sample) == (0, [])
 
 
 def test_counts_unparseable_file_older_than_the_lookback_window(
