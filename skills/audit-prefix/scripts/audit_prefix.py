@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -36,7 +37,20 @@ class ProbeError(Exception):
 
 def run_probe(project: Path) -> Path:
     """Start a fresh session in `project` and return its transcript."""
-    raise ProbeError("live probe is not available yet; use --skip-probe")
+    project = project.absolute()
+    transcripts = _project_dir(project)
+    before = set(transcripts.glob("*.jsonl"))
+    try:
+        subprocess.run(
+            ["claude", "-p", "reply ok"],
+            cwd=project, timeout=120, check=True, capture_output=True,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        raise ProbeError(f"live probe failed: {error}") from error
+    created = set(transcripts.glob("*.jsonl")) - before
+    if not created:
+        raise ProbeError(f"live probe wrote no transcript in {transcripts}")
+    return max(created, key=lambda p: p.stat().st_mtime)
 
 
 def _project_dir(project: Path) -> Path:
