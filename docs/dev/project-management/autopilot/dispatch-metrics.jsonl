@@ -690,3 +690,17 @@
 {"id":"3d057463","kind":"pat","task":"1","queued_at":1798235536,"prompt_bytes":46373}
 {"id":"3d057463","ended_at":1798235581,"elapsed_s":45,"outcome":"ok","detail":"native pat agent; sonnet-run.sh had no login"}
 {"kind":"handoff","site":"build","edge":"leave","at":1798235653,"phase":"build","prd":"00012-add-audit-frictions-skill-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798235902,"phase":"build","prd":"00012-add-audit-frictions-skill-v1.md"}
+{"id":"1a745c47","kind":"tess","task":"2","queued_at":1798235953,"prompt_bytes":10378}
+{"id":"1a745c47","ended_at":1798235987,"elapsed_s":34,"outcome":"ok","detail":null}
+{"id":"5c517c16","kind":"ivan","task":"2","queued_at":1798235999,"prompt_bytes":19461}
+{"id":"5c517c16","ended_at":1798236092,"elapsed_s":93,"outcome":"ok","detail":null}
+{"id":"3c47b581","kind":"deslop","task":"2","queued_at":1798236109,"prompt_bytes":2160}
+{"id":"3c47b581","ended_at":1798236124,"elapsed_s":15,"outcome":"ok","detail":null}
+{"id":"500dd6b0","kind":"pat","task":"2","queued_at":1798236132,"prompt_bytes":16914}
+{"id":"500dd6b0","ended_at":1798236160,"elapsed_s":28,"outcome":"ok","detail":null}
+{"id":"fb6e5c14","kind":"ivan","task":"2","queued_at":1798236168,"prompt_bytes":8260}
+{"id":"fb6e5c14","ended_at":1798236227,"elapsed_s":59,"outcome":"ok","detail":null}
+{"id":"c104289c","kind":"pat","task":"2","queued_at":1798236235,"prompt_bytes":5557}
+{"id":"c104289c","ended_at":1798236246,"elapsed_s":11,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"build","edge":"leave","at":1798236279,"phase":"review","prd":"00012-add-audit-frictions-skill-v1.md"}

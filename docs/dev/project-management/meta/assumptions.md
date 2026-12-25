@@ -13,3 +13,10 @@
 - Ivan: a scanned project without errors still stands in `metrics.projects`. The report replaces lone surrogates (no test covers this).
 - Review: the external reviewer runner could not authenticate (Keychain, sandbox); the native Pat agent did the review with the same prompt and model. The largest test file was left out of the diff for size, and the reviewer could read it on disk. Open LOW items: finding titles are not newline-collapsed in the Markdown list (audit_frictions.py:358), `counted` is tested twice in `_add_use`, `Sandbox.report` repeats the lookup of `reports`.
 - Gate: split hygiene reports six unused constants in frictions_fixtures.py. They are false positives: both test modules import them.
+
+## 2: audit-frictions skill prose and full-audit wiring
+
+- Tess: "give the counts" is pinned literally in the Step 5 test; a paraphrase fails the case.
+- Ivan: display limits in the jq commands are 10 rows per list (5 for `raw_blocks`), 200 characters per message or command, and the 10 projects with the most errors.
+- Orchestrator: SKILL.md writes the JSON to an owner-only `mktemp` file and deletes it at the end, because the messages can hold private data. The task text named only a file below `${TMPDIR:-/tmp}`.
+- Review: the native Pat agent did the review (the external runner has no login in the sandbox). One MEDIUM and one LOW, both fixed; the re-review had no findings.
