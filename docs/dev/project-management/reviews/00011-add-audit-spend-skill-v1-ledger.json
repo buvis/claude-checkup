@@ -102,5 +102,77 @@
     "issue": "Confirm the authoring acceptance gate by running `python3 skills/audit-authoring/scripts/validate_skill.py skills/audit-spend` and checking for success.",
     "file": "skills/audit-spend/SKILL.md:1",
     "reason": "checked in cycle 1: validate_skill.py reports that the skill is valid"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "One invalid UTF-8 byte is not skipped as one bad line. The decode error aborts the file read and drops the valid lines around it. Probe: one bad byte on line 3 of a 203-line transcript lost all 202 good turns and the run exited 1 with \"no usable turn\". The spec says to skip unparseable lines and count them.",
+    "file": "skills/audit-spend/scripts/audit_spend.py:117",
+    "reason": "single-voice; the file is listed in unreadable_files, so the loss is reported"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The canary passes on the running session's file name alone, because the id is recorded before the file is read. Probes: an unreadable current transcript, one with drifted usage fields, and one with a renamed row type all exited 0 when an older session still parsed. The renamed-type case raised no counter or finding at all. The spec expects schema drift to fail loud.",
+    "file": "skills/audit-spend/scripts/audit_spend.py:172",
+    "reason": "single-voice; re-raise of cycle 1 finding R5, already settled"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Directory errors accumulate in filesystem traversal order before transcript paths are sorted. Multiple unreadable directories can produce different JSON and Markdown ordering for identical inputs. Sort `unreadable_files` by path before reporting and test reversed traversal order.",
+    "file": "skills/audit-spend/scripts/audit_spend.py:149",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The Step 5 test still passes if both `or` operators become `and`, allowing incomplete scans to receive a clean verdict. Pin both disjunctions in the spend condition patterns.",
+    "file": "lib/tests/test_skipped_input_contract.py:80",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "No test pins that symlinked project directories are still scanned, although the new walk depends on it (comment at line 151); replacing the per-project walk with `os.walk(root)` would silently drop them, so add a test that symlinks a project directory into `projects/` and asserts its turns are counted",
+    "file": "skills/audit-spend/scripts/audit_spend.py:151",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "A token count too large for a float passes row validation and then crashes the whole audit (\"int too large to convert to float\", exit 1). It is not counted as one invalid usage row.",
+    "file": "skills/audit-spend/scripts/audit_spend.py:73",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "A message id copied into a second transcript is credited to whichever path sorts first, not to the original session. With random session ids, top-session and single-session shares can name the copy instead of the source.",
+    "file": "skills/audit-spend/scripts/audit_spend.py:128",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The unreadable-directory test depends on `chmod(0)`, which does not prevent privileged runners from reading the directory. Mock `os.scandir` to raise `PermissionError` for the selected directory while preserving real traversal elsewhere.",
+    "file": "skills/audit-spend/scripts/test_audit_spend_findings.py:173",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Dispatch IDs `aff9f8b5` and `f5c476c0` each have two completion records with conflicting durations in both metrics files. The Autopilot metrics writer is outside this PRD's scope.",
+    "file": "docs/dev/project-management/autopilot/dispatch-metrics.jsonl:654",
+    "reason": "single-voice; the autopilot metrics writer is out of scope for this PRD"
   }
 ]

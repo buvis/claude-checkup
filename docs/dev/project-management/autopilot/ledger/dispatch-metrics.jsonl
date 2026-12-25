@@ -662,3 +662,13 @@
 {"id":"5abf8758","kind":"pat","task":"5","queued_at":1798234337,"prompt_bytes":6164}
 {"id":"5abf8758","ended_at":1798234349,"elapsed_s":12,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1798234380,"phase":"review","prd":"00011-add-audit-spend-skill-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798234396,"phase":"review","prd":"00011-add-audit-spend-skill-v1.md"}
+{"id":"434d5908","kind":"bob","task":"review-00011-c2","queued_at":1798234426,"prompt_bytes":32092}
+{"id":"ddf2efe2","kind":"carl","task":"review-00011-c2","queued_at":1798234426,"prompt_bytes":25135}
+{"id":"434d5908","ended_at":1798234525,"elapsed_s":99,"outcome":"ok","detail":null}
+{"id":"ddf2efe2","ended_at":1798234525,"elapsed_s":99,"outcome":"error","detail":"exit 1"}
+{"id":"b3fbd1e0","kind":"carl","task":"review-00011-c2","queued_at":1798234526,"detail":"retry of ddf2efe2"}
+{"id":"b3fbd1e0","ended_at":1798234534,"elapsed_s":8,"outcome":"error","detail":"retry: exit 1"}
+{"id":"434d5908","ended_at":1798234621,"elapsed_s":195,"outcome":"ok","detail":null}
+{"id":"ddf2efe2","ended_at":1798234621,"elapsed_s":195,"outcome":"error","detail":null}
+{"kind":"handoff","site":"review","edge":"leave","at":1798234633,"phase":"review","prd":"00011-add-audit-spend-skill-v1.md"}
