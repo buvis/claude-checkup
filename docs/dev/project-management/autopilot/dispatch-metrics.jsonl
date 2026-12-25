@@ -760,3 +760,9 @@
 {"id":"4e5d996d","kind":"pat","task":"1","queued_at":1798241878,"prompt_bytes":49346}
 {"id":"4e5d996d","ended_at":1798241907,"elapsed_s":29,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1798241949,"phase":"build","prd":"00014-add-audit-native-parity-skill-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798241956,"phase":"build","prd":"00014-add-audit-native-parity-skill-v1.md"}
+{"id":"96dcc6ff","kind":"ivan","task":"2","queued_at":1798241994,"prompt_bytes":18216}
+{"id":"96dcc6ff","ended_at":1798242032,"elapsed_s":38,"outcome":"ok","detail":null}
+{"id":"6e329efb","kind":"deslop","task":"2","queued_at":1798242052,"prompt_bytes":2730}
+{"id":"6e329efb","ended_at":1798242072,"elapsed_s":20,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"build","edge":"leave","at":1798242113,"phase":"review","prd":"00014-add-audit-native-parity-skill-v1.md"}

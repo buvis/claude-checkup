@@ -15,3 +15,8 @@
 - Ivan (one real run, 2026-12-26, Claude Code 2.1.358, exit 0): `notify.py` and `track_cost.py` report "registered component not found in the config surface", and `dispatch.py` is unclassified. The cause is probably that `hooks/dispatch.py` launches them; nobody checked this.
 - Review: Pat read the diff without test_parity_report.py and conftest.py, which were left out for the prompt size limit. Four LOW items, none fixed: the version error does not name `claude --version`, `has_twin` is a loose name, `load_schema` tests `path is None` twice, `"native-parity"` is a repeated literal.
 - Orchestrator (not run): in text mode `print` is outside the error handling, so a lone surrogate in a hook path may raise UnicodeEncodeError.
+
+## 2: SKILL.md and the full-audit wiring
+
+- Ivan: the SKILL.md also covers script details that the task did not list: `--config`, `--json-only`, the `claude --version` call, the meaning of `available: no` and `live: -`, and the finding severities.
+- Orchestrator (not run): a live `audit-claude-config` run. "Includes a native-parity section" is checked only by the registry entry, which the dashboard loops over.
