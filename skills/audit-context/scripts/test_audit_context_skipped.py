@@ -159,6 +159,16 @@ def test_unreadable_global_memory_file_is_listed(tmp_path, monkeypatch):
     assert "p/CLAUDE.md" in _labels(report)  # same file name, readable
 
 
+@pytest.mark.parametrize("break_it, listed", [(_directory, True), (_loop, True), (_dangling, False)])
+def test_global_memory_path_that_is_not_a_file_is_listed_unless_missing(tmp_path, break_it, listed):
+    target = break_it(tmp_path / "CLAUDE.md")
+
+    report = _run(tmp_path)
+
+    assert report["skipped"] == ([str(target)] if listed else [])
+    assert "~/.claude/CLAUDE.md" not in _labels(report)
+
+
 def test_io_error_is_reported_not_treated_as_missing(tmp_path, monkeypatch):
     _healthy_tree(tmp_path)
     skill = _doc(tmp_path / "skills" / "x" / "SKILL.md", 5)

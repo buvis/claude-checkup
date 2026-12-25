@@ -37,20 +37,28 @@ class Component:
     tokens: int
 
 
-def _counts(path: Path) -> tuple[int, int]:
+def _counts(path: Path) -> tuple[int, int] | None:
+    """Return (chars, words); a missing file counts as zero, an unreadable one is None."""
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
-    except OSError:
+    except (FileNotFoundError, NotADirectoryError):
         return 0, 0
+    except OSError:
+        return None
     return len(text), len(text.split())
 
 
-def _split_frontmatter(path: Path) -> tuple[int, int]:
-    """Return (frontmatter_words, body_words). Frontmatter is the name+desc snippet."""
+def _split_frontmatter(path: Path) -> tuple[int, int] | None:
+    """Return (frontmatter_words, body_words). Frontmatter is the name+desc snippet.
+
+    A missing file counts as zero, an unreadable one is None.
+    """
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
-    except OSError:
+    except (FileNotFoundError, NotADirectoryError):
         return 0, 0
+    except OSError:
+        return None
     if text.startswith("---"):
         end = text.find("\n---", 3)
         if end != -1:
@@ -60,36 +68,49 @@ def _split_frontmatter(path: Path) -> tuple[int, int]:
     return 0, len(text.split())
 
 
-def _prose(label: str, kind: str, classification: str, path: Path) -> Component:
+def _prose(label: str, kind: str, classification: str, path: Path,
+           skipped: list[str]) -> list[Component]:
     from tokens import prose_tokens
 
-    _chars, words = _counts(path)
-    return Component(label, kind, classification, prose_tokens(words))
+    counts = _counts(path)
+    if counts is None:
+        skipped.append(str(path))
+        return []
+    _chars, words = counts
+    return [Component(label, kind, classification, prose_tokens(words))]
 
 
-def _authored(label: str, kind: str, path: Path) -> list[Component]:
+def _authored(label: str, kind: str, path: Path, skipped: list[str]) -> list[Component]:
     """A skill/command: name+desc always loaded, body on demand."""
     from tokens import prose_tokens
 
-    fm_words, body_words = _split_frontmatter(path)
+    counts = _split_frontmatter(path)
+    if counts is None:
+        skipped.append(str(path))
+        return []
+    fm_words, body_words = counts
     return [
         Component(label, kind, ALWAYS, prose_tokens(fm_words)),
         Component(f"{label} (body)", kind, ON_DEMAND, prose_tokens(body_words)),
     ]
 
 
-def _agent(label: str, path: Path) -> list[Component]:
+def _agent(label: str, path: Path, skipped: list[str]) -> list[Component]:
     """A plugin agent: its description is hidden tax (Agent tool); body on demand."""
     from tokens import prose_tokens
 
-    fm_words, body_words = _split_frontmatter(path)
+    counts = _split_frontmatter(path)
+    if counts is None:
+        skipped.append(str(path))
+        return []
+    fm_words, body_words = counts
     return [
         Component(label, "plugin-agent", HIDDEN, prose_tokens(fm_words)),
         Component(f"{label} (body)", "plugin-agent", ON_DEMAND, prose_tokens(body_words)),
     ]
 
 
-def _scan_plugins(config: Path) -> list[Component]:
+def _scan_plugins(config: Path, skipped: list[str]) -> list[Component]:
     from plugins import enumerate_plugins, read_installed_plugins
 
     installed = read_installed_plugins(config)
@@ -99,11 +120,13 @@ def _scan_plugins(config: Path) -> list[Component]:
             continue
         root = info.cache_dir / info.active_version
         for agent in sorted(root.glob("agents/*.md")):
-            components += _agent(f"{info.name}:{agent.stem}", agent)
+            components += _agent(f"{info.name}:{agent.stem}", agent, skipped)
         for skill in sorted(root.glob("skills/*/SKILL.md")):
-            components += _authored(f"{info.name}:{skill.parent.name}", "plugin-skill", skill)
+            components += _authored(
+                f"{info.name}:{skill.parent.name}", "plugin-skill", skill, skipped)
         for command in sorted(root.glob("commands/*.md")):
-            components += _authored(f"{info.name}:{command.stem}", "plugin-command", command)
+            components += _authored(
+                f"{info.name}:{command.stem}", "plugin-command", command, skipped)
     return components
 
 
@@ -111,16 +134,19 @@ def run(config: Path, mcp_tools: int, window: int) -> dict:
     from tokens import mcp_name_tokens
 
     components: list[Component] = []
+    skipped: list[str] = []
     claude_md = config / "CLAUDE.md"
-    if claude_md.is_file():
-        components.append(_prose("~/.claude/CLAUDE.md", "memory", ALWAYS, claude_md))
+    if claude_md.is_file() or _counts(claude_md) is None:
+        components += _prose("~/.claude/CLAUDE.md", "memory", ALWAYS, claude_md, skipped)
     for proj_md in sorted(config.glob("projects/*/CLAUDE.md")):
-        components.append(_prose(f"{proj_md.parent.name}/CLAUDE.md", "memory", ALWAYS, proj_md))
+        components += _prose(
+            f"{proj_md.parent.name}/CLAUDE.md", "memory", ALWAYS, proj_md, skipped)
     for mem in sorted(config.glob("projects/*/memory/*.md")):
-        components.append(_prose(f"{mem.parent.parent.name}/memory/{mem.name}", "memory", ALWAYS, mem))
+        components += _prose(
+            f"{mem.parent.parent.name}/memory/{mem.name}", "memory", ALWAYS, mem, skipped)
     for skill in sorted(config.glob("skills/*/SKILL.md")):
-        components += _authored(f"skill:{skill.parent.name}", "user-skill", skill)
-    components += _scan_plugins(config)
+        components += _authored(f"skill:{skill.parent.name}", "user-skill", skill, skipped)
+    components += _scan_plugins(config, skipped)
     if mcp_tools > 0:
         components.append(
             Component(f"MCP tool names ({mcp_tools})", "mcp", ALWAYS, mcp_name_tokens(mcp_tools)))
@@ -137,6 +163,7 @@ def run(config: Path, mcp_tools: int, window: int) -> dict:
         "note": "token counts are estimates (word x 1.3, MCP name x 50); settings.json is "
                 "excluded because it is runtime config, not loaded into the context window",
         "components": [vars(c) for c in components],
+        "skipped": skipped,
         "totals": {**totals, "loaded_overhead": loaded},
         "window": window,
         "pct_of_window": round(100 * loaded / window, 1) if window else None,

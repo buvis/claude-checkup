@@ -27,8 +27,9 @@ Add `--context-window 1000000` if this session is on the 1M-context model
 (default is 200000). Per the script-failure contract in
 `reference/conventions.md`, surface stderr and stop if it exits non-zero.
 
-Output is `{components, totals, window, pct_of_window, note}`; each component is
-`{label, kind, classification, tokens}`.
+Output is `{components, skipped, totals, window, pct_of_window, note}`; each
+component is `{label, kind, classification, tokens}`. `skipped` lists the paths
+that exist but could not be read.
 
 ## Step 3: Present the budget
 
@@ -36,6 +37,10 @@ Report the `totals` (always_loaded, hidden_tax, on_demand, loaded_overhead) and
 `pct_of_window`, then the top components by `tokens`. Pass through the `note`:
 counts are estimates, and settings.json is excluded (it is not loaded into
 context).
+
+When `skipped` is not empty, print each path under
+"INFO: could not read (not counted)" and say that the totals are incomplete.
+Every entry is INFO severity.
 
 If `pct_of_window` exceeds 30%, call it out as a warning that always-loaded
 overhead is high and worth trimming.
