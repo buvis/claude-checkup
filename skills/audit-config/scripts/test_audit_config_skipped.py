@@ -1,6 +1,7 @@
 """Tests for the settings loader's error channel and the report's scanned.skipped list."""
 
 import builtins
+import json
 import sys
 from pathlib import Path
 
@@ -28,6 +29,19 @@ BROKEN = [
         id="bad-inner-byte",
     ),
 ]
+# Checked through _load alone: a BROKEN row also runs once per settings file.
+BROKEN_FOR_LOAD = [
+    pytest.param(b"0", NOT_OBJECT, id="zero"),
+    pytest.param(b"1.5", NOT_OBJECT, id="float"),
+    pytest.param(b"true", NOT_OBJECT, id="true"),
+    pytest.param(b"false", NOT_OBJECT, id="false"),
+    pytest.param(b"{} x", "invalid JSON: Extra data: line 1 column 4 (char 3)", id="extra-data"),
+    pytest.param(
+        b'{\n  "a": 1,\n  "b" 2\n}',
+        "invalid JSON: Expecting ':' delimiter: line 3 column 7 (char 18)",
+        id="error-on-line-3",
+    ),
+]
 DEEP = b"[" * 200000
 
 
@@ -39,6 +53,26 @@ def config(tmp_path):
 @pytest.fixture
 def project(tmp_path):
     return tmp_path / "repo"
+
+
+@pytest.fixture
+def refuse_read(monkeypatch):
+    """Make every read of one path raise the given error; other paths read normally."""
+
+    def _refuse_read(path, error):
+        def refuse(real):
+            def _open(target, *args, **kwargs):
+                if str(target) == str(path):
+                    raise error
+                return real(target, *args, **kwargs)
+
+            return _open
+
+        # Refuse the read whichever file API is used; chmod would not stop root.
+        for owner, name in ((Path, "read_text"), (Path, "read_bytes"), (Path, "open"), (builtins, "open")):
+            monkeypatch.setattr(owner, name, refuse(getattr(owner, name)))
+
+    return _refuse_read
 
 
 def _unparseable(result):
@@ -69,12 +103,23 @@ def test_load_returns_data_and_exact_text_of_a_json_object(tmp_path, write, raw,
     assert audit_config._load(path) == (data, raw, None)
 
 
-@pytest.mark.parametrize(("payload", "error"), BROKEN)
+@pytest.mark.parametrize(("payload", "error"), BROKEN + BROKEN_FOR_LOAD)
 def test_load_names_what_is_wrong_with_a_broken_file(tmp_path, write, payload, error):
     path = tmp_path / "settings.json"
     write(path, payload)
 
     assert audit_config._load(path) == ({}, "", error)
+
+
+def test_load_reports_a_byte_order_mark_as_invalid_json(tmp_path, write):
+    path = tmp_path / "settings.json"
+    write(path, b"\xef\xbb\xbf{}")
+
+    data, raw, error = audit_config._load(path)
+
+    assert (data, raw) == ({}, "")
+    assert error.startswith("invalid JSON: ")
+    assert len(error) > len("invalid JSON: ")
 
 
 @pytest.mark.parametrize(
@@ -117,26 +162,23 @@ def test_load_reports_a_directory_in_place_of_the_file(tmp_path):
     assert str(path) in error
 
 
-def test_load_reports_a_permission_error(tmp_path, write, monkeypatch):
+def test_load_reports_a_permission_error(tmp_path, write, refuse_read):
     denied, allowed = tmp_path / "denied.json", tmp_path / "allowed.json"
     write(denied, {"a": 1})
     write(allowed, {"b": 2})
-
-    def refuse(real):
-        def _open(target, *args, **kwargs):
-            if str(target) == str(denied):
-                raise PermissionError(13, "Permission denied", str(denied))
-            return real(target, *args, **kwargs)
-
-        return _open
-
-    # Refuse the read whichever file API is used; chmod would not stop root.
-    for owner, name in ((Path, "read_text"), (Path, "read_bytes"), (Path, "open"), (builtins, "open")):
-        monkeypatch.setattr(owner, name, refuse(getattr(owner, name)))
+    refuse_read(denied, PermissionError(13, "Permission denied", str(denied)))
 
     expected = f"unreadable: [Errno 13] Permission denied: '{denied}'"
     assert audit_config._load(denied) == ({}, "", expected)
     assert audit_config._load(allowed) == ({"b": 2}, '{"b": 2}', None)
+
+
+def test_load_reports_a_disk_read_error(tmp_path, write, refuse_read):
+    path = tmp_path / "settings.json"
+    write(path, {"a": 1})
+    refuse_read(path, OSError(5, "Input/output error", str(path)))
+
+    assert audit_config._load(path) == ({}, "", f"unreadable: [Errno 5] Input/output error: '{path}'")
 
 
 @pytest.mark.parametrize("relative", SETTINGS_FILES)
@@ -164,6 +206,18 @@ def test_run_lists_a_directory_in_place_of_a_settings_file(config, project, tmp_
     assert entry["file"] == str(broken)
     assert entry["reason"].startswith("unreadable: ")
     assert _unparseable(result) == [_finding(broken)]
+
+
+def test_run_lists_a_settings_file_it_has_no_permission_to_read(config, project, write, refuse_read):
+    denied = config / "settings.json"
+    write(denied, {"env": {}})
+    refuse_read(denied, PermissionError(13, "Permission denied", str(denied)))
+
+    result = audit_config.run(config, project)
+
+    reason = f"unreadable: [Errno 13] Permission denied: '{denied}'"
+    assert result["scanned"]["skipped"] == [{"file": str(denied), "reason": reason}]
+    assert _unparseable(result) == [_finding(denied)]
 
 
 @pytest.mark.parametrize("relative", SETTINGS_FILES)
@@ -200,6 +254,17 @@ def test_run_pairs_each_broken_settings_file_with_its_own_reason(config, project
         key=lambda entry: entry["file"],
     )
     assert sorted(_unparseable(result)) == sorted(_finding(path) for path, _ in expected)
+
+
+def test_run_lists_every_settings_file_when_all_are_broken_the_same_way(config, project, tmp_path, write):
+    paths = [tmp_path / name for name in SETTINGS_FILES]
+    for path in paths:
+        write(path, b"[]")
+
+    result = audit_config.run(config, project)
+
+    assert _skipped(result) == [{"file": name, "reason": NOT_OBJECT} for name in sorted(map(str, paths))]
+    assert sorted(_unparseable(result)) == sorted(_finding(path) for path in paths)
 
 
 def test_run_lists_a_settings_file_shared_by_config_and_project_once(project, write):
@@ -265,3 +330,16 @@ def test_run_keeps_other_broken_inputs_out_of_the_skipped_list(config, project, 
 
     assert result["scanned"]["skipped"] == [{"file": str(settings), "reason": CUT_OFF}]
     assert sorted(_unparseable(result)) == sorted(_finding(path) for path in (*others, settings))
+
+
+def test_printed_report_lists_a_broken_settings_file(config, project, write, monkeypatch, capsys):
+    broken = config / "settings.json"
+    write(broken, b"[]")
+    monkeypatch.setattr(
+        sys, "argv", ["audit_config.py", "--config-dir", str(config), "--project-dir", str(project)]
+    )
+
+    audit_config.main()
+
+    report = json.loads(capsys.readouterr().out)
+    assert report["scanned"]["skipped"] == [{"file": str(broken), "reason": NOT_OBJECT}]
