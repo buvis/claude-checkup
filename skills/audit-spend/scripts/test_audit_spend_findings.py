@@ -13,7 +13,6 @@ from spend_fixtures import (
     OPUS,
     SONNET,
     Sandbox,
-    make_sandbox,
     row,
     usage,
 )
@@ -22,11 +21,6 @@ PREFIX_TITLE = "boot prefix median"
 SESSION_TITLE = "single session holds"
 TIER_TITLE = "top-tier models carry"
 REPORT_DIR = Path("docs/dev/project-management/audit-results")
-
-
-@pytest.fixture
-def box(tmp_path: Path, monkeypatch, capsys) -> Sandbox:
-    return make_sandbox(tmp_path, monkeypatch, capsys)
 
 
 def _matching(result: dict, start: str) -> list:

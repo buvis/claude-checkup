@@ -12,7 +12,6 @@ from spend_fixtures import (
     OPUS,
     SONNET,
     Sandbox,
-    make_sandbox,
     row,
     stamp,
     usage,
@@ -20,11 +19,6 @@ from spend_fixtures import (
 
 WEIGHTS = {"input": 15, "output": 75, "cache_read": 1.5, "cache_write": 18.75}
 CLASSES = ("input", "output", "cache_read", "cache_write")
-
-
-@pytest.fixture
-def box(tmp_path: Path, monkeypatch, capsys) -> Sandbox:
-    return make_sandbox(tmp_path, monkeypatch, capsys)
 
 
 def _cost(inp: int, out: int, read: int, write: int) -> float:
