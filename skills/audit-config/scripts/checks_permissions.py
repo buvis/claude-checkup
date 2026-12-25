@@ -11,6 +11,7 @@ from __future__ import annotations
 import fnmatch
 import json
 import re
+from collections.abc import Iterator
 from pathlib import Path
 
 from findings import Finding
@@ -209,6 +210,18 @@ def check_unused_permissions(allow: list[str], config: Path) -> list[Finding]:
     return findings
 
 
+def _log_rows(path: Path) -> Iterator[dict]:
+    """Yield the JSON objects of one log file, skipping lines that are not one."""
+    with path.open(encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            try:
+                row = json.loads(line)
+            except (ValueError, RecursionError):
+                continue
+            if isinstance(row, dict):
+                yield row
+
+
 def _logged_commands(log: Path) -> tuple[set[str], list[str] | None] | None:
     """Read the warden audit log and its `.1` rotation.
 
@@ -221,22 +234,16 @@ def _logged_commands(log: Path) -> tuple[set[str], list[str] | None] | None:
     has_allow = False
     for path in (log, log.with_name(log.name + ".1")):
         try:
-            with path.open(encoding="utf-8", errors="replace") as handle:
-                for line in handle:
-                    try:
-                        row = json.loads(line)
-                    except (ValueError, RecursionError):
-                        continue
-                    if not isinstance(row, dict):
-                        continue
-                    cmd = row.get("cmd")
-                    if isinstance(cmd, str):
-                        used.update(cmd.split()[:1])
-                    if row.get("decision") == "allow":
-                        has_allow = True
-                        ts = row.get("ts")
-                        if isinstance(ts, str):
-                            dates.append(ts[:10])
+            for row in _log_rows(path):
+                cmd = row.get("cmd")
+                if isinstance(cmd, str):
+                    used.update(cmd.split()[:1])
+                if row.get("decision") != "allow":
+                    continue
+                has_allow = True
+                ts = row.get("ts")
+                if isinstance(ts, str):
+                    dates.append(ts[:10])
         except OSError:
             if path == log:
                 return None
