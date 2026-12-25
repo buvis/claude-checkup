@@ -31,16 +31,17 @@ def config(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(home))
     _write(home / "real.md")
     _write(home / "My Notes" / "plan.md")
+    _write(home / "Library" / "Application Support" / "x.json")
     _write(home / "Mystery")
     (home / "dangling.md").symlink_to(home / "no-target.md")
     _write(tmp_path / "cfg" / "real.md")
     return tmp_path / "cfg"
 
 
-def _memory(config, body, name="note.md", project="-proj", mtype="reference"):
+def _memory(config, body, name="note.md", project="-proj", mtype="reference", age=1):
     path = config / "projects" / project / "memory" / name
     _write(path, f"---\nname: n\nmetadata:\n  type: {mtype}\n---\n{body}")
-    _set_age_days(path, 1)
+    _set_age_days(path, age)
     return path
 
 
@@ -58,12 +59,13 @@ def _finding(path, token, cited, line=BODY_LINE):
 # --- what is reported ---
 
 
+@pytest.mark.parametrize("age", [1, 400])
 @pytest.mark.parametrize("transcript_ages", [[], [200], [1]])
 @pytest.mark.parametrize("mtype", ["project", "user", "feedback", "reference", "bogus"])
-def test_missing_paths_are_low_whatever_the_type_or_project_activity(config, mtype, transcript_ages):
+def test_missing_paths_are_low_whatever_the_type_age_or_project_activity(config, mtype, transcript_ages, age):
     absolute = f"{config}/gone/b.md"
     long_line = f"Then {absolute} " + "and more words " * 60 + "end"
-    path = _memory(config, f"Intro\n  Run ~/gone/a.md first  \n\n{long_line}\n", mtype=mtype)
+    path = _memory(config, f"Intro\n  Run ~/gone/a.md first  \n\n{long_line}\n", mtype=mtype, age=age)
     for i, age in enumerate(transcript_ages):
         _write(path.parent.parent / f"s{i}.jsonl", "{}\n")
         _set_age_days(path.parent.parent / f"s{i}.jsonl", age)
@@ -72,6 +74,21 @@ def test_missing_paths_are_low_whatever_the_type_or_project_activity(config, mty
         _finding(path, "~/gone/a.md", "cited as: Run ~/gone/a.md first", line=7),
         _finding(path, absolute, f"cited as: {long_line}", line=9),
     ]
+
+
+@pytest.mark.parametrize(
+    ("header", "line"),
+    [
+        ("", 1),
+        ("---\nname: n\ndescription: d\nmetadata:\n  node_type: memory\n  type: user\n---\n\n", 9),
+    ],
+)
+def test_line_number_counts_from_the_top_of_the_file_whatever_the_frontmatter(config, header, line):
+    path = config / "projects" / "-proj" / "memory" / "note.md"
+    _write(path, f"{header}see ~/gone/a.md\n")
+    _set_age_days(path, 1)
+    assert _contradictions(config) == [
+        _finding(path, "~/gone/a.md", "cited as: see ~/gone/a.md", line=line)]
 
 
 def test_further_missing_paths_on_a_line_point_to_the_first_missing_one(config):
@@ -103,10 +120,12 @@ def test_every_missing_path_is_reported_without_a_cap(config):
 def test_each_memory_reports_its_own_citation_but_the_index_is_never_scanned(config):
     first = _memory(config, "see ~/gone/a.md", name="MEMORY-notes.md", project="-one")
     _memory(config, "", name="empty.md", project="-one")
+    sibling = _memory(config, "see ~/gone/a.md", name="other.md", project="-one")
     _write(first.parent / "MEMORY.md", "- [N](MEMORY-notes.md) — x\n- [E](empty.md) — x\nsee ~/gone/index.md\n")
     second = _memory(config, "see ~/gone/a.md", project="-two")
     assert _contradictions(config) == [
         _finding(first, "~/gone/a.md", "cited as: see ~/gone/a.md"),
+        _finding(sibling, "~/gone/a.md", "cited as: see ~/gone/a.md"),
         _finding(second, "~/gone/a.md", "cited as: see ~/gone/a.md"),
     ]
 
@@ -168,7 +187,9 @@ def test_delimiters_and_suffixes_are_not_part_of_the_path(config, line):
     [
         "/usr/gone-xyz",  # two components under a real root dir
         "/var/gone-xyz/a.log",  # shares /var with the temp prefix /var/folders
+        "/etc/gone-xyz.conf",
         "~/no-parent/deeper/a.md",
+        "~/gone/repo/",  # a missing dir, the slash stays in the token
         "~/real.md/child",  # the parent is a file
         "~/dangling.md",
         "~/Myst",  # prefix of "Mystery", which has no space after it
@@ -200,6 +221,7 @@ def test_near_misses_of_the_skip_rules_are_reported(config, token):
         "~/gone/.../a.md",
         "~/gone/…/a.md",
         "~/My Notes/plan.md",
+        "~/Library/Application Support/x.json",
         "~/Some\\ Dir/a.md",
         "~/gone/a\0b.md",
         "/usr/gone-x:/usr/gone-y",
@@ -217,6 +239,33 @@ def test_lines_without_a_provably_missing_path_are_skipped(config, line):
     path = _memory(config, line.replace("CONFIG", str(config)) + "\nsee ~/gone/control.md")
     assert _contradictions(config) == [
         _finding(path, "~/gone/control.md", "cited as: see ~/gone/control.md", line=7)]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "* **Note**: ~/gone/*.md moved to ~/gone/a.md",
+        "- ran /login, then ~/gone/a.md",
+        "/tmp/gone-xyz/a.log came from ~/gone/a.md",
+        "~/My Notes/plan.md replaced ~/gone/a.md",
+    ],
+)
+def test_skipped_token_does_not_mute_the_rest_of_its_line(config, line):
+    path = _memory(config, line)
+    assert _contradictions(config) == [_finding(path, "~/gone/a.md", f"cited as: {line}")]
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read a dir with mode 000")
+def test_path_in_an_unreadable_dir_is_not_called_missing(config, tmp_path):
+    locked = tmp_path / "home" / "locked"
+    _write(locked / "real.md")
+    path = _memory(config, "see ~/locked/real.md\nsee ~/gone/control.md")
+    locked.chmod(0o000)
+    try:
+        found = _contradictions(config)
+    finally:
+        locked.chmod(0o755)
+    assert found == [_finding(path, "~/gone/control.md", "cited as: see ~/gone/control.md", line=7)]
 
 
 def test_temp_path_that_only_shares_the_config_name_prefix_is_skipped():
