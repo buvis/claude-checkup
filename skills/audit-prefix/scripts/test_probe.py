@@ -140,6 +140,40 @@ def test_fails_when_the_probe_wrote_no_transcript_for_this_project(
     assert len(str(excinfo.value).split()) >= 2
 
 
+def _exit_1(stdout: bytes, stderr: bytes) -> subprocess.CalledProcessError:
+    return subprocess.CalledProcessError(1, ["claude", "-p", "reply ok"], stdout, stderr)
+
+
+@pytest.mark.parametrize("stdout, stderr, expected, absent", [
+    (b"out-noise", b"auth token expired", "auth token expired", "out-noise"),
+    (b"out-noise", b"x" * 100_000 + b"LAST-ERR-LINE", "LAST-ERR-LINE", "out-noise"),
+    (b"quota exhausted", b"", "quota exhausted", None),
+    (b"y" * 100_000 + b"LAST-OUT-LINE", b"", "LAST-OUT-LINE", None),
+])
+def test_probe_error_carries_a_bounded_tail_of_the_claude_output(
+        tmp_path, monkeypatch, config, stdout, stderr, expected, absent):
+    _fake_claude(monkeypatch, error=_exit_1(stdout, stderr))
+
+    with pytest.raises(audit_prefix.ProbeError) as caught:
+        audit_prefix.run_probe(_project(tmp_path, "proj"))
+
+    message = str(caught.value)
+    assert expected in message
+    assert len(message) < 5000
+    if absent:
+        assert absent not in message
+
+
+def test_probe_gives_claude_no_stdin(tmp_path, monkeypatch, config):
+    calls = _fake_claude(monkeypatch, error=_exit_1(b"", b"boom"))
+
+    with pytest.raises(audit_prefix.ProbeError):
+        audit_prefix.run_probe(_project(tmp_path, "proj"))
+
+    assert calls
+    assert all(kw.get("stdin") == subprocess.DEVNULL for _, kw in calls)
+
+
 FAILURES = {
     "exit-1": {"returncode": 1},
     "exit-2": {"returncode": 2},

@@ -12,8 +12,6 @@ import pytest
 
 import audit_prefix
 
-real_run_probe = audit_prefix.run_probe  # captured before the fixture replaces it
-
 
 @pytest.fixture(autouse=True)
 def config(tmp_path, monkeypatch):
@@ -479,48 +477,6 @@ def test_unusable_settings_json_warns_with_its_path_and_still_records(
     assert json.loads(out)["columns"]["plugin_count"] == count
     assert [r["tokens"] for r in _rows(history)] == [12000]
     assert (str(settings) in err) is warns
-
-
-def _fail_subprocess(monkeypatch, stdout: bytes, stderr: bytes) -> list[dict]:
-    """Make subprocess.run exit non-zero; return the kwargs of each call."""
-    calls = []
-
-    def _run_fails(cmd, *args, **kwargs):
-        calls.append(kwargs)
-        raise subprocess.CalledProcessError(1, cmd, output=stdout, stderr=stderr)
-
-    monkeypatch.setattr(subprocess, "run", _run_fails)
-    return calls
-
-
-@pytest.mark.parametrize("stdout, stderr, expected, absent", [
-    (b"out-noise", b"auth token expired", "auth token expired", "out-noise"),
-    (b"out-noise", b"x" * 100_000 + b"LAST-ERR-LINE", "LAST-ERR-LINE", "out-noise"),
-    (b"quota exhausted", b"", "quota exhausted", None),
-    (b"y" * 100_000 + b"LAST-OUT-LINE", b"", "LAST-OUT-LINE", None),
-])
-def test_probe_error_carries_a_bounded_tail_of_the_claude_output(
-        config, monkeypatch, stdout, stderr, expected, absent):
-    _fail_subprocess(monkeypatch, stdout, stderr)
-
-    with pytest.raises(audit_prefix.ProbeError) as caught:
-        real_run_probe(config)
-
-    message = str(caught.value)
-    assert expected in message
-    assert len(message) < 5000
-    if absent:
-        assert absent not in message
-
-
-def test_probe_gives_claude_no_stdin(config, monkeypatch):
-    calls = _fail_subprocess(monkeypatch, b"", b"boom")
-
-    with pytest.raises(audit_prefix.ProbeError):
-        real_run_probe(config)
-
-    assert calls
-    assert all(kw.get("stdin") == subprocess.DEVNULL for kw in calls)
 
 
 def test_zero_usage_counts_are_accepted_when_the_total_is_positive(
