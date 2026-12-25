@@ -618,3 +618,5 @@
 {"id":"3f0772ec","kind":"pat","task":"4","queued_at":1798232703,"prompt_bytes":8811}
 {"id":"3f0772ec","ended_at":1798232805,"elapsed_s":null,"outcome":"ok","detail":"closed-by: artifact"}
 {"kind":"handoff","site":"review","edge":"leave","at":1798232805,"phase":"done","prd":"00009-fix-false-audit-signals-v1.md"}
+{"kind":"handoff","site":"done","edge":"resume","at":1798232818,"phase":"done","prd":"00009-fix-false-audit-signals-v1.md"}
+{"kind":"handoff","site":"done","edge":"leave","at":1798232843,"phase":"build","prd":"00009-fix-false-audit-signals-v1.md"}
