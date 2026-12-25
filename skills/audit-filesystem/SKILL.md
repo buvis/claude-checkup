@@ -70,6 +70,6 @@ journal, `checkup-undo-log.md`.
 - Never delete or move anything based on an `INFO` "source path could not be
   resolved" finding.
 
-Tell the user that a move frees no disk space until the trash root is emptied.
+Tell the user that a move frees no disk space until the trash root or `projects-archive/` copy is deleted.
 
 Take no action without confirmation.
