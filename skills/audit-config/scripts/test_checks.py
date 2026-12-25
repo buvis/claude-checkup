@@ -94,16 +94,87 @@ def test_unused_permissions_without_telemetry_is_info_not_removal(tmp_path):
     assert "cannot determine" in findings[0].title
 
 
-def test_unused_permissions_with_telemetry_flags_unobserved(tmp_path):
-    (tmp_path / "instincts").mkdir()
-    (tmp_path / "instincts" / "projects.json").write_text("{}")  # telemetry present
-    obs = tmp_path / "instincts" / "projects" / "p1"
-    obs.mkdir(parents=True)
-    (obs / "observations.jsonl").write_text(json.dumps({"tool": "Bash"}) + "\n")
-    findings = check_unused_permissions(["Bash(git:*)", "Edit(./src/**)"], tmp_path)
-    titles = [f.title for f in findings]
-    assert any("Edit(./src/**)" in t for t in titles)  # never observed
-    assert not any("Bash(git:*)" in t for t in titles)  # Bash was observed
+def _row(cmd, decision="allow", ts="2026-03-04T05:06:07Z"):
+    return json.dumps({"ts": ts, "cmd": cmd, "decision": decision}).encode()
+
+
+def _usage(root, allow, live, rotated=None):
+    for name, lines in (("warden-audit.jsonl", live), ("warden-audit.jsonl.1", rotated)):
+        if lines is not None:
+            (root / name).write_bytes(b"".join(line + b"\n" for line in lines))
+    findings = check_unused_permissions(allow, root)
+    assert {f.audit for f in findings} <= {"config"}
+    return sorted((f.severity, f.title) for f in findings)
+
+
+def _unused(entry, window=" between 2026-03-04 and 2026-03-04"):
+    return ("LOW", f"permission {entry} has no usage in the warden audit log{window}")
+
+
+def test_unused_permissions_warden_log_clears_used_bash_and_marks_other_tools_untracked(tmp_path):
+    allow = ["Bash(gh:*)", "mcp__X__*", "Edit(./src/**)", "BashOutput", "Edit(gh:*)"]
+    found = _usage(tmp_path, allow, [_row("gh pr list")])
+    assert found == sorted(("INFO", f"permission {entry}: usage not tracked") for entry in allow[1:])
+
+
+@pytest.mark.parametrize(("grant", "cmd", "used"), [
+    ("Bash(gh:*)", "gh pr list", True), ("Bash(gh pr *)", "gh issue view", True),
+    ("Bash(git*)", "gitk --all", True), ("Bash(git:*)", "git\tstatus", True),
+    ("Bash", "ls", True), ("Bash(*)", "make", True), ("Bash(:*)", "ls -l", True),
+    ("Bash([ab]run:*)", "[ab]run now", True), ("Bash(gh:*)", "ghq list", False),
+    ("Bash(gh:*)", "/usr/bin/gh pr", False), ("Bash(gh pr *)", "echo gh pr", False),
+    ("Bash(npm:*)", "pnpm i", False), ("Bash(git*)", "legit log", False),
+])
+def test_unused_permissions_matches_command_word_against_first_logged_token(tmp_path, grant, cmd, used):
+    assert _usage(tmp_path, [grant], [_row(cmd)]) == ([] if used else [_unused(grant)])
+
+
+@pytest.mark.parametrize(("stamps", "window"), [
+    (["2026-05-09T01:00:00Z", "2026-02-01T23:00:00Z", 5], " between 2026-02-01 and 2026-05-09"),
+    (["2027-01-02T00:00:00Z", "2026-11-30T00:00:00Z", None], " between 2026-11-30 and 2027-01-02"),
+    ([5, None, 7], ""),
+])
+def test_unused_permissions_low_finding_spans_only_allow_row_dates(tmp_path, stamps, window):
+    log = [_row("gh pr list", ts=ts) for ts in stamps]
+    log += [_row("cargo build", "deny", "2020-01-01T00:00:00Z"), _row("ls", "ask", "2030-01-01T00:00:00Z")]
+    allow = ["Bash(npm:*)", "Bash(gh:*)", "Bash(cargo:*)", "Bash(make:*)"]
+    assert _usage(tmp_path, allow, log) == [_unused("Bash(make:*)", window), _unused("Bash(npm:*)", window)]
+    fixes = {f.fix for f in check_unused_permissions(allow, tmp_path)}
+    assert fixes == {"Check before removing; the log covers a limited window"}
+    assert _usage(tmp_path, [], log) == []
+
+
+@pytest.mark.parametrize("allow", [["Bash(git:*)"], ["Bash(gh:*)", "mcp__X__*", "Edit(./src/**)"]])
+def test_unused_permissions_without_live_log_ignores_other_sources(tmp_path, monkeypatch, allow):
+    config = tmp_path / "claude"
+    (config / "instincts").mkdir(parents=True)
+    (config / "instincts" / "projects.json").write_text("{}")
+    (tmp_path / "warden-audit.jsonl").write_bytes(_row("gh pr list") + b"\n")  # cwd decoy
+    monkeypatch.chdir(tmp_path)
+    title = f"{len(allow)} permission grants present; usage telemetry absent, cannot determine which are unused"
+    assert _usage(config, allow, None, rotated=[_row("gh pr list")]) == [("INFO", title)]
+
+
+@pytest.mark.parametrize("log", [[_row("gh x", "ask"), _row("gh y", "deny")], [b'{"cmd": "gh pr list"}'], []])
+def test_unused_permissions_without_allow_rows_reports_one_info_and_no_low(tmp_path, log):
+    title = "warden audit log records no allow decisions; cannot determine which Bash grants are unused"
+    assert _usage(tmp_path, ["Bash(npm:*)", "Bash(gh:*)", "Bash(make:*)"], log) == [("INFO", title)]
+    assert _usage(tmp_path, ["Bash(gh:*)"], log) == ([] if log else [("INFO", title)])
+
+
+def test_unused_permissions_reads_rotated_log_for_usage_and_allow_rows(tmp_path):
+    rotated = [_row("gh pr list", ts="2026-01-02T00:00:00Z")]
+    found = _usage(tmp_path, ["Bash(gh:*)", "Bash(ls:*)", "Bash(npm:*)"], [_row("ls", "ask")], rotated)
+    assert found == [_unused("Bash(npm:*)", " between 2026-01-02 and 2026-01-02")]
+
+
+@pytest.mark.parametrize("bad", [
+    b"{not json", b"[1]", b'"gh"', b"null", b'{"decision": "ask"}', b'{"cmd": 7}', b'{"cmd": null}',
+    b"\xff\xfe", b'{"cmd": "x\xff"}',
+])
+def test_unused_permissions_bad_log_line_does_not_hide_later_lines(tmp_path, bad):
+    found = _usage(tmp_path, ["Bash(gh:*)", "Bash(npm:*)"], [bad, _row("gh pr list")])
+    assert found == [_unused("Bash(npm:*)")]
 
 
 # --- hooks ---
