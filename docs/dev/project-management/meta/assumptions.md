@@ -10,3 +10,12 @@
 - Ivan: `projects-archive/` appears only in the kinds table; no rule says when to use it instead of the trash root.
 - Ivan: "show and run the move instead" is still subject to the existing rule to run only after explicit confirmation.
 - Review lane: the `use-sonnet` CLI could not sign in (Keychain refresh blocked), so Pat ran as a native Sonnet agent. Its findings were LOW only and stay open: config-dir definition comes late in conventions.md, two tests are stricter than the contract (word-list guard, full heading list), and the changelog line omits the regenerable-cache exception.
+
+## 2: Make audit-filesystem cleanup soft-delete first and journal every action
+
+- Tess: the `## Step 2:` and `## Step 4:` headings keep their prefixes; the INFO rule may sit in either step.
+- Tess: the contract gives no exact sentences, so the tests bind word sets per block or sentence.
+- Tess: "do not restate the paths" does not cover `projects-archive/` or `MEMORY.md`, which the contract names for Step 4.
+- Ivan: "trash move" for stale memories means the trash root of conventions.md.
+- Ivan: the old Step 2 claim that only `LOW` orphan findings carry an `rm -rf` fix was wrong for plugin caches, so it now covers project dirs only.
+- Review lane: Pat ran as a native Sonnet agent again. Two LOW findings stay open: the removed `MEMORY.md` index line is not recorded for a later undo, and the "no bare `rm -rf`" test accepts any sentence that holds a negation.
