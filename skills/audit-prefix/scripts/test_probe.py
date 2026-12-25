@@ -1,5 +1,7 @@
 """Tests for audit_prefix.run_probe(): the claude -p call and transcript resolution."""
 
+from __future__ import annotations
+
 import os
 import re
 import subprocess

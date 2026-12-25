@@ -1,5 +1,7 @@
 """Tests for audit_prefix.main(): transcript parse, history, thresholds, columns, CLI."""
 
+from __future__ import annotations
+
 import json
 import os
 import re

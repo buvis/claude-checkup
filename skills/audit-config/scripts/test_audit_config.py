@@ -2,6 +2,7 @@
 
 import itertools
 import json
+import sys
 
 import pytest
 
@@ -281,6 +282,22 @@ def test_run_names_bad_fields_in_order_for_every_source(config, project, write, 
     ])
 
 
+def test_run_reports_non_object_server_entry_and_keeps_siblings(config, project, write):
+    servers = {"stringly": "npx -y pkg", "auto": _npx("-y", "pkg")}
+    write(project / ".mcp.json", {"mcpServers": servers})
+
+    result = audit_config.run(config, project)
+
+    title = "MCP server 'stringly' is not an object; results incomplete"
+    assert _mcp_and_env_findings(result) == sorted([
+        ("HIGH", title, "project .mcp.json"),
+        _npx_hit("auto", "project .mcp.json"),
+    ])
+    [finding] = [f for f in result["findings"] if f["title"] == title]
+    assert "Fix the server definition, then re-run the audit" in finding.values()
+    assert "config" in finding.values()
+
+
 def _install_records(write, plugin_manifest, config, plugins):
     """Write raw install records between two good ones that ship an npx -y server."""
     for key in ("first@market-a", "last@market-b"):
@@ -325,8 +342,13 @@ SETTINGS_FILES = [
 
 @pytest.mark.parametrize(
     "payload",
-    [b'{"n": ' + b"1" * 4301 + b"}", b"[" * 200000],
-    ids=["huge-integer", "deep-nesting"],
+    # Only an interpreter with the integer-string limit refuses the huge integer.
+    (
+        [pytest.param(b'{"n": ' + b"1" * 4301 + b"}", id="huge-integer")]
+        if hasattr(sys, "get_int_max_str_digits")
+        else []
+    )
+    + [pytest.param(b"[" * 200000, id="deep-nesting")],
 )
 @pytest.mark.parametrize("relative", SETTINGS_FILES)
 def test_run_reports_unloadable_settings_once_and_keeps_scanning(config, project, tmp_path, relative, payload, write):
@@ -404,7 +426,7 @@ def test_run_treats_one_sided_non_object_mcp_servers_as_empty(tmp_path, filename
     if bad_side == "global":
         assert hits[0][1] == f"global {filename}"
     else:
-        assert hits[0][1] != f"global {filename}"
+        assert hits[0][1] == f"project .claude/{filename}"
     assert others == baseline
 
 
@@ -422,6 +444,16 @@ def test_run_reports_non_object_mcp_servers_in_each_bad_file(tmp_path, bad, writ
     assert others == baseline
 
 
+def _duplicate_of_global(findings):
+    return [
+        title
+        for severity, title, _ in findings
+        if severity == "LOW"
+        and title.startswith("MCP server 'shared' in")
+        and title.endswith("duplicates global")
+    ]
+
+
 def test_run_still_compares_object_mcp_servers_across_levels(tmp_path, write):
     shared = {"shared": {"command": "srv"}}
 
@@ -429,7 +461,8 @@ def test_run_still_compares_object_mcp_servers_across_levels(tmp_path, write):
     _, one = _run_with_servers(write, tmp_path / "one", "settings.json", shared, {})
 
     assert hits == []
-    assert len(both) > len(one)
+    assert len(_duplicate_of_global(both)) == 1
+    assert _duplicate_of_global(one) == []
 
 
 NO_DENY = "allow list present but no deny list defined"

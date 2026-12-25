@@ -2,6 +2,7 @@
 
 import json
 import os
+import sys
 
 import pytest
 from checks_hooks import check_hooks, flatten_hooks, resolve_executable
@@ -720,7 +721,8 @@ def test_mcp_sources_non_object_servers_is_info_under_its_label(tmp_path, home, 
     ]
 
 
-@pytest.mark.parametrize("content", [b'{"n": ' + b"9" * 5000 + b"}", b"[" * 100_000], ids=["int", "deep"])
+@pytest.mark.parametrize("content", [pytest.param(b"[" * 100_000, id="deep")] + (  # int: only where ints are capped
+    [pytest.param(b'{"n": ' + b"9" * 5000 + b"}", id="int")] if hasattr(sys, "get_int_max_str_digits") else []))
 def test_mcp_sources_reports_json_the_parser_refuses(tmp_path, home, content, write):
     config = tmp_path / "claude"
     write(config / "settings.json", content)
