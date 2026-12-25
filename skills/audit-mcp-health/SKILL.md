@@ -109,7 +109,7 @@ Permitted evidence, per prong:
 - `universal`: only CLAUDE.md and AGENTS.md (user level and working directory), the working directory's project type, and what the user said in this session. Consult them before judging. The server's name and tool names only identify which server a statement is about.
 - `mcp-beats-cli`: the server's name and tool names, plus the CLIs, native tools and skills available in this session.
 
-Never read configuration values. When one name is configured in more than one source, live tools cannot be attributed to one of them: judge `mcp-beats-cli` for those rows from the name alone and say so.
+Never read configuration values. When one name is configured in both the global and the working-directory sources, live tools cannot be attributed to one of them: judge `mcp-beats-cli` for those rows from the name alone and say so.
 
 ### Verdict rules
 
