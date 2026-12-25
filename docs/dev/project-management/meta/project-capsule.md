@@ -20,7 +20,7 @@ Generated: 2026-12-25
 
 ### Batch 202612251821 (in progress)
 - [x] 00023-fix-python-39-crash-and-false-mcp-disconnects-v1 (1 cycle, fast-track)
-- [ ] wip: 00001-add-safe-delete-remediation-to-claude-checkup-v1 (full lane, design reused)
+- [x] 00001-add-safe-delete-remediation-to-claude-checkup-v1 (2 cycles, full lane; 3 medium findings deferred)
 - [ ] backlog: 00003, 00009, 00011, 00012, 00014, 00015, 00016, 00017, 00018, 00020, 00021, 00026
 
 Observations: the 3.9 CI leg has not run yet (push pending). `render report` needs an `issue` field on every deferred record. 00005 custody can now be resolved (attended only).

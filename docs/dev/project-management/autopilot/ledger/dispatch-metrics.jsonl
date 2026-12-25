@@ -457,3 +457,5 @@
 {"kind":"handoff","site":"review","edge":"leave","at":1798226790,"phase":"review","prd":"00001-add-safe-delete-remediation-to-claude-checkup-v1.md"}
 {"kind":"handoff","site":"review","edge":"resume","at":1798226808,"phase":"review","prd":"00001-add-safe-delete-remediation-to-claude-checkup-v1.md"}
 {"kind":"handoff","site":"review","edge":"leave","at":1798226900,"phase":"done","prd":"00001-add-safe-delete-remediation-to-claude-checkup-v1.md"}
+{"kind":"handoff","site":"done","edge":"resume","at":1798226914,"phase":"done","prd":"00001-add-safe-delete-remediation-to-claude-checkup-v1.md"}
+{"kind":"handoff","site":"done","edge":"leave","at":1798226956,"phase":"build","prd":"00001-add-safe-delete-remediation-to-claude-checkup-v1.md"}
