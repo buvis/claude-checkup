@@ -141,6 +141,13 @@
       "reason": "rework cap reached with this finding unresolved",
       "prd": "00008-test-and-slim-validate-skill-v1.md",
       "op_id": "48fdf3433e2b-dd4"
+    },
+    {
+      "type": "stall",
+      "site": "plan_expansion",
+      "detail": "module_drift; note docs/dev/project-management/autopilot/split-notes/00009-fix-false-audit-signals-v1.md. Likely false positive: 3 tasks for 3 PRD tasks, unlisted modules hold only CHANGELOG.md and audit-filesystem/SKILL.md. To resume: add plan_expansion: allow to the PRD frontmatter (or list both files in Repository Structure), then mv from hold/ to backlog/. Design doc is reviewed and will be reused.",
+      "op_id": "00af9fa79ba3",
+      "prd": "00009-fix-false-audit-signals-v1.md"
     }
   ]
 }

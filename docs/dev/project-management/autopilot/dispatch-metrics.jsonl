@@ -232,3 +232,5 @@
 {"id":"e6b709cc","kind":"carl","task":"review-00008-c2","queued_at":1798155686,"detail":"retry of 0ae5cb87"}
 {"id":"e6b709cc","ended_at":1798155695,"elapsed_s":9,"outcome":"error","detail":"retry: exit 1"}
 {"kind":"handoff","site":"review","edge":"leave","at":1798156356,"phase":"build","prd":"00008-test-and-slim-validate-skill-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798156365,"phase":"build","prd":"00009-fix-false-audit-signals-v1.md"}
+{"kind":"handoff","site":"build","edge":"leave","at":1798156845,"phase":"build","prd":"00009-fix-false-audit-signals-v1.md"}

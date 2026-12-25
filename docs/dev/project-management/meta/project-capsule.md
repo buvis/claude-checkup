@@ -22,9 +22,9 @@ Generated: 2026-12-24
 - [x] 00004-fix-permission-classifier-fail-open-v1 (1 cycle) - audit-config classifier: unrecognized grants -> INFO, bare tools -> CRITICAL, rm/dd/shred -> HIGH; KNOWN_KEYS refresh, unknown key -> INFO
 - [x] 00006-route-audit-sessions-through-lib-v1 (1 cycle) - audit-sessions on `lib/`, plugin-skill inventory from the plugin cache, honors `CLAUDE_CONFIG_DIR`, tolerates a malformed plugin manifest
 - [x] 00007-add-ci-pytest-workflow-v1 (1 cycle) - `.github/workflows/test.yml`, plain pytest on 3.10 and 3.14; not yet proven on GitHub (user push pending)
-- [ ] 00008-test-and-slim-validate-skill-v1 (in progress, wip)
-- [ ] 00009, 00011-00022 (backlog)
-- hold: 00001 (safe-delete remediation; PRDs 00009 and 00017 reuse its contract), 00003, 00005 (cap_critical, custody pending), 00010, 00023-00025 (triage)
+- [ ] 00009-fix-false-audit-signals-v1 (in progress, wip): dormancy probe, memory staleness, orphan-config fix text
+- [ ] 00011-00022 (backlog)
+- hold: 00001 (safe-delete remediation; PRDs 00009 and 00017 reuse its contract), 00003, 00005 (cap_critical, custody pending), 00008 (cap_regression, 4 open high findings in lib/frontmatter.py), 00010, 00023-00030 (triage)
 
 Observations: `_find_line` in checks_permissions.py starts at the first `allow` key in the file, not necessarily `permissions.allow` (LOW, left open).
 
@@ -36,7 +36,7 @@ Observations: codex was usage-limited at Phase 8 (exit 4) for PRD 00002 — doub
 
 ## Related context
 
-- No related prior work: repo hits for "Make Audits Fail Loud On Unreadable Inputs" were all PRD 00003 itself. Portfolio not queried (PRD is repo-local).
+- Topic "Fix False Filesystem Audit Signals": `prds/backlog/00019...md:1 — 0.016` and `00020...md:1 — 0.016` are the split-off sibling PRDs. Portfolio not queried (PRD is repo-local).
 
 ## GitHub State
 
