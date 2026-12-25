@@ -30,9 +30,13 @@ Group by severity, most urgent first. Render each as
 `- [SEVERITY] {title} — {fix}`. Omit empty groups. End with `summary` counts.
 
 Safety: `INFO` "source path could not be resolved" means the project dir name
-could not be decoded to a verified path. **Never** offer to delete these -- the
-`fix` field tells the user to verify manually. Only `LOW` "orphan project config"
-findings (whose source path was checked and is gone) carry a real `rm -rf` fix.
+could not be decoded to a verified path. **Never** offer to delete or move
+these. The `fix` field tells the user to verify manually. Among project dirs,
+only `LOW` "orphan project config" findings (whose source path was checked and
+is gone) carry a real `rm -rf` fix.
+
+When a `fix` is an `rm -rf`, show the move from Step 4 in the report instead of
+the `rm -rf`.
 
 ## Step 3: Deeper memory review (model-led)
 
@@ -49,8 +53,21 @@ deciding which cited tokens are real path references is a judgment call):
 
 ## Step 4: Offer cleanup
 
-Follow the consent/safety boundary in `reference/conventions.md`. Group the
-`rm -rf` commands for stale plugin versions for easy copy-paste. For confirmed
-orphan project configs, offer either deletion or archiving (move to
-`~/.claude/projects-archive/`). For stale memories, offer to review and remove
-individually. Take no destructive action without confirmation.
+Follow the consent and safety boundary in
+`${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`. Take the paths, commands and
+journal format from that file. Record every action you execute in the undo
+journal, `checkup-undo-log.md`.
+
+- For each stale plugin version and orphaned plugin cache, do not run or offer
+  the script's `rm -rf` fix as written. Offer to move these items to the trash
+  root instead, as one group the user can approve together.
+- For each confirmed orphan project config, offer to move it to
+  `~/.claude/projects-archive/` or to the trash root. Do not offer deletion.
+  Journal the move as kind `trash`.
+- For stale memories, offer to review each one and move it to the trash. After
+  the move, remove its index line from `MEMORY.md`. Tell the user to re-add that
+  line if they undo the move.
+- Never delete or move anything based on an `INFO` "source path could not be
+  resolved" finding.
+
+Take no action without confirmation.
