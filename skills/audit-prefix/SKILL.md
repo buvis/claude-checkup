@@ -46,7 +46,7 @@ State the verdict from the findings:
 - `MEDIUM`: the boot prefix exceeds the budget (not on a first run).
 - `LOW`: prefix creep, more than 10% growth since the previous run.
 - `INFO`: first run for this project, baseline recorded. It is the only finding
-  of a first run, and it says when the prefix exceeds the budget (no `MEDIUM`).
+  of a first run, and it says when the prefix exceeds the budget.
 - No findings: within budget, with no creep.
 
 A finding does not change the exit code; the script exits 0.
