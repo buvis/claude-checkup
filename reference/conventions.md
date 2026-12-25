@@ -48,6 +48,12 @@ When a skill runs a helper script: capture stdout. If the script exits non-zero,
 surface its stderr and stop. Report the audit as FAIL. Never fabricate findings
 when the script did not produce them.
 
+## Skipped-input contract
+
+An input that exists but cannot be read or parsed is reported, never silently
+dropped: as a Finding where the script emits findings, and as a `skipped` entry
+(or count) in the report. Missing files are not findings.
+
 ## Consent and safety boundary
 
 Audits report and suggest; they do not change anything on their own.
