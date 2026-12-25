@@ -296,3 +296,10 @@ def test_days_must_be_a_positive_integer(box: Sandbox, days: str) -> None:
 
     assert raised.value.code == 2
     assert box.reports() == []
+
+
+@pytest.mark.parametrize("days", ["1000000", "9999999999"])
+def test_days_beyond_the_calendar_is_an_error(box: Sandbox, days: str) -> None:
+    box.write("-p", "s.jsonl", [row("a", usage(inp=10))])
+
+    _assert_error(box, *box.run("--days", days))

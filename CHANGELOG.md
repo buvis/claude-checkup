@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audits**: cleanups you approve now disable items or move them to a dated trash folder instead of deleting them, back up settings files before an edit, and log each action with its undo command.
 - **audit-filesystem**: stale plugin versions, orphaned plugin caches, orphan project configs and stale memories are now offered as restorable moves instead of deletions.
 - **audit-config**: an approved settings fix now backs up the settings file first, logs the edit in the undo journal, and tells you to rotate a removed secret that the backup still holds.
+- **audit-spend**: see where tokens went over the last 14 days (cost shares by token class, boot context, model mix, top sessions, projects), with findings for prefix, session and tier drift.
 
 ### Changed
 
