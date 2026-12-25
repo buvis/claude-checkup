@@ -78,10 +78,11 @@ Audits report and suggest; they do not change anything on their own.
   `<trash root>/external/<absolute path without the leading slash>`.
 - Never overwrite: move with `mv -n`. If the destination exists, append
   `-<HHMMSS>` to its name. If a settings backup name is taken, use the next second.
+  The final destination must be unused before you move, a suffixed one too.
 - Check every move: it succeeded only when the source is gone and the destination
   exists. `mv -n` exit 0 proves nothing.
 - Before a settings edit, copy the whole file with `cp -p` to the backup path,
-  confirm the copy exists, then edit. No backup, no edit.
+  confirm the copy succeeded and the backup exists, then edit. No backup, no edit.
 - Use absolute, double-quoted paths in commands and journal lines.
 - Do not act on a path that holds a newline, `|`, `"`, `$`, a backtick or a
   backslash. Report it for manual handling.

@@ -62,12 +62,14 @@ journal, `checkup-undo-log.md`.
   the script's `rm -rf` fix as written. Offer to move these items to the trash
   root instead, as one group the user can approve together.
 - For each confirmed orphan project config, offer to move it to
-  `~/.claude/projects-archive/` or to the trash root. Do not offer deletion.
-  Journal the move as kind `trash`.
+  `projects-archive/` in the config dir or to the trash root. Do not offer
+  deletion. Journal the move as kind `trash`.
 - For stale memories, offer to review each one and move it to the trash. After
-  the move, remove its index line from `MEMORY.md`. Tell the user to re-add that
-  line if they undo the move.
+  the move, remove its index line from `MEMORY.md`. Show the user that exact
+  line, and tell them to re-add it if they undo the move.
 - Never delete or move anything based on an `INFO` "source path could not be
   resolved" finding.
+
+Tell the user that a move frees no disk space until the trash root is emptied.
 
 Take no action without confirmation.

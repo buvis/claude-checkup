@@ -54,11 +54,15 @@ Follow the consent/safety boundary in
 and HIGH findings, offer the concrete fix (the `fix` field is ready to apply);
 for MEDIUM/LOW, note they may be intentional. Ask before editing settings.json.
 
-For each approved change, in this order:
+Use the steps below only for fixes that edit a config file (`settings*.json`,
+`.claude.json`, `.mcp.json`, `warden.yaml`). Do not use them for `chmod` fixes or
+`CLAUDE.md` edits.
 
-1. Copy the whole settings file to the `settings-backup` path named there.
-2. Confirm the copy exists. No backup, no edit.
-3. Edit the settings file.
+For each approved config file change, in this order:
+
+1. Copy the whole config file to the `settings-backup` path named there.
+2. Confirm the copy succeeded and the backup exists. No backup, no edit.
+3. Edit the config file.
 4. Journal the change in `checkup-undo-log.md` as `settings-edit`.
 
 If the change removes a secret, say that the backup still holds it. Tell the user
