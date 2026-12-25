@@ -61,6 +61,7 @@ Print the table:
 ```
 MCP SERVER HEALTH AUDIT
 =======================
+Note: MCP tool schemas are deferred in this harness. Weigh startup, auth surface and config clutter, not per-session tokens.
 
 Server                   Source    Tools   Status        Last Used
 ----------------------------------------------------------------------
@@ -88,3 +89,77 @@ Evaluate each server and list actionable findings numbered sequentially:
 - "{name}: configured in both global and {project_path} - consolidate to avoid conflicts"
 
 Only include findings that apply. If no findings, print "No issues found. All servers are connected."
+
+## Step 6: Judge connector justification
+
+Give a verdict for every server and source pair from Step 1: `{ server, verdict, failingProng, reason }`.
+
+- `verdict`: exactly one of `keep`, `replace`, `drop`.
+- `failingProng`: exactly one of `-`, `universal`, `mcp-beats-cli`, `both`, `unused`.
+
+### The two prongs
+
+Judge each prong on its own. A prong fails only on positive evidence. With none it holds, and `reason` says which prong was assumed and why (for example `universal assumed: no evidence on usage`, `mcp-beats-cli assumed: purpose unknown`).
+
+1. `universal`: the server's use recurs across the work in the scope that configures it. It fails when evidence (CLAUDE.md or AGENTS.md, project type, the user's own statement) shows that a global or plugin server serves only one project or a one-off task, or that a project server serves only a one-off task. Knowing what a server does is not such evidence.
+2. `mcp-beats-cli`: the server needs session state, streaming, an auth handshake or structured browsing that no CLI, native tool or skill already handles. It fails when you can name a CLI, native tool or skill that handles the purpose, or when the server only makes stateless request/response calls to an API and needs none of those four (so an auth handshake that nothing else handles keeps the prong holding).
+
+Permitted evidence, per prong:
+
+- `universal`: only CLAUDE.md and AGENTS.md (user level and working directory), the working directory's project type, and what the user said in this session. Consult them before judging. The server's name and tool names only identify which server a statement is about.
+- `mcp-beats-cli`: the server's name and tool names, plus the CLIs, native tools and skills available in this session.
+
+Never read configuration values. When one name is configured in more than one source, live tools cannot be attributed to one of them: judge `mcp-beats-cli` for those rows from the name alone and say so.
+
+### Verdict rules
+
+First match wins.
+
+| Condition | Verdict | Failing prong |
+|---|---|---|
+| Unused: Disconnected, and this session could have loaded it (global, plugin, or the working directory's project) | `drop` | `unused` |
+| Both prongs hold | `keep` | `-` |
+| Only `mcp-beats-cli` fails | `replace` | `mcp-beats-cli` |
+| Both fail (a substitute way exists) | `replace` | `both` |
+| Only `universal` fails (no substitute, so remove it from this scope) | `drop` | `universal` |
+
+- A server configured only for another project is never `unused`: this session cannot see its tools. Judge it on the two prongs and say so in `reason`.
+- `unused` comes only from the Disconnected status. `Last Used: unknown` (Step 3) is not evidence.
+- The `reason` for `unused` names the staleness: "stale: configured but no tools visible at audit time (broken, disabled, not approved or abandoned)".
+- For `universal` drops, `reason` may suggest moving a global server into the one project that needs it.
+- A plugin server cannot be removed alone. `reason` says the action is disabling the plugin and names the plugin's other servers that would go with it.
+- Verdicts are suggestions, not extra findings: they do not add to the audit's finding count.
+
+### Substitutes (as of 2026-12-25)
+
+| Server | Substitute |
+|---|---|
+| github | the `gh` CLI |
+| context7 and other doc-lookup servers | a doc-lookup skill |
+| exa and other web-search servers | native web search |
+| memory | native memory files |
+| sequential-thinking | native reasoning |
+| filesystem | native file tools |
+
+For a server not in the map with verdict `replace`, the substitute is the CLI, native tool or skill named for prong 2, else `wrap the API in a skill if stateless`. A map entry names the substitute; it does not skip the prong test. Verdicts other than `replace` show `-`.
+
+### Output
+
+Print after the Step 5 findings, as fixed-width text (no pipe characters):
+
+```
+CONNECTOR VERDICTS
+Server        Source    Verdict   Failing prong   Substitute   Reason
+```
+
+Order: `drop`, then `replace`, then `keep`. Within a group, rank by impact: larger auth surface first (servers that by identity need an account or token), then startup cost (a locally launched process before a hosted one, where the identity tells), then config clutter (duplicate configs). Leave ties where unknown. End with: `Recommendations only. Nothing was removed.`
+
+### Worked example
+
+These are static examples, not the user's servers.
+
+| Server | Universal? | MCP beats CLI? | Verdict | Failing prong | Substitute |
+|---|---|---|---|---|---|
+| chrome-devtools (live browser debugging) | yes | yes | keep | - | - |
+| github (one-shot REST calls that `gh` makes) | yes | no | replace | mcp-beats-cli | `gh` |
+| old-browser-bridge (never connects) | yes | yes | drop | unused | - |

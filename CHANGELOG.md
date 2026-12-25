@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **audit-prefix**: measure the boot prefix of a fresh session against a token budget and get warned when it grows; a first run only records the baseline.
+- **audit-mcp-health**: each configured MCP server now gets a keep, replace or drop recommendation with the failing prong, a substitute and a reason; nothing is removed.
 
 ### Changed
 
