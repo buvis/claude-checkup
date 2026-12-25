@@ -12,6 +12,8 @@ import pytest
 
 import audit_prefix
 
+real_run_probe = audit_prefix.run_probe  # captured before the fixture replaces it
+
 
 @pytest.fixture(autouse=True)
 def config(tmp_path, monkeypatch):
@@ -137,12 +139,21 @@ def test_first_run_for_a_project_gives_one_info_baseline(
     assert _severities(report) == ["INFO"]
 
 
-def test_first_run_over_budget_gives_info_and_medium(config, history, capsys):
-    _transcript(config, config, 60000)
+@pytest.mark.parametrize("budget, tokens, over", [
+    (None, 50000, False), (None, 60000, True),
+    (30000, 30000, False), (30000, 30001, True),
+])
+def test_first_run_gives_only_info_that_mentions_exceeding_when_over_budget(
+        config, history, capsys, budget, tokens, over):
+    _transcript(config, config, tokens)
+    extra = [] if budget is None else ["--budget", str(budget)]
 
-    report = _run(capsys, history)
+    report = _run(capsys, history, *extra)
 
-    assert _severities(report) == ["INFO", "MEDIUM"]
+    [finding] = report["findings"]
+    assert finding["severity"] == "INFO"
+    said = f"{finding['title']} {finding['fix']}".lower()
+    assert ("exceed" in said) is over
 
 
 @pytest.mark.parametrize("budget, tokens, over", [
@@ -388,6 +399,11 @@ def _usage_line(usage) -> dict:
     _usage_line({"input_tokens": 0, "cache_read_input_tokens": 0}),
     _usage_line({"input_tokens": None, "cache_read_input_tokens": 10}),
     _usage_line({"input_tokens": "7", "cache_read_input_tokens": 10}),
+    _usage_line({"input_tokens": True, "cache_read_input_tokens": 1000}),
+    _usage_line({"input_tokens": 10, "cache_creation_input_tokens": False}),
+    _usage_line({"input_tokens": -5, "cache_read_input_tokens": 1000}),
+    _usage_line({"input_tokens": 1000, "cache_creation_input_tokens": -1}),
+    _usage_line({"input_tokens": 7.5, "cache_read_input_tokens": 1000}),
 ])
 def test_bad_first_assistant_usage_fails_even_if_a_later_one_is_good(
         config, history, capsys, first):
@@ -439,3 +455,229 @@ def test_plugin_count_counts_only_values_that_are_exactly_true(
         {"enabledPlugins": {"a": True, "b": "false", "c": 1, "d": ["x"]}}))
 
     assert _run(capsys, history)["columns"]["plugin_count"] == 1
+
+
+@pytest.mark.parametrize("content, count, warns", [
+    ("{not json", 0, True),
+    ("[]", 0, True),
+    ('{"enabledPlugins": null}', 0, True),
+    ('{"enabledPlugins": []}', 0, True),
+    ('{"enabledPlugins": {}}', 0, False),
+    ('{"enabledPlugins": {"a@m": true, "b@m": true}}', 2, False),
+])
+def test_unusable_settings_json_warns_with_its_path_and_still_records(
+        config, history, capsys, content, count, warns):
+    _transcript(config, config, 12000)
+    settings = config / "settings.json"
+    settings.write_text(content)
+
+    code = audit_prefix.main(
+        ["--skip-probe", "--json-only", "--history", str(history)])
+
+    out, err = capsys.readouterr()
+    assert code == 0
+    assert json.loads(out)["columns"]["plugin_count"] == count
+    assert [r["tokens"] for r in _rows(history)] == [12000]
+    assert (str(settings) in err) is warns
+
+
+def _fail_subprocess(monkeypatch, stdout: bytes, stderr: bytes) -> list[dict]:
+    """Make subprocess.run exit non-zero; return the kwargs of each call."""
+    calls = []
+
+    def _run_fails(cmd, *args, **kwargs):
+        calls.append(kwargs)
+        raise subprocess.CalledProcessError(1, cmd, output=stdout, stderr=stderr)
+
+    monkeypatch.setattr(subprocess, "run", _run_fails)
+    return calls
+
+
+@pytest.mark.parametrize("stdout, stderr, expected, absent", [
+    (b"out-noise", b"auth token expired", "auth token expired", "out-noise"),
+    (b"out-noise", b"x" * 100_000 + b"LAST-ERR-LINE", "LAST-ERR-LINE", "out-noise"),
+    (b"quota exhausted", b"", "quota exhausted", None),
+    (b"y" * 100_000 + b"LAST-OUT-LINE", b"", "LAST-OUT-LINE", None),
+])
+def test_probe_error_carries_a_bounded_tail_of_the_claude_output(
+        config, monkeypatch, stdout, stderr, expected, absent):
+    _fail_subprocess(monkeypatch, stdout, stderr)
+
+    with pytest.raises(audit_prefix.ProbeError) as caught:
+        real_run_probe(config)
+
+    message = str(caught.value)
+    assert expected in message
+    assert len(message) < 5000
+    if absent:
+        assert absent not in message
+
+
+def test_probe_gives_claude_no_stdin(config, monkeypatch):
+    calls = _fail_subprocess(monkeypatch, b"", b"boom")
+
+    with pytest.raises(audit_prefix.ProbeError):
+        real_run_probe(config)
+
+    assert calls
+    assert all(kw.get("stdin") == subprocess.DEVNULL for kw in calls)
+
+
+def test_zero_usage_counts_are_accepted_when_the_total_is_positive(
+        config, history, capsys):
+    path = config / "projects" / _encoded(config) / "s.jsonl"
+    _write(path, _usage_line({"input_tokens": 0, "cache_read_input_tokens": 10,
+                              "cache_creation_input_tokens": 0}))
+
+    assert _run(capsys, history)["tokens"] == 10
+
+
+BROKEN_ROWS = [
+    ("tokens", None), ("ts", None), ("tokens", "99"), ("tokens", True),
+    ("ts", 1_700_000_000),
+]
+
+
+def _broken_row(capsys, history, config, field, value) -> str:
+    """A row for the default project with one field removed (None) or replaced."""
+    template = history.parent / "template.jsonl"
+    _seed_previous(capsys, template, config, config, (10000, "2026-05-05"))
+    row = _rows(template)[-1]
+    if value is None:
+        del row[field]
+    else:
+        row[field] = value
+    return json.dumps(row) + "\n"
+
+
+@pytest.mark.parametrize("field, value", BROKEN_ROWS)
+def test_invalid_history_row_is_skipped_for_the_newest_valid_one(
+        config, history, capsys, field, value):
+    _seed_previous(capsys, history, config, config,
+                   (20000, "2026-01-01"), (40000, "2026-02-02"))
+    broken = _broken_row(capsys, history, config, field, value)
+    with history.open("a") as handle:
+        handle.write(broken)
+    before = history.read_text()
+    _transcript(config, config, 46000)
+
+    report = _run(capsys, history)
+
+    assert report["previous"] == 40000
+    assert [f["title"] for f in report["findings"]] == [
+        "prefix creep +15% since 2026-02-02"]
+    assert history.read_text().startswith(before)
+    assert len(_rows(history)) == 4
+
+
+@pytest.mark.parametrize("field, value", BROKEN_ROWS)
+def test_only_invalid_history_rows_give_a_baseline(
+        config, history, capsys, field, value):
+    broken = _broken_row(capsys, history, config, field, value)
+    history.write_text(broken)
+    _transcript(config, config, 46000)
+
+    report = _run(capsys, history)
+
+    assert report["previous"] is None
+    assert _severities(report) == ["INFO"]
+    assert len(_rows(history)) == 2
+
+
+def test_history_reader_ignores_malformed_lines(config, history, capsys):
+    _seed_previous(capsys, history, config, config, (40000, "2026-02-02"))
+    with history.open("a") as handle:
+        handle.write('not json\n\n{"project": \n')
+    _transcript(config, config, 41000)
+
+    assert _run(capsys, history)["previous"] == 40000
+
+
+@pytest.mark.parametrize("old", [
+    ['{"project": "x", "tokens": 1}'],
+    ['{"project": "a", "tokens": 2}', '{"project": "b", "tok'],
+    [],
+])
+def test_new_history_row_starts_on_its_own_line(config, history, capsys, old):
+    history.parent.mkdir(parents=True)
+    history.write_text("\n".join(old))  # no trailing newline
+    _transcript(config, config, 12000)
+
+    _run(capsys, history)
+
+    lines = history.read_text().splitlines()
+    assert lines[:-1] == old
+    assert json.loads(lines[-1])["tokens"] == 12000
+
+
+def _memory(config, project, size):
+    _sized(config / "projects" / _encoded(project) / "memory" / "MEMORY.md", size)
+
+
+@pytest.mark.parametrize("tokens, size", [(14000, 77), (27000, 131)])
+def test_symlinked_project_uses_the_resolved_path(
+        config, history, tmp_path, capsys, tokens, size):
+    real, link = tmp_path / "real-app", tmp_path / "link"
+    real.mkdir()
+    link.symlink_to(real, target_is_directory=True)
+    _transcript(config, real, tokens)
+    _transcript(config, link, 90000, mtime=1_900_000_000)
+    _memory(config, real, size)
+    _memory(config, link, 500)
+
+    report = _run(capsys, history, "--project", str(link))
+
+    assert report["tokens"] == tokens
+    assert report["columns"]["memory_bytes"] == size
+
+
+@pytest.mark.parametrize("tokens, size", [(16000, 88), (29000, 143)])
+def test_symlinked_config_dir_as_default_project_uses_the_resolved_path(
+        config, history, tmp_path, monkeypatch, capsys, tokens, size):
+    link = tmp_path / "cfg-link"
+    link.symlink_to(config, target_is_directory=True)
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(link))
+    _transcript(config, config, tokens)
+    _transcript(config, link, 90000, mtime=1_900_000_000)
+    _memory(config, config, size)
+    _memory(config, link, 500)
+
+    report = _run(capsys, history)
+
+    assert report["tokens"] == tokens
+    assert report["columns"]["memory_bytes"] == size
+
+
+def _raw_transcript(config, *lines: str) -> None:
+    path = config / "projects" / _encoded(config) / "s.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(line + "\n" for line in lines))
+
+
+@pytest.mark.parametrize("before", [
+    ["not json at all"],
+    ['{"type": "user"}', '{"type": "assistant", "mess'],
+    ["", '{"type": "user"', '{"type": "user"}'],
+])
+def test_malformed_line_before_first_assistant_fails_without_history_row(
+        config, history, capsys, before):
+    _raw_transcript(config, *before, json.dumps(_assistant(12000)))
+
+    code = audit_prefix.main(
+        ["--skip-probe", "--json-only", "--history", str(history)])
+
+    out, err = capsys.readouterr()
+    assert code == 1
+    assert err.strip()
+    assert out == ""
+    assert not history.exists()
+
+
+@pytest.mark.parametrize("tokens", [12000, 34000])
+def test_blank_lines_and_malformed_lines_after_first_assistant_are_ignored(
+        config, history, capsys, tokens):
+    _raw_transcript(config, "", "   ", '{"type": "user"}',
+                    json.dumps(_assistant(tokens)), "garbage",
+                    json.dumps(_assistant(99000)), '{"type": ')
+
+    assert _run(capsys, history)["tokens"] == tokens
