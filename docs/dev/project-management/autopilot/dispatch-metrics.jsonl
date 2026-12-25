@@ -294,3 +294,5 @@
 {"kind":"handoff","site":"review","edge":"leave","at":1798159187,"phase":"done","prd":"00013-add-audit-prefix-skill-v1.md"}
 {"kind":"handoff","site":"done","edge":"resume","at":1798159202,"phase":"done","prd":"00013-add-audit-prefix-skill-v1.md"}
 {"kind":"handoff","site":"done","edge":"leave","at":1798159231,"phase":"build","prd":"00013-add-audit-prefix-skill-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798159237,"phase":"build","prd":"00014-add-audit-native-parity-skill-v1.md"}
+{"kind":"handoff","site":"build","edge":"leave","at":1798159953,"phase":"build","prd":"00014-add-audit-native-parity-skill-v1.md"}

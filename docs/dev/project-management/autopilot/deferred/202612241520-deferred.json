@@ -177,6 +177,13 @@
       "file": "skills/audit-prefix/scripts/audit_prefix.py:50",
       "reason": "The PRD pins the command and the newest-transcript rule; a session-id match needs a PRD change",
       "prd": "00013-add-audit-prefix-skill-v1.md"
+    },
+    {
+      "type": "stall",
+      "site": "plan_expansion",
+      "detail": "module_drift; note /Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/autopilot/split-notes/00014-add-audit-native-parity-skill-v1.md",
+      "op_id": "12f4ee37cbd1",
+      "prd": "00014-add-audit-native-parity-skill-v1.md"
     }
   ]
 }
