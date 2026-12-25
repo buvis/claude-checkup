@@ -19,7 +19,7 @@ if not _LIB.is_dir():
 if str(_LIB) not in sys.path:
     sys.path.insert(0, str(_LIB))
 
-from claude_paths import config_dir, parse_iso
+from claude_paths import config_dir, parse_iso, walk_transcripts
 from findings import SEVERITIES, Finding, sort_findings, to_dict
 
 # Token class -> transcript usage field.
@@ -143,24 +143,13 @@ def _add_file(scan: Scan, path: Path, project: str, session: str, main_file: boo
             scan.first_contexts.append(sum(tokens) - tokens[1])
 
 
-def _transcripts(scan: Scan, root: Path) -> list:
-    """Every *.jsonl below a project; unlike glob, records unreadable directories."""
-    def record(error: OSError) -> None:
-        # A stray file or a dangling link under root holds no transcripts.
-        if not isinstance(error, (NotADirectoryError, FileNotFoundError)):
-            scan.unreadable_files.append({"file": error.filename, "reason": str(error)})
-
-    # Walking each project, not root, keeps symlinked project directories.
-    # No is_dir() filter: it hides (3.14) or raises (3.9) on an unreachable link target.
-    return sorted(Path(folder) / name
-                  for project in root.glob("*")
-                  for folder, _, names in os.walk(project, onerror=record)
-                  for name in names if name.endswith(".jsonl"))
-
-
 def _walk(root: Path, cutoff: datetime) -> Scan:
     scan = Scan(cutoff)
-    for path in _transcripts(scan, root):
+
+    def record(error: OSError) -> None:
+        scan.unreadable_files.append({"file": error.filename, "reason": str(error)})
+
+    for path in walk_transcripts(root, record):
         parts = path.relative_to(root).parts
         main_file = len(parts) == 2
         session = path.stem if main_file else parts[1]

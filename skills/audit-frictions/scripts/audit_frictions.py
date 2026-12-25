@@ -19,7 +19,7 @@ if not _LIB.is_dir():
 if str(_LIB) not in sys.path:
     sys.path.insert(0, str(_LIB))
 
-from claude_paths import config_dir, parse_iso
+from claude_paths import config_dir, parse_iso, walk_transcripts
 from findings import SEVERITIES, Finding, sort_findings, to_dict
 
 DEFAULT_DAYS = 30
@@ -82,23 +82,28 @@ def _in_window(scan: Scan, row: dict) -> bool:
     return moment >= scan.cutoff
 
 
+def _clean(text: str) -> str:
+    """Replace lone surrogates, which truncated output can hold and UTF-8 rejects."""
+    return text.encode("utf-8", "replace").decode()
+
+
 def _error_text(content: object) -> str:
     if isinstance(content, str):
-        return content
+        return _clean(content)
     if not isinstance(content, list):
         return ""
-    return "\n".join(
+    return _clean("\n".join(
         block["text"] for block in content
         if isinstance(block, dict) and block.get("type") == "text"
-        and isinstance(block.get("text"), str))
+        and isinstance(block.get("text"), str)))
 
 
 def _add_use(scan: Scan, block: dict, counted: bool, tally: dict, uses: dict) -> None:
-    name = str(block.get("name") or "?")
+    name = _clean(str(block.get("name") or "?"))
     data = block.get("input")
     key = "notebook_path" if name == "NotebookEdit" else "file_path"
     path = data.get(key) if isinstance(data, dict) else None
-    path = path if isinstance(path, str) else None
+    path = _clean(path) if isinstance(path, str) else None
     tool_id = block.get("id")
     if isinstance(tool_id, str):
         uses[tool_id] = (name, path)
@@ -175,6 +180,7 @@ def _add_file(scan: Scan, path: Path, project: str) -> None:
     errors = []
     try:
         with path.open(encoding="utf-8") as handle:
+            scan.files += 1
             for line in handle:
                 if line.strip():
                     _read_line(scan, line, tally, uses, errors)
@@ -191,32 +197,20 @@ def _add_file(scan: Scan, path: Path, project: str) -> None:
         _add_error(scan, project, tool, edited, text)
 
 
-def _transcripts(scan: Scan, root: Path, wanted: str) -> list:
-    """Every *.jsonl below a project; unlike glob, records unreadable directories."""
-    def record(error: OSError) -> None:
-        # A stray file or a dangling link under root holds no transcripts.
-        if not isinstance(error, (NotADirectoryError, FileNotFoundError)):
-            scan.unreadable_files.append({"file": error.filename, "reason": str(error)})
-
-    # Walking each project, not root, keeps symlinked project directories.
-    # No is_dir() filter: it hides (3.14) or raises (3.9) on an unreachable link target.
-    return sorted(Path(folder) / name
-                  for project in root.glob("*") if wanted in project.name
-                  for folder, _, names in os.walk(project, onerror=record)
-                  for name in names if name.endswith(".jsonl"))
-
-
 def _walk(root: Path, cutoff: datetime, project: str | None) -> Scan:
     scan = Scan(cutoff)
     wanted = (project or "").replace("/", "-").replace(".", "-")
-    for path in _transcripts(scan, root, wanted):
+
+    def record(error: OSError) -> None:
+        scan.unreadable_files.append({"file": error.filename, "reason": str(error)})
+
+    for path in walk_transcripts(root, record, wanted):
         try:
             if path.stat().st_mtime < cutoff.timestamp():
                 continue
         except OSError as error:
             scan.unreadable_files.append({"file": str(path), "reason": str(error)})
             continue
-        scan.files += 1
         _add_file(scan, path, path.relative_to(root).parts[0])
     return scan
 
@@ -426,7 +420,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.json_only:
             target = Path.cwd() / REPORT_DIR / f"audit-frictions-{as_of}.md"
             target.parent.mkdir(parents=True, exist_ok=True)
-            # Truncated tool output can hold lone surrogates, which UTF-8 rejects.
+            # A non-UTF-8 file name reaches us as surrogates, which UTF-8 rejects.
             target.write_text(_render(report), encoding="utf-8", errors="backslashreplace")
             print(f"audit-frictions: report written to {target}", file=sys.stderr)
     except (OSError, ValueError, OverflowError) as error:

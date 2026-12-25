@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -97,6 +97,21 @@ def iter_jsonl(path: Path) -> Iterator[dict]:
             yield obj
     except OSError:
         return
+
+
+def walk_transcripts(root: Path, on_error: Callable[[OSError], None], wanted: str = "") -> list[Path]:
+    """Every *.jsonl below a project; unlike glob, reports unreadable directories."""
+    def report(error: OSError) -> None:
+        # A stray file or a dangling link under root holds no transcripts.
+        if not isinstance(error, (NotADirectoryError, FileNotFoundError)):
+            on_error(error)
+
+    # Walking each project, not root, keeps symlinked project directories.
+    # No is_dir() filter: it hides (3.14) or raises (3.9) on an unreachable link target.
+    return sorted(Path(folder) / name
+                  for project in root.glob("*") if wanted in project.name
+                  for folder, _, names in os.walk(project, onerror=report)
+                  for name in names if name.endswith(".jsonl"))
 
 
 def _index_entries(project_dir: Path) -> list[dict]:
