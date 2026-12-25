@@ -620,3 +620,21 @@
 {"kind":"handoff","site":"review","edge":"leave","at":1798232805,"phase":"done","prd":"00009-fix-false-audit-signals-v1.md"}
 {"kind":"handoff","site":"done","edge":"resume","at":1798232818,"phase":"done","prd":"00009-fix-false-audit-signals-v1.md"}
 {"kind":"handoff","site":"done","edge":"leave","at":1798232843,"phase":"build","prd":"00009-fix-false-audit-signals-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798232849,"phase":"build","prd":"00011-add-audit-spend-skill-v1.md"}
+{"id":"3a660c86","kind":"tess","task":"1","queued_at":1798233045,"prompt_bytes":22200}
+{"id":"3a660c86","ended_at":1798233222,"elapsed_s":177,"outcome":"ok","detail":null}
+{"id":"1ad14357","kind":"tess","task":"1","queued_at":1798233235,"prompt_bytes":10231}
+{"id":"1ad14357","ended_at":1798233267,"elapsed_s":32,"outcome":"ok","detail":null}
+{"id":"335c42e2","kind":"ivan","task":"1","queued_at":1798233272,"prompt_bytes":35829}
+{"id":"335c42e2","ended_at":1798233429,"elapsed_s":157,"outcome":"ok","detail":null}
+{"id":"3fa7e0fe","kind":"deslop","task":"1","queued_at":1798233470,"prompt_bytes":13747}
+{"id":"3fa7e0fe","ended_at":1798233490,"elapsed_s":20,"outcome":"ok","detail":null}
+{"id":"cb78124e","kind":"pat","task":"1","queued_at":1798233501,"prompt_bytes":52702}
+{"id":"cb78124e","ended_at":1798233506,"elapsed_s":5,"outcome":"killed","detail":"oversize render, trimmed and re-rendered"}
+{"id":"502a8cbb","kind":"pat","task":"1","queued_at":1798233510,"prompt_bytes":48910}
+{"id":"502a8cbb","ended_at":1798233581,"elapsed_s":71,"outcome":"ok","detail":"sonnet-run auth failure, native fallback"}
+{"id":"edddc724","kind":"ivan","task":"1","queued_at":1798233592,"prompt_bytes":11403}
+{"id":"edddc724","ended_at":1798233618,"elapsed_s":26,"outcome":"ok","detail":null}
+{"id":"2e1c5bf1","kind":"pat","task":"1","queued_at":1798233628,"prompt_bytes":5191}
+{"id":"2e1c5bf1","ended_at":1798233645,"elapsed_s":17,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"build","edge":"leave","at":1798233673,"phase":"build","prd":"00011-add-audit-spend-skill-v1.md"}

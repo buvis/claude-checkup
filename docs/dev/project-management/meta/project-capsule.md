@@ -23,7 +23,8 @@ Generated: 2026-12-25
 - [x] 00001-add-safe-delete-remediation-to-claude-checkup-v1 (2 cycles, full lane; 3 medium findings deferred)
 - [x] 00003-make-audits-fail-loud-on-unreadable-inputs-v1 (2 cycles, full lane; 2 high findings deferred to hold stubs 00027, 00028)
 - [x] 00009-fix-false-audit-signals-v1 (1 cycle, full lane; reviewed design reused)
-- [ ] backlog: 00011, 00012, 00014, 00015, 00016, 00017, 00018, 00020, 00021, 00026
+- [ ] wip: 00011-add-audit-spend-skill-v1 (full lane: uncardable as fast-track, its test file does not exist yet)
+- [ ] backlog: 00012, 00014, 00015, 00016, 00017, 00018, 00020, 00021, 00026
 
 Observations: the 3.9 CI leg has not run yet (push pending). `render report` needs an `issue` field on every deferred record. 00005 custody can now be resolved (attended only). The codex probe was unhealthy (nested sandbox).
 
