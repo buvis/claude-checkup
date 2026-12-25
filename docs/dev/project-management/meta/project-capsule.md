@@ -21,10 +21,10 @@ Generated: 2026-12-25
 ### Batch 202612251821 (in progress)
 - [x] 00023-fix-python-39-crash-and-false-mcp-disconnects-v1 (1 cycle, fast-track)
 - [x] 00001-add-safe-delete-remediation-to-claude-checkup-v1 (2 cycles, full lane; 3 medium findings deferred)
-- [ ] 00003-make-audits-fail-loud-on-unreadable-inputs-v1 (wip, full lane)
+- [x] 00003-make-audits-fail-loud-on-unreadable-inputs-v1 (2 cycles, full lane; 2 high findings deferred to hold stubs 00027, 00028)
 - [ ] backlog: 00009, 00011, 00012, 00014, 00015, 00016, 00017, 00018, 00020, 00021, 00026
 
-Observations: the 3.9 CI leg has not run yet (push pending). `render report` needs an `issue` field on every deferred record. 00005 custody can now be resolved (attended only).
+Observations: the 3.9 CI leg has not run yet (push pending). `render report` needs an `issue` field on every deferred record. 00005 custody can now be resolved (attended only). The codex probe was unhealthy (nested sandbox).
 
 ### Backlog state 2026-12-25 (attended unblock; no product code changed)
 - Order: 00023 runs first. It fixes the critical finding on master (Python 3.9 crash) and the false MCP disconnect findings. Every other backlog PRD waits for it through `eligibility:`, except 00026.

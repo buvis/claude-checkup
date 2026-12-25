@@ -574,3 +574,5 @@
 {"id":"23e1248a","ended_at":1798230672,"elapsed_s":19,"outcome":"ok","detail":null}
 {"id":"c15c8c4c","ended_at":1798230673,"elapsed_s":17,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1798230699,"phase":"done","prd":"00003-make-audits-fail-loud-on-unreadable-inputs-v1.md"}
+{"kind":"handoff","site":"done","edge":"resume","at":1798230712,"phase":"done","prd":"00003-make-audits-fail-loud-on-unreadable-inputs-v1.md"}
+{"kind":"handoff","site":"done","edge":"leave","at":1798230741,"phase":"build","prd":"00003-make-audits-fail-loud-on-unreadable-inputs-v1.md"}
