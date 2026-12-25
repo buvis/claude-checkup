@@ -31,12 +31,14 @@ Group by severity, most urgent first. Render each as
 
 Safety: `INFO` "source path could not be resolved" means the project dir name
 could not be decoded to a verified path. **Never** offer to delete or move
-these. The `fix` field tells the user to verify manually. Among project dirs,
-only `LOW` "orphan project config" findings (whose source path was checked and
-is gone) carry a real `rm -rf` fix.
+these. The `fix` field tells the user to verify manually. A `LOW` "orphan
+project config" finding (whose source path was checked and is gone) carries a
+move (archive or trash), never a delete; whoever runs it follows
+`${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`.
 
-When a `fix` is an `rm -rf`, show the move from Step 4 in the report instead of
-the `rm -rf`.
+Only the stale plugin version and orphaned plugin cache findings still carry a
+`rm -rf` fix. For these, show the move from Step 4 in the report instead of the
+`rm -rf`.
 
 ## Step 3: Deeper memory review (model-led)
 

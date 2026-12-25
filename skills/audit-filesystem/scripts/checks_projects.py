@@ -1,14 +1,15 @@
 """Project-config hygiene: orphaned and dormant ~/.claude/projects/ directories.
 
-Safety: a project dir whose source path cannot be verified is reported INFO
-(unresolved) -- never as an orphan with a deletion command -- so a mis-decoded
-path can never become an rm -rf target.
+Safety: no finding of this module names a delete. A project dir whose source
+path cannot be verified is reported INFO (unresolved) -- never as an orphan --
+so an unresolved path never becomes a move target.
 """
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
+from shlex import quote
 
 from claude_paths import STALENESS_DAYS, last_session_date, resolve_project_path
 from disk import dir_size, human_size
@@ -30,9 +31,18 @@ def check_projects(config: Path, now: datetime) -> list[Finding]:
             continue
         if not Path(resolved.path).is_dir():
             size = dir_size(project_dir)
+            archives = (projects.resolve().parent / "projects-archive", config / "projects-archive")
+            archive = next((a for a in archives if a.is_dir()), None)
+            if archive:
+                move = f"mv {quote(str(project_dir))} {quote(str(archive) + '/')}"
+            else:
+                today = now.astimezone(timezone.utc).date().isoformat()
+                trash = config / "_checkup_trash" / today / "projects"
+                move = (f"mkdir -p {quote(str(trash))} && "
+                        f"mv {quote(str(project_dir))} {quote(str(trash) + '/')}")
             findings.append(Finding(
                 "LOW", f"orphan project config: {resolved.path} no longer exists",
-                f"rm -rf {project_dir}  # reclaims {human_size(size)}",
+                f"{move}  # reclaims {human_size(size)}",
                 str(project_dir), audit="filesystem"))
             continue
         last = last_session_date(project_dir)
