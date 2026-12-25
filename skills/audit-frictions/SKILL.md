@@ -48,14 +48,16 @@ jq '{summary, findings, scanned: (.scanned | .unreadable_files |= {count: length
 ```
 
 ```bash
-jq '.metrics | {errors_by_tool, error_classes, edits_by_file, modified_since_read_files: .modified_since_read_files[:10], blocked_hooks: [.blocked_hooks[:10][] | .command |= .[:200]], raw_blocks: [.raw_blocks[:5][] | .message |= .[:200]], messages: [.messages[:10][] | .message |= .[:200] | .projects |= length]}' "<file>"
+jq 'def cut: if length > 1000 then "\(.[:500]) [... \(length - 1000) characters cut ...] \(.[-500:])" else . end; .metrics | {errors_by_tool, error_classes, edits_by_file, modified_since_read_files: .modified_since_read_files[:10], blocked_hooks: [.blocked_hooks[:10][] | .command |= .[:200]], raw_blocks: [.raw_blocks[:5][] | .message |= cut], messages: [.messages[:10][] | .message |= cut | .projects |= length]}' "<file>"
 ```
 
 ```bash
 jq '.metrics.projects | to_entries | map({project: .key, errors: (.value.errors_by_tool | add // 0), error_classes: .value.error_classes, hook_blocks: ([.value.blocked_hooks[], .value.raw_blocks[]] | map(.count) | add // 0)}) | sort_by(-.errors) | .[:10]' "<file>"
 ```
 
-The `jq` output cuts long messages for display. The file holds them whole.
+The `jq` output cuts the middle of a message over 1000 characters and marks the
+cut. The file holds it whole. Before you explain a cut message, read it whole,
+for example with `jq -r '.metrics.messages[0].message' "<file>"`.
 
 Without `--json-only`, the script also writes
 `docs/dev/project-management/audit-results/audit-frictions-<YYYY-MM-DD>.md` under
