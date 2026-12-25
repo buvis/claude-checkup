@@ -529,6 +529,29 @@ def test_lone_surrogates_are_removed_from_json_and_events_still_count(box: Sandb
     assert blocked["message"].endswith(" here")
 
 
+def test_lone_surrogates_in_names_paths_and_text_blocks_keep_attribution(box: Sandbox) -> None:
+    blocks = [{"type": "text", "text": f"list {LONE_LOW} message"}]
+    box.write(
+        "-p",
+        "s.jsonl",
+        failed("tool", f"mcp__{LONE_HIGH}", "named")
+        + failed("path", "Edit", MODIFIED, f"/w/{LONE_LOW}.py")
+        + failed("list", "Bash", blocks),
+    )
+
+    code, raw, err = box.run("--json-only")
+
+    assert code == 0, err
+    out = json.loads(raw)
+    for text in _strings(out):
+        text.encode("utf-8")
+    metrics = out["metrics"]
+    assert metrics["errors_by_tool"] == {"mcp__?": 1, "Edit": 1, "Bash": 1}
+    assert metrics["edits_by_file"] == [{"file": "/w/?.py", "count": 1}]
+    assert metrics["modified_since_read_files"] == [{"file": "/w/?.py", "count": 1}]
+    assert "list ? message" in [m["message"] for m in metrics["messages"]]
+
+
 def test_lone_surrogates_do_not_break_the_markdown_report_run(box: Sandbox) -> None:
     box.write("-p", "s.jsonl", _surrogate_rows())
 
