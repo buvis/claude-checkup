@@ -704,3 +704,13 @@
 {"id":"c104289c","kind":"pat","task":"2","queued_at":1798236235,"prompt_bytes":5557}
 {"id":"c104289c","ended_at":1798236246,"elapsed_s":11,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1798236279,"phase":"review","prd":"00012-add-audit-frictions-skill-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798236299,"phase":"review","prd":"00012-add-audit-frictions-skill-v1.md"}
+{"id":"3c378a27","kind":"bob","task":"review-00012-c1","queued_at":1798236344,"prompt_bytes":13483}
+{"id":"a8dfc47f","kind":"carl","task":"review-00012-c1","queued_at":1798236344,"prompt_bytes":6606}
+{"id":"a8dfc47f","ended_at":1798236473,"elapsed_s":129,"outcome":"error","detail":"exit 1"}
+{"id":"3c378a27","ended_at":1798236474,"elapsed_s":130,"outcome":"ok","detail":null}
+{"id":"a9ebb309","kind":"carl","task":"review-00012-c1","queued_at":1798236475,"detail":"retry of a8dfc47f"}
+{"id":"a9ebb309","ended_at":1798236485,"elapsed_s":10,"outcome":"error","detail":"retry: exit 1"}
+{"id":"3c378a27","ended_at":1798236649,"elapsed_s":305,"outcome":"ok","detail":null}
+{"id":"a9ebb309","ended_at":1798236649,"elapsed_s":174,"outcome":"error","detail":null}
+{"kind":"handoff","site":"review","edge":"leave","at":1798236661,"phase":"review","prd":"00012-add-audit-frictions-skill-v1.md"}

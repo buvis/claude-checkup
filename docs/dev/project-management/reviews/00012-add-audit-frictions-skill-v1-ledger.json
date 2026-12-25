@@ -1,0 +1,122 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The Markdown report keeps only the 20 most frequent messages (11251 distinct ones omitted on this machine's transcripts) and says \"The JSON output holds N more\", but the skill deletes that JSON after the presentation, so most full messages are not kept anywhere",
+    "file": "skills/audit-frictions/scripts/audit_frictions.py:379",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Unparsed-hook-block tables in the report are uncapped, one whole flattened message per cell: on real data the report is 1.4 MB and 6788 lines with 2721 such rows, and the only privacy warning sits at line 6606, after all of that verbatim output",
+    "file": "skills/audit-frictions/scripts/audit_frictions.py:371",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Hook attribution loses quoted paths containing spaces. For `python3 \"/plugins/cache/m/aegis/1/hooks/my guard.py\"`, `SCRIPT.search` extracts `guard.py` and loses the plugin. Parse shell tokens with `shlex.split`, retain complete script paths and send malformed quoting to the raw bucket.",
+    "file": "skills/audit-frictions/scripts/audit_frictions.py:140",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`SCRIPT.search` mistakes script-like arguments for the executing script. A bracketed `echo example.py` becomes an attributed hook despite having no script. Identify the executable or interpreter's script operand and test commands with incidental script filenames.",
+    "file": "skills/audit-frictions/scripts/audit_frictions.py:140",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`json.loads` accepts nonstandard `NaN` and `Infinity` values inside objects, allowing malformed transcript rows to contribute events without incrementing `unparseable_lines`. Reject these constants through `parse_constant` and test the incomplete-scan finding.",
+    "file": "skills/audit-frictions/scripts/audit_frictions.py:114",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Directory errors enter `unreadable_files` in filesystem traversal order. Sorting the returned transcript paths does not sort these recorded errors. Sort the error records by file and reason before rendering JSON and Markdown.",
+    "file": "skills/audit-frictions/scripts/audit_frictions.py:204",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Finding titles interpolate file paths, commands and project names directly into Markdown. Embedded newlines split a finding across lines. Collapse line breaks in the rendered titles and project headings while preserving the original JSON values. Add a threshold fixture with a multiline filename.",
+    "file": "skills/audit-frictions/scripts/audit_frictions.py:358",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`setdefault(project, _new_tally())` constructs six unused counters for every subsequent transcript in a project. Use `defaultdict(_new_tally)` and direct project lookup to allocate each tally once.",
+    "file": "skills/audit-frictions/scripts/audit_frictions.py:173",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`Sandbox.report` repeats the report-file lookup already provided by `Sandbox.reports`. Replace `(path,) = self.work.rglob(\"*.md\")` with `(path,) = self.reports()`.",
+    "file": "skills/audit-frictions/scripts/frictions_fixtures.py:141",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Temporary JSON cleanup occurs only after successful presentation. A failed `jq` command can leave the complete private transcript output behind. Put creation, extraction and cleanup in one shell invocation with an EXIT trap that preserves failure status.",
+    "file": "skills/audit-frictions/SKILL.md:80",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "`_cell` escapes only the pipe character, so a message holding a backslash before a pipe (e.g. a quoted grep pattern in a raw hook block) renders with two backslashes before the pipe (probed). The pipe is then unescaped in GFM and breaks the table row. Escape backslashes before pipes",
+    "file": "skills/audit-frictions/scripts/audit_frictions.py:338",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The report-date assert accepts the local date as well as the UTC dates. This either-or hedge lets a local-date filename pass, although the script names the report by UTC `as_of`. Drop `local` from the set",
+    "file": "skills/audit-frictions/scripts/test_audit_frictions_findings.py:124",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "`--project .` is rewritten to `-`, which every encoded project directory name contains, so it silently reports all projects while `scanned.project` claims a filter of \".\"",
+    "file": "skills/audit-frictions/scripts/audit_frictions.py:211",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Counting logic lives in skill prose: the third jq query sums errors and hook blocks per project and ranks them, although the PRD says counting stays in the script and the prose stays thin",
+    "file": "skills/audit-frictions/SKILL.md:55",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Fail-first replay stopped during collection because the overlay omitted `frictions_fixtures`. The replay runner needs to include test support modules. Its implementation belongs to the external review tooling and falls outside this PRD.",
+    "file": "N/A",
+    "reason": "single-voice; defect of the external replay runner, outside this PRD"
+  }
+]
