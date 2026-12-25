@@ -25,7 +25,8 @@ plan. Findings, severities, and the consent boundary follow
 5. `audit-authoring` — skill + rule quality
 6. `audit-mcp-health` — MCP servers vs live tools
 7. `/warden:review-decisions` — run only if the warden plugin is installed
-8. `audit-sessions` — transcript patterns (skipped in `fast` mode)
+8. `audit-spend` - measured token spend from transcripts
+9. `audit-sessions` — transcript patterns (skipped in `fast` mode)
 
 ## Step 1: Run each audit
 
@@ -89,6 +90,9 @@ Apply every line that matches. An absent field counts as empty (in `fast` mode
 - If `audit-sessions` `scanned.sessions_unparseable` is greater than 0: say
   that these sessions were not read, name the sampled paths (the evidence of
   the `unparseable_session` finding) and give the count of the rest.
+- If `audit-spend` `scanned.unparseable_lines` or `scanned.invalid_usage_rows`
+  is greater than 0, or `scanned.unreadable_files` is not empty: say that the
+  spend totals are incomplete and give the counts.
 - If any audit has status FAIL: say which audit failed and that its inputs
   were not read.
 - Only if none of the lines above matches: "Setup is clean — consider scheduling periodic audits with `/schedule`."
