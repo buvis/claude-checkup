@@ -65,7 +65,9 @@ journal, `checkup-undo-log.md`.
   root instead, as one group the user can approve together.
 - For each confirmed orphan project config, offer to move it to
   `projects-archive/` in the config dir or to the trash root. Do not offer
-  deletion. Journal the move as kind `trash`.
+  deletion. Journal the move as kind `trash`. Take the destination from the
+  finding's `fix`: it may name the `projects-archive/` beside a symlinked
+  `projects` target.
 - For stale memories, offer to review each one and move it to the trash. A
   missing-path or age finding alone is no reason to remove a memory; review it
   first. After the move, remove its index line from `MEMORY.md`. Show the user
