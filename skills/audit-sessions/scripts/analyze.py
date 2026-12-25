@@ -577,6 +577,28 @@ def _annotate_projects(findings: list[dict], sessions: list[SessionData]) -> Non
         f["projects"] = [p for p in projs if p]
 
 
+def _unparseable_finding(unparseable: int, sample: list[Path]) -> dict:
+    return {
+        "category": "unparseable_session",
+        "classification": "scan_gap",
+        "severity": "INFO",
+        "title": f"{unparseable} session file(s) could not be parsed; not analyzed",
+        "frequency": unparseable,
+        "sessions": [p.stem for p in sample],
+        "projects": sorted({p.parent.name for p in sample}),
+        "evidence": [
+            {
+                "session": p.stem,
+                "line": 0,
+                "snippet": str(p),
+                "project": p.parent.name,
+            }
+            for p in sample
+        ],
+        "details": {"count": unparseable},
+    }
+
+
 def analyze(claude_dir: Path, projects_dir: Path, days: int) -> dict:
     sessions, skipped_short, unparseable, sample = discover_sessions(
         projects_dir, days
@@ -595,27 +617,7 @@ def analyze(claude_dir: Path, projects_dir: Path, days: int) -> dict:
     findings.extend(detect_skill_negative_followup(sessions))
     _annotate_projects(findings, sessions)
     if unparseable:
-        findings.append(
-            {
-                "category": "unparseable_session",
-                "classification": "scan_gap",
-                "severity": "INFO",
-                "title": f"{unparseable} session file(s) could not be parsed; not analyzed",
-                "frequency": unparseable,
-                "sessions": [p.stem for p in sample],
-                "projects": sorted({p.parent.name for p in sample}),
-                "evidence": [
-                    {
-                        "session": p.stem,
-                        "line": 0,
-                        "snippet": str(p),
-                        "project": p.parent.name,
-                    }
-                    for p in sample
-                ],
-                "details": {"count": unparseable},
-            }
-        )
+        findings.append(_unparseable_finding(unparseable, sample))
 
     counts = [s.message_count for s in sessions]
     earliest_dates = [s.earliest for s in sessions if s.earliest]
