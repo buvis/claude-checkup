@@ -1,6 +1,6 @@
 # Project Capsule: claude-checkup
 
-Generated: 2026-12-24
+Generated: 2026-12-25
 
 ## Key Invariants
 
@@ -20,7 +20,8 @@ Generated: 2026-12-24
 
 ### Batch 202612251821 (in progress)
 - [x] 00023-fix-python-39-crash-and-false-mcp-disconnects-v1 (1 cycle, fast-track)
-- [ ] backlog: 00001, 00003, 00009, 00011, 00012, 00014, 00015, 00016, 00017, 00018, 00020, 00021, 00026
+- [ ] wip: 00001-add-safe-delete-remediation-to-claude-checkup-v1 (full lane, design reused)
+- [ ] backlog: 00003, 00009, 00011, 00012, 00014, 00015, 00016, 00017, 00018, 00020, 00021, 00026
 
 Observations: the 3.9 CI leg has not run yet (push pending). `render report` needs an `issue` field on every deferred record. 00005 custody can now be resolved (attended only).
 
@@ -64,7 +65,9 @@ Observations: codex was usage-limited at Phase 8 (exit 4) for PRD 00002 — doub
 
 ## Related context
 
-- Topic "Fix False Filesystem Audit Signals": `prds/backlog/00019...md:1 — 0.016` and `00020...md:1 — 0.016` are the split-off sibling PRDs. Portfolio not queried (PRD is repo-local).
+- `prds/backlog/00017-add-fix-findings-apply-layer-v1.md:5 — 0.0159`: scripts the contract that 00001 writes, and must not define a second one.
+- `prds/backlog/00009-fix-false-audit-signals-v1.md:1 — 0.0154`: uses the trash contract in its orphan-config fix text.
+- Portfolio: no hits outside this repo. Topic: "Add Reversible Cleanup And An Undo Journal To claude-checkup". Portfolio index is partly stale (prd stale=13, code stale=183; 2026-12-25).
 
 ## GitHub State
 

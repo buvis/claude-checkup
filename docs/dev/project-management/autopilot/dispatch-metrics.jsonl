@@ -395,3 +395,17 @@
 {"kind":"handoff","site":"build","edge":"leave","at":1798220253,"phase":"done","prd":"00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md"}
 {"kind":"handoff","site":"done","edge":"resume","at":1798220271,"phase":"done","prd":"00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md"}
 {"kind":"handoff","site":"done","edge":"leave","at":1798220309,"phase":"build","prd":"00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798220314,"phase":"build","prd":"00001-add-safe-delete-remediation-to-claude-checkup-v1.md"}
+{"id":"f5a6c1d2","kind":"tess","task":"1","queued_at":1798220441,"prompt_bytes":15356}
+{"id":"f5a6c1d2","ended_at":1798220572,"elapsed_s":131,"outcome":"ok","detail":null}
+{"id":"4bb255e6","kind":"devon","task":"1","queued_at":1798220591,"prompt_bytes":10597}
+{"id":"4bb255e6","ended_at":1798220684,"elapsed_s":93,"outcome":"ok","detail":null}
+{"id":"469bb2af","kind":"tess","task":"1","queued_at":1798220695,"prompt_bytes":12443}
+{"id":"469bb2af","ended_at":1798221362,"elapsed_s":667,"outcome":"ok","detail":null}
+{"id":"1e9f7c8a","kind":"ivan","task":"1","queued_at":1798224409,"prompt_bytes":16350}
+{"id":"1e9f7c8a","ended_at":1798224777,"elapsed_s":368,"outcome":"ok","detail":null}
+{"id":"589032c5","kind":"deslop","task":"1","queued_at":1798224794,"prompt_bytes":13471}
+{"id":"589032c5","ended_at":1798224813,"elapsed_s":19,"outcome":"ok","detail":null}
+{"id":"1139963b","kind":"pat","task":"1","queued_at":1798224821,"prompt_bytes":22322}
+{"id":"1139963b","ended_at":1798224832,"elapsed_s":11,"outcome":"error","detail":"sonnet-run: OAuth refresh blocked (Keychain)"}
+{"kind":"handoff","site":"build","edge":"leave","at":1798224898,"phase":"build","prd":"00001-add-safe-delete-remediation-to-claude-checkup-v1.md"}
