@@ -19,3 +19,11 @@
 - Ivan: "trash move" for stale memories means the trash root of conventions.md.
 - Ivan: the old Step 2 claim that only `LOW` orphan findings carry an `rm -rf` fix was wrong for plugin caches, so it now covers project dirs only.
 - Review lane: Pat ran as a native Sonnet agent again. Two LOW findings stay open: the removed `MEMORY.md` index line is not recorded for a later undo, and the "no bare `rm -rf`" test accepts any sentence that holds a negation.
+
+## 3: Make audit-config back up and journal settings edits, and fix the orchestrator citation
+
+- Tess: the consent-boundary line is the last paragraph of the audit-claude-config SKILL.md.
+- Tess: "does not restate the undo commands" also bars `cp -p` as the backup command in Step 3.
+- Tess: "every other line of audit-claude-config stays" has no test; diff review covers it (the diff shows one changed line).
+- Ivan: the back up, confirm, edit, journal order applies to each approved change.
+- Review lane: Pat ran as a native Sonnet agent again. One LOW finding stays open: "the `settings-backup` path named there" in Step 3 points at the conventions file from a distance.
