@@ -45,6 +45,24 @@
       "file": "skills/audit-claude-config/SKILL.md:64",
       "reason": "the design limits this PRD to the citation line; PRD 00009 fixes only the orphan-project fix text",
       "prd": "00001-add-safe-delete-remediation-to-claude-checkup-v1.md"
+    },
+    {
+      "type": "review-deferral",
+      "cycle": 2,
+      "severity": "medium",
+      "file": "skills/audit-filesystem/SKILL.md:67",
+      "issue": "Removing an index line from `MEMORY.md` is an executed destructive edit, but it gets no backup and no journal line. Its only restore record is the text shown in chat, so after the session the journal's undo brings back the memory file without its index entry. The same gap covers the script's \"Remove the stale pointer from MEMORY.md\" fix. The spec requires one journal line with an undo command for every executed destructive action",
+      "reason": "requirements ambiguity: the four journal kinds of the PRD do not cover this edit",
+      "prd": "00001-add-safe-delete-remediation-to-claude-checkup-v1.md"
+    },
+    {
+      "type": "review-deferral",
+      "cycle": 2,
+      "severity": "medium",
+      "file": "skills/audit-config/SKILL.md:57",
+      "issue": "The backup and journal procedure is limited to `settings*.json`, `.claude.json`, `.mcp.json` and `warden.yaml`, and explicitly excludes `CLAUDE.md`. The audit emits CRITICAL \"Remove the secret\" fixes for `CLAUDE.md`, so an approved removal is irreversible and unlogged. MCP findings sourced from plugin `plugin.json` manifests (checks_security.py:132-135) also fall outside the list",
+      "reason": "requirements ambiguity: the four journal kinds of the PRD do not cover this edit",
+      "prd": "00001-add-safe-delete-remediation-to-claude-checkup-v1.md"
     }
   ]
 }

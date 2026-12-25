@@ -70,5 +70,109 @@
     "issue": "A failed guarded undo can also indicate a missing backup or a failed move. The design explicitly mandates the occupied-path diagnosis, so correcting it requires a contract revision.",
     "file": "reference/conventions.md:123",
     "reason": "single-voice; the design mandates the occupied-path diagnosis"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The rework leaves two pieces of logic written twice: the table-row filter (lines 132 and 139) and the edit-instruction regex (lines 392 and 532, differing only by `(?<!no )`). Add one `section_rule_lines()` helper (section lines with table rows blanked) for `section_prose` and `section_blocks`, and one `EDIT_INSTRUCTION` constant for both edit-order tests",
+    "file": "lib/tests/test_cleanup_contract.py:532",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "medium",
+    "issue": "Removing an index line from `MEMORY.md` is an executed destructive edit, but it gets no backup and no journal line. Its only restore record is the text shown in chat, so after the session the journal's undo brings back the memory file without its index entry. The same gap covers the script's \"Remove the stale pointer from MEMORY.md\" fix. The spec requires one journal line with an undo command for every executed destructive action",
+    "file": "skills/audit-filesystem/SKILL.md:67",
+    "reason": "requirements ambiguity: the PRD asks for a journal line per destructive action, but its four kinds do not cover this edit; the design review logged the gap as a non-blocker"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "medium",
+    "issue": "The backup and journal procedure is limited to `settings*.json`, `.claude.json`, `.mcp.json` and `warden.yaml`, and explicitly excludes `CLAUDE.md`. The audit emits CRITICAL \"Remove the secret\" fixes for `CLAUDE.md`, so an approved removal is irreversible and unlogged. MCP findings sourced from plugin `plugin.json` manifests (checks_security.py:132-135) also fall outside the list",
+    "file": "skills/audit-config/SKILL.md:57",
+    "reason": "requirements ambiguity: the PRD asks for a journal line per destructive action, but its four kinds do not cover this edit; the design review logged the gap as a non-blocker"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`COPY_OUTCOME` accepts failure as proof of a successful copy. Both new backup tests accept “Confirm the copy failed and the backup exists.” Require affirmative success and existence together, or an explicit stop on either failure.",
+    "file": "lib/tests/test_cleanup_contract.py:458",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The unused-destination test accepts “The final destination need not be unused before you move.” Require an affirmative prohibition against moving to an occupied destination.",
+    "file": "lib/tests/test_cleanup_contract.py:536",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The exclusion test accepts “Do not use them for `chmod` fixes, but do use them for `CLAUDE.md` edits.” Bind each exclusion to its governing negation.",
+    "file": "lib/tests/test_cleanup_contract.py:510",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The replay confirms `test_consent_section_exists` passes against the base. Its assertion duplicates the heading check already exercised by every section contract test. Remove the standalone test and retain the shared heading check.",
+    "file": "lib/tests/test_cleanup_contract.py:159",
+    "reason": "single-voice; the replay line is expected, because the consent section existed before the PRD"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "\"the `settings-backup` path named there\" now sits two paragraphs below the conventions.md citation that \"there\" means, because the rework inserted the scoping paragraph between them. Write \"named in that conventions file\"",
+    "file": "skills/audit-config/SKILL.md:63",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Orphan projects may still go to `projects-archive/` as well as the trash root. The spec says other files and dirs move into the trash root at their config-relative path (`projects/x` to `<trash root>/projects/x`) and calls this the one trash contract. This leaves a second destination with no defined layout for later consumers",
+    "file": "skills/audit-filesystem/SKILL.md:65",
+    "reason": "single-voice; the design keeps projects-archive/"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The spec's trash-growth mitigation says the trash becomes one more channel audit-filesystem covers. No script or skill step measures or reports `_checkup_trash/`, and the only mitigation is a sentence that a move frees no space. This conflicts with the \"no new scanning\" non-goal, so the spec needs to settle it",
+    "file": "skills/audit-filesystem/scripts/audit_filesystem.py:33",
+    "reason": "single-voice; the PRD's non-goals exclude new scanning"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Config edits have no post-edit check that the file still parses, and no instruction to restore the backup if it does not. A broken `settings.json` or `.claude.json` would be journaled as a successful `settings-edit`",
+    "file": "skills/audit-config/SKILL.md:65",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The script still emits unquoted `rm -rf {path}` fix strings. With a space in `CLAUDE_CONFIG_DIR` or the home path, a pasted command deletes the wrong target. The safety relies entirely on the model rewriting them (same pattern at checks_plugins.py:45 and checks_projects.py:35). This predates the PRD",
+    "file": "skills/audit-filesystem/scripts/checks_plugins.py:37",
+    "reason": "single-voice; predates the PRD, scripts are out of scope"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Dispatch IDs `fb221945` and `8a61bebd` each have two completion records with conflicting elapsed times. The autopilot metrics writer owns this defect outside the cleanup PRD.",
+    "file": "docs/dev/project-management/autopilot/dispatch-metrics.jsonl:435",
+    "reason": "single-voice; the autopilot plugin owns the metrics writer"
   }
 ]
