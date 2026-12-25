@@ -76,8 +76,16 @@ def test_shared_rule_reports_unreadable_inputs_and_ignores_missing_ones(pattern)
             r"`unparseable_session`",
             r"\bcount of the rest\b",
         ),
+        (
+            r"`audit-spend` `scanned\.unparseable_lines`",
+            r"`scanned\.invalid_usage_rows`",
+            r"\bgreater than 0\b",
+            r"`scanned\.unreadable_files`",
+            r"\bnot empty\b",
+            r"\bincomplete\b",
+        ),
     ],
-    ids=["high_finding", "config_skipped", "context_skipped", "sessions_unparseable"],
+    ids=["high_finding", "config_skipped", "context_skipped", "sessions_unparseable", "spend"],
 )
 def test_step_5_condition_is_stated_above_the_clean_verdict(patterns):
     assert conditions_above_clean(*patterns)
