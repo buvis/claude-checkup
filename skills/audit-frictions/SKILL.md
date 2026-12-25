@@ -17,8 +17,18 @@ The JSON holds every error message whole and can exceed the Bash output limit
 (about 25 MB on a busy machine), so redirect stdout to a file. Stderr stays
 visible.
 
+First create the file. `mktemp` makes it readable by its owner only and prints
+its path:
+
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/scripts/audit_frictions.py" > "${TMPDIR:-/tmp}/audit-frictions.json"
+mktemp "${TMPDIR:-/tmp}/audit-frictions.XXXXXX"
+```
+
+Shell variables do not persist between Bash calls, so paste the printed path
+over `<file>` in the command below and in all three `jq` commands.
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scripts/audit_frictions.py" > "<file>"
 ```
 
 Per the script-failure contract in `reference/conventions.md`, surface stderr and
@@ -34,15 +44,15 @@ The file holds one JSON object `{audit, scanned, findings, summary, metrics}`.
 Never print the whole file. Read it with `jq`:
 
 ```bash
-jq '{summary, findings, scanned: (.scanned | .unreadable_files |= {count: length, first: .[:10]})}' "${TMPDIR:-/tmp}/audit-frictions.json"
+jq '{summary, findings, scanned: (.scanned | .unreadable_files |= {count: length, first: .[:10]})}' "<file>"
 ```
 
 ```bash
-jq '.metrics | {errors_by_tool, error_classes, edits_by_file, modified_since_read_files: .modified_since_read_files[:10], blocked_hooks: [.blocked_hooks[:10][] | .command |= .[:200]], raw_blocks: [.raw_blocks[:5][] | .message |= .[:200]], messages: [.messages[:10][] | .message |= .[:200] | .projects |= length]}' "${TMPDIR:-/tmp}/audit-frictions.json"
+jq '.metrics | {errors_by_tool, error_classes, edits_by_file, modified_since_read_files: .modified_since_read_files[:10], blocked_hooks: [.blocked_hooks[:10][] | .command |= .[:200]], raw_blocks: [.raw_blocks[:5][] | .message |= .[:200]], messages: [.messages[:10][] | .message |= .[:200] | .projects |= length]}' "<file>"
 ```
 
 ```bash
-jq '.metrics.projects | to_entries | map({project: .key, errors: (.value.errors_by_tool | add // 0), error_classes: .value.error_classes, hook_blocks: ([.value.blocked_hooks[], .value.raw_blocks[]] | map(.count) | add // 0)}) | sort_by(-.errors) | .[:10]' "${TMPDIR:-/tmp}/audit-frictions.json"
+jq '.metrics.projects | to_entries | map({project: .key, errors: (.value.errors_by_tool | add // 0), error_classes: .value.error_classes, hook_blocks: ([.value.blocked_hooks[], .value.raw_blocks[]] | map(.count) | add // 0)}) | sort_by(-.errors) | .[:10]' "<file>"
 ```
 
 The `jq` output cuts long messages for display. The file holds them whole.
@@ -66,3 +76,5 @@ incomplete. Say so.
 Then report the main metrics: errors by tool, error classes, contended and most
 edited files, hook blocks, top messages and busiest projects. End with the
 `summary` counts.
+
+Delete `<file>` after the presentation, because it holds the messages whole.

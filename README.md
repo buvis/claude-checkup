@@ -74,7 +74,8 @@ Each finding gets a severity, prioritized in the remediation plan:
 
 - Claude Code with plugin support
 - `python3` (3.9 or later) on PATH (helper scripts for `audit-config`, `audit-filesystem`,
-  `audit-context`, `audit-prefix`, `audit-sessions`, `audit-authoring`, `audit-spend`, `audit-frictions`)
+  `audit-context`, `audit-prefix`, `audit-sessions`, `audit-authoring`, `audit-spend`,
+  `audit-frictions`)
 - Optional: [warden](https://github.com/buvis/claude-warden) — if installed, the
   orchestrator also runs `/warden:review-decisions`
 
