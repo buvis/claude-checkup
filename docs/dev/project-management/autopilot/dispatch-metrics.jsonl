@@ -766,3 +766,13 @@
 {"id":"6e329efb","kind":"deslop","task":"2","queued_at":1798242052,"prompt_bytes":2730}
 {"id":"6e329efb","ended_at":1798242072,"elapsed_s":20,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1798242113,"phase":"review","prd":"00014-add-audit-native-parity-skill-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798242129,"phase":"review","prd":"00014-add-audit-native-parity-skill-v1.md"}
+{"id":"568e9fd0","kind":"bob","task":"review-00014-c1","queued_at":1798242167,"prompt_bytes":13411}
+{"id":"3ad90434","kind":"carl","task":"review-00014-c1","queued_at":1798242167,"prompt_bytes":6606}
+{"id":"568e9fd0","ended_at":1798242788,"elapsed_s":621,"outcome":"ok","detail":null}
+{"id":"3ad90434","ended_at":1798242789,"elapsed_s":622,"outcome":"error","detail":"exit 1"}
+{"id":"19037c57","kind":"carl","task":"review-00014-c1","queued_at":1798242790,"detail":"retry of 3ad90434"}
+{"id":"19037c57","ended_at":1798242801,"elapsed_s":11,"outcome":"error","detail":"retry: exit 1"}
+{"id":"568e9fd0","ended_at":1798242849,"elapsed_s":682,"outcome":"ok","detail":null}
+{"id":"19037c57","ended_at":1798242849,"elapsed_s":59,"outcome":"error","detail":null}
+{"kind":"handoff","site":"review","edge":"leave","at":1798242873,"phase":"review","prd":"00014-add-audit-native-parity-skill-v1.md"}
