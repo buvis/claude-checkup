@@ -1,3 +1,7 @@
+---
+eligibility: test -f docs/dev/project-management/prds/done/00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md
+---
+
 # Add an audit-native-parity skill to claude-checkup
 
 > Source: 2026-07-14 setup-review walkthrough in the buvis home repo (finding 11).
@@ -89,8 +93,11 @@ skills/audit-native-parity/
 ├── SKILL.md                         # Maps to: all three features
 ├── references/parity-register.json  # Maps to: Component register (seeded)
 ├── scripts/parity_report.py         # Maps to: detection + reporting
+├── scripts/conftest.py              # sys.path bootstrap for lib/ (same pattern as audit-prefix)
 └── scripts/test_parity_report.py    # Maps to: tests
 skills/audit-claude-config/SKILL.md  # Changed: add audit-native-parity to the umbrella run
+README.md                            # skill table row, audit count, python3 helper list
+CHANGELOG.md                         # [Unreleased] / Added entry in the same commit
 ```
 
 ### Module: parity skill

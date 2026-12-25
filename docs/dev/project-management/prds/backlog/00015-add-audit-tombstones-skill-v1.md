@@ -1,3 +1,7 @@
+---
+eligibility: test -f docs/dev/project-management/prds/done/00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md
+---
+
 # Add an audit-tombstones skill to claude-checkup
 
 > Source: 2026-07-14 setup-review walkthrough in the buvis home repo (finding 12,

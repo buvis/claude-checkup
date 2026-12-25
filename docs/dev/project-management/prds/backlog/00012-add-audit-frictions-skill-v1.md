@@ -1,5 +1,6 @@
 ---
 design: skip
+eligibility: test -f docs/dev/project-management/prds/done/00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md
 ---
 
 # Add audit-frictions Skill
@@ -73,6 +74,8 @@ skills/audit-frictions/
 └── scripts/
     ├── audit_frictions.py         # Maps to: Error-event mining, Hook-block attribution, Findings
     └── test_audit_frictions.py    # Maps to: tests (fixture transcripts)
+skills/audit-claude-config/SKILL.md  # registry line for audit-frictions (wired as audit-filesystem is)
+README.md                          # skill table row, audit count, python3 helper list
 CHANGELOG.md                       # feat entry (same commit)
 ```
 
@@ -98,7 +101,7 @@ No dependencies - built first.
 - **audit-frictions skill prose**: Depends on [script].
 
 ### Integration Layer (Phase 2)
-- **plugin wiring + changelog**: Depends on [both]; registration premise as in 00011 (mirror audit-filesystem's wiring).
+- **plugin wiring + changelog**: Depends on [both]; wiring as in 00011: the orchestrator registry line in `skills/audit-claude-config/SKILL.md` plus the `README.md` rows (skills auto-register from `skills/`).
 
 ## Implementation Phases
 
@@ -122,7 +125,7 @@ No dependencies - built first.
 **Goal**: Registered, changelogged.
 
 **Tasks**:
-- [ ] Wire + CHANGELOG `### Added` entry in the same commit (depends on: Phase 1) - Acceptance: repo suite green; entry present.
+- [ ] Wire as audit-filesystem is wired: add the registry line to `skills/audit-claude-config/SKILL.md`, and the skill table row, the audit count and the `python3` helper list entry to `README.md`; add CHANGELOG `### Added` entry in the same commit (depends on: Phase 1) - Acceptance: `rg -n "audit-frictions" skills/audit-claude-config/SKILL.md README.md` prints a line from each file; repo suite green; entry present.
 
 **Exit Criteria**: full suite green.
 

@@ -1,3 +1,7 @@
+---
+eligibility: test -f docs/dev/project-management/prds/done/00001-add-safe-delete-remediation-to-claude-checkup-v1.md
+---
+
 # Fix False Filesystem Audit Signals
 
 > Source: full-config audit run 2026-07-10 (report: ~/.claude/docs/dev/project-management/audit-results/2026-07-10.md); every defect below was observed live during that run.
@@ -17,7 +21,7 @@ These filesystem checks report wrong or stale verdicts, which erodes trust in ev
 
 1. **Dormant-project false positives**: `audit_filesystem.py` reported `/Users/bob/.claude` "dormant (last session 2026-01-23, >90d)" while an interactive session was running in that very project (7 of 7 dormant findings suspect). The last-session probe reads something other than actual transcript activity.
 
-   **Root cause (isolated 2026-08-02).** `lib/claude_paths.py:134-148` `last_session_date()` collects `modified` stamps from `sessions-index.json` and returns their max; it only falls back to the newest `*.jsonl` mtime when that list is empty. `sessions-index.json` is a legacy file the current CLI no longer maintains - the copy in `-Users-bob--claude/` was last written 2026-04-17 and holds entries dated 2026-01-23, while that project's newest transcript is from today. Exactly 7 project dirs still carry the file and exactly 7 dormancy findings were emitted, a 1:1 match: every dormancy verdict comes from the stale index and none from real transcript activity.
+   **Root cause (isolated 2026-08-02).** `lib/claude_paths.py:148-162` `last_session_date()` collects `modified` stamps from `sessions-index.json` and returns their max; it only falls back to the newest `*.jsonl` mtime when that list is empty. `sessions-index.json` is a legacy file the current CLI no longer maintains - the copy in `-Users-bob--claude/` was last written 2026-04-17 and holds entries dated 2026-01-23, while that project's newest transcript is from today. Exactly 7 project dirs still carry the file and exactly 7 dormancy findings were emitted, a 1:1 match: every dormancy verdict comes from the stale index and none from real transcript activity.
 5. **Memory age heuristic**: `audit_filesystem.py` flags project memories >30d old as stale. The 2026-07-14 run flagged 12; a review found 12 keeps (durable facts: npm version permanence, dependency pins, design invariants). Age predicts nothing; the two real drifts found the same day (a GC'd spike dir, a removed hook file) were path contradictions the age check cannot see - and one of those two was itself a false alarm because the memory documented the removal in its own text.
 10. **Destructive fix text vs archive convention** (2026-08-09): `audit_filesystem.py` emits `rm -rf` fix commands for orphan project configs, but on this machine `~/.claude/projects` symlinks into the git-tracked cellar repo whose standing rule is archive-to-`projects-archive/`, never delete. A fix field that names a destructive command the operator's own conventions forbid trains the operator to distrust (or worse, blindly trust) fix fields. PRD 00001 makes a trash move the plugin's one reversible delete, so the fix never needs `rm -rf`.
 
@@ -73,10 +77,12 @@ lib/
 └── tests/
     └── test_claude_paths.py     # dormancy regression cases
 skills/
+├── audit-filesystem/SKILL.md    # prose that follows the new memory verdict and fix text
 └── audit-filesystem/scripts/
     ├── checks_memory.py         # contradiction-based staleness
     ├── checks_projects.py       # archive-or-trash fix text
     └── test_filesystem.py       # memory and fix-text regression cases
+CHANGELOG.md                     # [Unreleased] / Fixed entry in the same commit as each fix
 ```
 
 ### Module: claude_paths (lib)

@@ -1,3 +1,7 @@
+---
+eligibility: test -f docs/dev/project-management/prds/done/00003-make-audits-fail-loud-on-unreadable-inputs-v1.md && test -f docs/dev/project-management/prds/done/00026-confine-unreadable-frontmatter-values-v1.md
+---
+
 # Fix False Sessions, Context And Authoring Audit Signals
 
 > Source: split from PRD 00009 on 2026-12-10 (backlog review decision walk); defects 3, 7, 8 and 9 keep their PRD 00009 numbers. Evidence: ~/.claude/docs/dev/project-management/audit-results/2026-07-10.md (defect 3), ~/.claude/docs/dev/project-management/audit-results/2026-07-19.md (defect 7), ~/.claude/docs/dev/project-management/audit-results/2026-08-02.md (defect 8), ~/.claude/docs/dev/project-management/audit-results/2026-08-09.md (defect 9). Requirement R8c folded in from PRD 00018 the same day (source: ~/.claude/docs/dev/project-management/audit-results/2026-07-19-authoring-efficiency-audit.md).

@@ -1,3 +1,7 @@
+---
+eligibility: test -f docs/dev/project-management/prds/done/00001-add-safe-delete-remediation-to-claude-checkup-v1.md && test -f docs/dev/project-management/prds/done/00015-add-audit-tombstones-skill-v1.md
+---
+
 # Add a fix-findings apply layer to claude-checkup
 
 > Source: 2026-07-14 setup-review walkthrough in the buvis home repo (finding 12,
@@ -62,7 +66,7 @@ hand-transcribing them.
 - **Description**: execute narrowing actions reversibly.
 - **Inputs**: classified manifest; `--apply`.
 - **Outputs**: `trash-path` moves the target into PRD 00001's trash root with
-  its path relative to the config dir kept (journal kind `trash`);
+  its path relative to the config dir kept (journal kind "trash");
   `remove-settings-entry` first copies the settings file to PRD 00001's
   settings-backup path, then removes the entry (journal kind `settings-edit`).
   Each executed action appends one journal line in PRD 00001's format to PRD

@@ -18,7 +18,16 @@ Generated: 2026-12-24
 
 ## Active Work
 
-### Batch 202612241520 (complete)
+### Backlog state 2026-12-25 (attended unblock; no product code changed)
+- Order: 00023 runs first. It fixes the critical finding on master (Python 3.9 crash) and the false MCP disconnect findings. Every other backlog PRD waits for it through `eligibility:`, except 00026.
+- backlog, after 00023: 00001, 00003, 00011, 00012, 00014 (each PRD tree now lists every planned file, so the plan-expansion gate passes), 00015, 00016, 00021 (open design blockers closed by hand; designs renamed to `-design.md`; not re-reviewed by a dispatch)
+- backlog, with a dependency gate: 00009 and 00017 wait for 00001 (00017 also for 00015); 00018 waits for 00026; 00020 waits for 00003 and 00026 (00018 and 00020 have hand-repaired designs too)
+- backlog: 00026 (fix PRD for the four HIGH `typed_fields` findings of 00008 and its unguarded `iterdir()`; full lane by frontmatter)
+- hold: 00005 (custody pending: choose `accept` after 00023 is done, then move it to done/), 00008 (move it to done/ after 00026 is done), 00010 (user decision open: re-elicit here, move to agent-plugins, or close)
+- Triage stubs 00023-00030 are gone. 00023 and 00026 are the promoted fix PRDs and own all eight ledger keys.
+- Assumption to confirm: the Python floor becomes 3.9 (PRD 00023, Risks). PRD 00007 named 3.10 as an unproven guess.
+
+### Batch 202612241520 (complete; the hold lines below show the state at batch end)
 - [x] 00004-fix-permission-classifier-fail-open-v1 (1 cycle) - audit-config classifier: unrecognized grants -> INFO, bare tools -> CRITICAL, rm/dd/shred -> HIGH; KNOWN_KEYS refresh, unknown key -> INFO
 - [x] 00006-route-audit-sessions-through-lib-v1 (1 cycle) - audit-sessions on `lib/`, plugin-skill inventory from the plugin cache, honors `CLAUDE_CONFIG_DIR`, tolerates a malformed plugin manifest
 - [x] 00007-add-ci-pytest-workflow-v1 (1 cycle) - `.github/workflows/test.yml`, plain pytest on 3.10 and 3.14; not yet proven on GitHub (user push pending)

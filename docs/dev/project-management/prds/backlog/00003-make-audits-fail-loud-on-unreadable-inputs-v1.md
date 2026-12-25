@@ -1,3 +1,7 @@
+---
+eligibility: test -f docs/dev/project-management/prds/done/00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md
+---
+
 # Make Audits Fail Loud On Unreadable Inputs
 
 > Source: evolution assessment 2026-07-08, finding C3 (HIGH); all line numbers re-verified in-repo 2026-07-09.
@@ -10,8 +14,8 @@ Five audit scripts silently skip inputs they cannot read or parse, then report a
 
 1. **Config audit**: `skills/audit-config/scripts/audit_config.py:27-33` - `_load` returns `({}, "")` on `OSError`/`JSONDecodeError`, and coerces non-dict JSON to `{}` (`:31`). `run()` then skips falsy settings (`:62-64`). A malformed `settings.json` yields a clean report, zero findings, no "unparseable" marker.
 2. **Hook scan**: `skills/audit-config/scripts/checks_hooks.py:64-68` - `_scan_script` returns `[]` when a hook script exists but is unreadable, so injection/suppression checks silently never ran.
-3. **Secrets scan**: `skills/audit-config/scripts/checks_security.py:57-61` - an unreadable CLAUDE.md hits `continue`; the secrets scan is silently incomplete.
-4. **Sessions**: `skills/audit-sessions/scripts/parser.py:314-315` - an unreadable session returns `None`; `skills/audit-sessions/scripts/analyze.py:530-532` drops it silently. The precedent for counting exists (`skipped_short`, `skills/audit-sessions/scripts/analyze.py:527,535-539`, reported as `sessions_skipped_short` at `:577`) - unparseable files just never use it.
+3. **Secrets scan**: `skills/audit-config/scripts/checks_security.py:170-173` - an unreadable CLAUDE.md hits `continue`; the secrets scan is silently incomplete.
+4. **Sessions**: `skills/audit-sessions/scripts/parser.py:299-300` - an unreadable session returns `None`; `skills/audit-sessions/scripts/analyze.py:536-538` drops it silently. The precedent for counting exists (`skipped_short`, `skills/audit-sessions/scripts/analyze.py:533,541-545`, reported as `sessions_skipped_short` at `:583`) - unparseable files just never use it.
 5. **Context audit**: `skills/audit-context/scripts/audit_context.py:40-45` (and `:50-53`) - an unreadable component reads as `(0, 0)`, so it appears to cost zero tokens instead of "unknown".
 
 This violates the repo's own contract: `reference/conventions.md:45-49` ("Never fabricate findings when the script did not produce them" - a clean verdict over unread input fabricates the verdict) and the INFO semantics at `:28-31` (INFO exists exactly for "could not determine").
@@ -57,7 +61,7 @@ Hook and secrets scans admit what they could not scan.
 - **Description**: `check_secrets` marks the gap.
 - **Inputs**: an existing CLAUDE.md that raises `OSError`/`UnicodeDecodeError`.
 - **Outputs**: one INFO Finding ("could not scan for secrets; scan incomplete").
-- **Behavior**: replaces the bare `continue` at `skills/audit-config/scripts/checks_security.py:61`.
+- **Behavior**: replaces the bare `continue` at `skills/audit-config/scripts/checks_security.py:173`.
 
 ### Capability: Loud skip in sessions and context
 Counters and skip lists where findings do not fit.
@@ -82,6 +86,9 @@ Counters and skip lists where findings do not fit.
 reference/
 └── conventions.md                          # add the "skipped input is reportable" rule
 skills/
+├── audit-claude-config/SKILL.md            # Step 5 wording: no "clean" verdict over unread input (design doc)
+├── audit-config/SKILL.md                   # render the skipped settings files
+├── audit-sessions/SKILL.md                 # render the unparseable-session count
 ├── audit-config/scripts/
 │   ├── audit_config.py                     # _load error channel; HIGH finding; scanned.skipped
 │   ├── checks_hooks.py                     # unreadable-script HIGH finding
@@ -97,6 +104,7 @@ skills/
     └── scripts/
         ├── audit_context.py                # skipped list in report
         └── test_audit_context.py           # unreadable-component case
+CHANGELOG.md                                # [Unreleased] / Fixed entry with each fix commit
 ```
 
 ### Module: audit_config (config audit entry)

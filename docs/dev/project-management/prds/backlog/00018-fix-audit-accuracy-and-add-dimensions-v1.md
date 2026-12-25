@@ -1,3 +1,7 @@
+---
+eligibility: test -f docs/dev/project-management/prds/done/00026-confine-unreadable-frontmatter-values-v1.md
+---
+
 # Fix Audit-Authoring Accuracy And Add Its Missing Checks
 
 > **Renumbered 2026-08-18, was `00001`.** This file collided with

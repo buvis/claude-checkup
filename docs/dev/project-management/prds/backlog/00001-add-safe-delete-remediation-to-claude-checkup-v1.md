@@ -1,3 +1,7 @@
+---
+eligibility: test -f docs/dev/project-management/prds/done/00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md
+---
+
 # Add Reversible Cleanup And An Undo Journal To claude-checkup
 
 > Source: ECC catchup 2026-06-19. Distills the one safety mechanism claude-checkup's audits lack from ECC's `config-gc` skill.
@@ -67,7 +71,9 @@ reference/
 └── conventions.md            # extend "Consent and safety boundary": soft-delete-first + undo journal
 skills/
 ├── audit-filesystem/SKILL.md # Step 4 follows the updated boundary
-└── audit-config/SKILL.md     # Step 3 follows the updated boundary
+├── audit-config/SKILL.md     # Step 3 follows the updated boundary
+└── audit-claude-config/SKILL.md # the consent-boundary citation line only (design doc)
+CHANGELOG.md                  # [Unreleased] entry in the same commit as each change
 ```
 
 ### Module: conventions (reference)

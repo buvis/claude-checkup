@@ -1,3 +1,7 @@
+---
+eligibility: test -f docs/dev/project-management/prds/done/00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md
+---
+
 # Exclude Dev Files From The Plugin Payload
 
 > Source: PRD 00018 requirement R9, split out 2026-12-10 (backlog review decision walk). Evidence: the installed cache of version 0.2.2 holds `dev/`, `conftest.py` and every test suite (verified 2026-12-10).
