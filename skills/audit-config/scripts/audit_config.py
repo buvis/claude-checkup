@@ -49,12 +49,10 @@ def _merge(base: dict, overlay: dict) -> dict:
     return merged
 
 
-def run(config: Path, project_dir: Path) -> dict:
-    from checks_hooks import check_hooks
-    from checks_permissions import check_permissions, check_unused_permissions
-    from checks_security import check_mcp, check_secrets, check_settings_env, iter_mcp_sources, settings_files
-    from checks_settings import check_settings
-    from findings import SEVERITIES, Finding, sort_findings, to_dict
+def _load_settings(config: Path, project_dir: Path) -> tuple[list, list, list]:
+    """Return (per_file, problems, skipped) for every settings file."""
+    from checks_security import settings_files
+    from findings import Finding
 
     per_file = []
     problems: list[Finding] = []
@@ -70,6 +68,17 @@ def run(config: Path, project_dir: Path) -> dict:
         if problem not in problems:
             problems.append(problem)
             skipped.append({"file": str(path), "reason": error})
+    return per_file, problems, skipped
+
+
+def run(config: Path, project_dir: Path) -> dict:
+    from checks_hooks import check_hooks
+    from checks_permissions import check_permissions, check_unused_permissions
+    from checks_security import check_mcp, check_secrets, check_settings_env, iter_mcp_sources
+    from checks_settings import check_settings
+    from findings import SEVERITIES, sort_findings, to_dict
+
+    per_file, problems, skipped = _load_settings(config, project_dir)
     g_settings, g_local, p_settings, p_local = (settings for _, settings, _ in per_file)
 
     deny_elsewhere = any((s.get("permissions") or {}).get("deny") for _, s, _ in per_file)
