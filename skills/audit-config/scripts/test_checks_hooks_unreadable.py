@@ -339,3 +339,15 @@ def test_reports_a_script_whose_stat_fails_as_unreadable(tmp_path, config, write
     assert _unreadable(findings) == [_finding(script)]
     assert _not_found(findings) == []
     assert skipped == [{"file": str(script), "reason": f"unreadable: {error}"}]
+
+
+def test_reports_a_script_with_an_invalid_path_as_not_found(tmp_path, config, write, refuse_stat):
+    script = tmp_path / "hook.py"
+    write(script, HEALTHY)
+    refuse_stat({script: ValueError("embedded null byte")})
+    skipped = []
+
+    findings = _check(_settings(script), config, skipped)
+
+    assert [(f.severity, f.title) for f in _not_found(findings)] == [("CRITICAL", f"hook script not found: {script}")]
+    assert skipped == []
