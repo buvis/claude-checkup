@@ -1,5 +1,6 @@
 """Integration tests for audit_config.run(): aggregation, ordering, determinism."""
 
+import itertools
 import json
 
 import pytest
@@ -440,12 +441,21 @@ SOURCES = {
 }
 
 
+def _hits(result):
+    return [(f["severity"], f["title"], f["file"]) for f in result["findings"]]
+
+
 def _no_deny(result):
     return sorted((f["severity"], f["file"]) for f in result["findings"] if f["title"] == NO_DENY)
 
 
 def _critical(result):
-    return [f["file"] for f in result["findings"] if f["severity"] == "CRITICAL"]
+    """Files of every CRITICAL except the separate project-versus-global deny check."""
+    return [
+        f["file"]
+        for f in result["findings"]
+        if f["severity"] == "CRITICAL" and not f["title"].endswith(", which global denies")
+    ]
 
 
 def test_run_accepts_project_local_allow_list_when_global_settings_deny(config, project, write):
@@ -459,11 +469,41 @@ def test_run_accepts_project_local_allow_list_when_global_settings_deny(config, 
 def test_run_lets_a_deny_list_in_any_file_cover_every_other_file(config, project, tmp_path, denying, write):
     allowing = [name for name in SETTINGS_FILES if name != denying]
     for name in allowing:
-        write(tmp_path / name, {"permissions": {"allow": ["Bash(ls:*)", "Bash(pwd)"]}})
+        write(tmp_path / name, {"permissions": {"allow": ["Bash(*)", "Bash(pwd)"]}})
+    # An empty deny list keeps the cross-level override findings equal in both runs.
+    write(tmp_path / denying, {"permissions": {"deny": []}})
     before = audit_config.run(config, project)
     assert _no_deny(before) == sorted(("MEDIUM", SOURCES[name]) for name in allowing)
+    kept = [hit for hit in _hits(before) if hit[1] != NO_DENY]
+    assert {SOURCES[name] for name in allowing} <= {source for _, _, source in kept}
 
-    write(tmp_path / denying, {"permissions": {"deny": ["Bash(sudo:*)"]}})
+    write(tmp_path / denying, {"permissions": {"deny": ["Read(.env)"]}})
+    after = audit_config.run(config, project)
+
+    assert [hit for hit in _hits(after) if hit[1] != NO_DENY] == kept
+    assert _no_deny(after) == []
+
+
+@pytest.mark.parametrize("denying", SETTINGS_FILES)
+def test_run_counts_a_deny_list_whose_file_also_has_an_allow_list(config, project, tmp_path, denying, write):
+    for name in SETTINGS_FILES:
+        write(tmp_path / name, {"permissions": {"allow": ["Bash(ls:*)"]}})
+    assert len(_no_deny(audit_config.run(config, project))) == len(SETTINGS_FILES)
+
+    write(tmp_path / denying, {"permissions": {"allow": ["Bash(ls:*)"], "deny": ["Read(.env)"]}})
+
+    assert _no_deny(audit_config.run(config, project)) == []
+
+
+@pytest.mark.parametrize("denying", list(itertools.combinations(SETTINGS_FILES, 2)))
+def test_run_covers_allow_lists_when_two_files_deny(config, project, tmp_path, denying, write):
+    allowing = [name for name in SETTINGS_FILES if name not in denying]
+    for name in allowing:
+        write(tmp_path / name, {"permissions": {"allow": ["Bash(ls:*)"]}})
+    assert _no_deny(audit_config.run(config, project)) == sorted(("MEDIUM", SOURCES[name]) for name in allowing)
+
+    for name, entry in zip(denying, ("Read(.env)", "Bash(sudo:*)")):
+        write(tmp_path / name, {"permissions": {"deny": [entry]}})
 
     assert _no_deny(audit_config.run(config, project)) == []
 
@@ -498,16 +538,19 @@ def test_run_does_not_count_a_deny_list_in_an_unparseable_file(config, project, 
 
 @pytest.mark.parametrize("conflicted", SETTINGS_FILES)
 def test_run_still_reports_a_deny_conflict_within_one_file(config, project, tmp_path, conflicted, write):
-    other = next(name for name in SETTINGS_FILES if name != conflicted)
-    write(tmp_path / other, {"permissions": {"deny": ["Bash(sudo:*)"]}})
+    # Every other file denies what this one allows; that is not a conflict.
+    for other in SETTINGS_FILES:
+        if other != conflicted:
+            write(tmp_path / other, {"permissions": {"deny": ["Bash(git status:*)"]}})
     allow = ["Bash(ls:*)", "Bash(git status:*)"]
-    write(tmp_path / conflicted, {"permissions": {"allow": allow, "deny": ["Bash(git stash:*)"]}})
-    assert _critical(audit_config.run(config, project)) == []
+    for own_deny in ({}, {"deny": ["Bash(git stash:*)"]}):
+        write(tmp_path / conflicted, {"permissions": {"allow": allow, **own_deny}})
+        assert _critical(audit_config.run(config, project)) == []
 
     write(tmp_path / conflicted, {"permissions": {"allow": allow, "deny": ["Bash(git status:*)"]}})
     result = audit_config.run(config, project)
 
-    assert SOURCES[conflicted] in _critical(result)
+    assert _critical(result) == [SOURCES[conflicted]]
     assert _no_deny(result) == []
 
 
