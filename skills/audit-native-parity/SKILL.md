@@ -43,8 +43,11 @@ The text report shows a table of `component`, `twin`, `live`, `available`,
 summary. The JSON object is
 `{audit, claude_version, components, unclassified, findings}`.
 
-- `available: no` means that a check of the register entry failed on this
-  machine. The verdict is then `none` and the recommendation `keep`.
+- `setting` and `env` checks read the settings schema of the latest release, not
+  the installed Claude Code. Only `min_version` is compared with the installed
+  version, so `available: yes` can be wrong on an old install. `available: no`
+  means that a check failed or that the entry declares no check. The verdict is
+  then `none` and the recommendation `keep`.
 - `live: no` means "not named in the settings hooks or the workflows dir", not
   "unused": a dispatcher can launch a script. Exec-form hook `args` are not
   scanned.
