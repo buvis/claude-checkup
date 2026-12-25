@@ -40,14 +40,14 @@ the `rm -rf`.
 
 ## Step 3: Deeper memory review (model-led)
 
-The script covers index consistency, type, and age. Complete the picture by
-reading the memory files yourself (this is part of the default audit, because
-deciding which cited tokens are real path references is a judgment call):
+The script covers index consistency, type, missing cited paths (all memory
+types), and age (informational only). Complete the picture by reading the
+memory files yourself (this is part of the default audit, because deciding what
+a missing path means is a judgment call):
 
-- For `reference` and `feedback` memories, check that the paths and files they
-  cite still exist; flag any that are gone. (Resolving a project's source dir
-  from its config-dir name is lossy, so treat a miss as "verify manually", not
-  as confirmed breakage.)
+- For each "memory cites missing path" finding, read the memory and judge the
+  flagged path. A missing path means "verify", not "remove": the memory may
+  document the removal itself.
 - Flag cross-project near-duplicate memories (identical `name`, or descriptions
   that clearly overlap).
 
@@ -64,9 +64,10 @@ journal, `checkup-undo-log.md`.
 - For each confirmed orphan project config, offer to move it to
   `projects-archive/` in the config dir or to the trash root. Do not offer
   deletion. Journal the move as kind `trash`.
-- For stale memories, offer to review each one and move it to the trash. After
-  the move, remove its index line from `MEMORY.md`. Show the user that exact
-  line, and tell them to re-add it if they undo the move.
+- For stale memories, offer to review each one and move it to the trash. A
+  missing-path or age finding alone is no reason to remove a memory; review it
+  first. After the move, remove its index line from `MEMORY.md`. Show the user
+  that exact line, and tell them to re-add it if they undo the move.
 - Never delete or move anything based on an `INFO` "source path could not be
   resolved" finding.
 
