@@ -1,40 +1,40 @@
-# Assumption ledger: 00001-add-safe-delete-remediation-to-claude-checkup-v1
+# Assumptions (PRD 00003-make-audits-fail-loud-on-unreadable-inputs-v1)
 
-## 1: Add the reversible-cleanup and undo-journal contract to conventions.md
+## 1: State the skipped-input contract in reference/conventions.md
 
-- Tess: the kinds table keeps the contract's exact cell wording, column order and row order.
-- Tess: paths keep the literal `~/.claude/...` form from the contract.
-- Tess: a bullet may satisfy at most half of the rules (own threshold, guards against a word list).
-- Tess: the contract does not map a level to a settings file, so the test only requires "`global` or `project`".
-- Ivan: the contract does not say whether `<HHMMSS>` is UTC, so the document does not say either.
-- Ivan: `projects-archive/` appears only in the kinds table; no rule says when to use it instead of the trash root.
-- Ivan: "show and run the move instead" is still subject to the existing rule to run only after explicit confirmation.
-- Review lane: the `use-sonnet` CLI could not sign in (Keychain refresh blocked), so Pat ran as a native Sonnet agent. Its findings were LOW only and stay open: config-dir definition comes late in conventions.md, two tests are stricter than the contract (word-list guard, full heading list), and the changelog line omits the regenerable-cache exception.
+- Ivan: none on content. He skipped the `lib/tests` run because his brief forbids whole-directory runs; the orchestrator ran `lib/tests/test_cleanup_contract.py` (71 passed).
+- Orchestrator: the task carried `qwen_eligible: true`, but it went straight to Claude Haiku with no qwen preflight. This skipped the routing table; the attempt records `preflight_outcome: null`.
 
-## 2: Make audit-filesystem cleanup soft-delete first and journal every action
+## 2: `_load` error channel and `scanned.skipped`
 
-- Tess: the `## Step 2:` and `## Step 4:` headings keep their prefixes; the INFO rule may sit in either step.
-- Tess: the contract gives no exact sentences, so the tests bind word sets per block or sentence.
-- Tess: "do not restate the paths" does not cover `projects-archive/` or `MEMORY.md`, which the contract names for Step 4.
-- Ivan: "trash move" for stale memories means the trash root of conventions.md.
-- Ivan: the old Step 2 claim that only `LOW` orphan findings carry an `rm -rf` fix was wrong for plugin caches, so it now covers project dirs only.
-- Review lane: Pat ran as a native Sonnet agent again. Two LOW findings stay open: the removed `MEMORY.md` index line is not recorded for a later undo, and the "no bare `rm -rf`" test accepts any sentence that holds a negation.
+- The order of `scanned.skipped` is unspecified. The tests sort it.
+- An empty settings file counts as invalid JSON.
+- A broken `.claude.json`, `.mcp.json` or plugin manifest gets no `skipped` entry (design scope: settings files only).
+- The SKILL.md prints the skipped entries after the findings and before the summary.
+- No test asserts the return value of `main()`.
+- Review (LOW, not fixed): `_load_settings` builds the same Finding as `checks_security._report_unparseable`, and the dedupe needs the two copies to stay identical.
+- Orchestrator: the `sonnet-run.sh` review lane failed on the Keychain login, so a native Sonnet worker ran the review with the same prompt. Later tasks use the native worker directly.
 
-## 3: Make audit-config back up and journal settings edits, and fix the orchestrator citation
+## 3: Report unreadable hook scripts in the config audit
 
-- Tess: the consent-boundary line is the last paragraph of the audit-claude-config SKILL.md.
-- Tess: "does not restate the undo commands" also bars `cp -p` as the backup command in Step 3.
-- Tess: "every other line of audit-claude-config stays" has no test; diff review covers it (the diff shows one changed line).
-- Ivan: the back up, confirm, edit, journal order applies to each approved change.
-- Review lane: Pat ran as a native Sonnet agent again. One LOW finding stays open: "the `settings-backup` path named there" in Step 3 points at the conventions file from a distance.
+- A directory in place of a hook script still gives CRITICAL "hook script not found", with no `skipped` entry. The design keeps that branch unchanged. The first test version asked for the opposite and was corrected.
+- One `skipped` entry per script: an entry with the same file and reason is not added again. This also covers a script shared by several settings files.
+- The number of findings for a script that several hooks reference is not pinned.
+- Existing limit, not fixed: `check_hooks` calls `script.is_file()` outside a `try`. On Python older than 3.14, a script in a directory without search permission would likely crash the audit (read from the code, not tested).
+- Review (LOW, not fixed): `str(script)` is built three times in `_scan_script`.
 
-## 4: [D1] prose
+## 4: Report unreadable CLAUDE.md files in the secrets scan
 
-- Tess: "config dir" or `CLAUDE_CONFIG_DIR` is how the archive destination is written relative to the config dir.
-- Tess: the four config file names appear literally in one list item or paragraph.
-- Ivan: `CLAUDE.md` edits and `chmod` fixes skip the Step 3 backup and journal steps; nothing says what they journal instead.
-- Review lane: `use-sonnet` could not sign in again, so Pat ran as a native Sonnet agent. No findings.
+- The order of findings and new `skipped` entries across files is not pinned. An existing entry stays first.
+- `CLAUDE.md.bak` and `projects/*/CLAUDE.local.md` are not scanned.
+- The tests do not check the `audit` and `fix` values of the secret findings.
+- Review (LOW, not fixed): the `refuse_read` test fixture nests deeper than four levels. `test_checks_hooks_unreadable.py` has the same fixture, so a shared copy in `conftest.py` would fix both.
 
-## 5: [D1] lib/tests/test_cleanup_contract.py
+## 5: Count unparseable session files
 
-- Micro lane: the orchestrator edited the file. One LOW stays open: the table-row filter is written twice (`section_prose`, `section_blocks`).
+- A missing projects directory gives count 0. A file that holds only a newline counts as unparseable.
+- `sessions_total` keeps its meaning: analyzed sessions only.
+- The tests do not say whether a session without timestamps lands in `sessions` or in the short count. They pin only that it is not unparseable.
+- SKILL.md: `scan_gap` findings appear only in the Step 4 header. The contract implies this but does not state it.
+- Review (LOW, not fixed): `discover_sessions` could collect all bad paths in one list and slice it, instead of a counter and a capped list.
+- Review (LOW, not fixed): the CHANGELOG bullet says the files are "listed" in the finding, but the finding lists at most 10 paths.
