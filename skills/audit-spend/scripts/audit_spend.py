@@ -150,7 +150,7 @@ def _transcripts(scan: Scan, root: Path) -> list:
 
     # Walking each project, not root, keeps symlinked project directories.
     return sorted(Path(folder) / name
-                  for project in root.glob("*")
+                  for project in root.glob("*") if project.is_dir()
                   for folder, _, names in os.walk(project, onerror=record)
                   for name in names if name.endswith(".jsonl"))
 

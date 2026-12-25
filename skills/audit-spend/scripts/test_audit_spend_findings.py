@@ -186,6 +186,13 @@ def test_unreadable_directory_is_reported_not_dropped(box: Sandbox) -> None:
     assert [f["severity"] for f in result["findings"]] == ["INFO"]
 
 
+def test_stray_file_among_projects_is_not_an_unreadable_directory(box: Sandbox) -> None:
+    box.spread(20)
+    (box.config / "projects" / ".DS_Store").write_bytes(b"x")
+
+    assert box.scan("--json-only")["scanned"]["unreadable_files"] == []
+
+
 @pytest.mark.parametrize("budget", ["0", "-1"])
 def test_budget_prefix_must_be_a_positive_integer(box: Sandbox, budget: str) -> None:
     with pytest.raises(SystemExit) as raised:
