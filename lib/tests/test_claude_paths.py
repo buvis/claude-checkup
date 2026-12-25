@@ -152,6 +152,100 @@ def test_last_session_date_unknown_when_empty(tmp_path):
     assert last_session_date(pdir) is None
 
 
+def _index(pdir, *stamps):
+    pdir.mkdir(exist_ok=True)
+    (pdir / "sessions-index.json").write_text(json.dumps({"entries": [{"modified": s} for s in stamps]}))
+
+
+def _transcript(pdir, name, when):
+    path = pdir / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("{}\n")
+    os.utime(path, (when.timestamp(), when.timestamp()))
+
+
+def _utc(month, day):
+    return datetime(2026, month, day, 12, 0, tzinfo=timezone.utc)
+
+
+@pytest.mark.parametrize("newest_name", ["a.jsonl", "m.jsonl", "z.jsonl"])
+def test_last_session_date_newest_transcript_beats_a_stale_index(tmp_path, newest_name):
+    pdir = tmp_path / "-p"
+    _index(pdir, "2026-01-05T00:00:00Z", "2026-02-05T00:00:00Z")
+    for day, name in enumerate(["a.jsonl", "m.jsonl", "z.jsonl"], start=1):
+        _transcript(pdir, name, _utc(5, 20) if name == newest_name else _utc(3, day))
+    got = last_session_date(pdir)
+    assert got == _utc(5, 20)
+    assert got.utcoffset() == timedelta(0)
+
+
+def test_last_session_date_newer_index_stamp_beats_older_transcripts(tmp_path):
+    pdir = tmp_path / "-p"
+    _index(pdir, "2026-02-01T00:00:00Z", "2026-05-25T12:00:00Z", "garbage", "2026-01-01T00:00:00Z")
+    _transcript(pdir, "a.jsonl", _utc(3, 1))
+    _transcript(pdir, "b.jsonl", _utc(4, 1))
+    assert last_session_date(pdir) == _utc(5, 25)
+
+
+def test_last_session_date_reads_each_project_dir_it_is_given(tmp_path):
+    for name, month in (("-one", 3), ("-two", 4)):
+        (tmp_path / name).mkdir()
+        _transcript(tmp_path / name, "s.jsonl", _utc(month, 7))
+    assert last_session_date(tmp_path / "-one") == _utc(3, 7)
+    assert last_session_date(tmp_path / "-two") == _utc(4, 7)
+
+
+def test_last_session_date_counts_only_top_level_jsonl_files(tmp_path):
+    pdir = tmp_path / "-p"
+    pdir.mkdir()
+    _transcript(pdir, "s.jsonl", _utc(2, 2))
+    for near_miss in ("s.jsonl.bak", "s.json", "sjsonl", "sub/deep.jsonl"):
+        _transcript(pdir, near_miss, _utc(5, 20))
+    assert last_session_date(pdir) == _utc(2, 2)
+
+
+@pytest.mark.parametrize(
+    ("stamp", "expected"),
+    [("2026-05-20T12:00:00", _utc(5, 20)), ("2026-04-11T12:00:00", _utc(4, 11))],
+)
+def test_last_session_date_reads_a_naive_index_stamp_as_utc(tmp_path, stamp, expected):
+    pdir = tmp_path / "-p"
+    _index(pdir, stamp)
+    got = last_session_date(pdir)
+    assert got == expected
+    assert got.utcoffset() == timedelta(0)
+
+
+@pytest.mark.parametrize(
+    ("stamp", "transcript", "expected"),
+    [
+        ("2026-05-20T12:00:00", _utc(3, 1), _utc(5, 20)),
+        ("2026-03-01T12:00:00", _utc(5, 20), _utc(5, 20)),
+    ],
+)
+def test_last_session_date_compares_a_naive_stamp_with_a_transcript(tmp_path, stamp, transcript, expected):
+    pdir = tmp_path / "-p"
+    _index(pdir, stamp)
+    _transcript(pdir, "s.jsonl", transcript)
+    assert last_session_date(pdir) == expected
+
+
+@pytest.mark.parametrize("broken_name", ["a-broken.jsonl", "z-broken.jsonl"])
+def test_last_session_date_skips_a_broken_transcript_symlink(tmp_path, broken_name):
+    pdir = tmp_path / "-p"
+    pdir.mkdir()
+    (pdir / broken_name).symlink_to(tmp_path / "gone")
+    _transcript(pdir, "m.jsonl", _utc(4, 4))
+    assert last_session_date(pdir) == _utc(4, 4)
+
+
+def test_last_session_date_unknown_when_only_a_broken_symlink(tmp_path):
+    pdir = tmp_path / "-p"
+    pdir.mkdir()
+    (pdir / "broken.jsonl").symlink_to(tmp_path / "gone")
+    assert last_session_date(pdir) is None
+
+
 def test_staleness_windows_documented():
     assert STALENESS_DAYS["permission"] == 30
     assert STALENESS_DAYS["project_orphan"] == 90

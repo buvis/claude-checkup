@@ -74,6 +74,41 @@ def test_check_projects_orphan_dormant_and_unresolved(tmp_path):
     assert not any("rm -rf" in (f.fix or "") and "nonexistent" in (f.fix or "") for f in findings)
 
 
+def _project_with_stale_index(config, transcript_ages):
+    pdir = config / "projects" / "-proj"
+    _write(pdir / "sessions-index.json",
+           json.dumps({"entries": [{"projectPath": str(config), "modified": "2026-01-01T00:00:00Z"}]}))
+    for i, age in enumerate(transcript_ages):
+        _write(pdir / f"s{i}.jsonl", "{}\n")
+        _set_age_days(pdir / f"s{i}.jsonl", age)
+
+
+@pytest.mark.parametrize("ages", [[1], [200, 2, 150]])
+def test_check_projects_fresh_transcript_overrides_stale_index(tmp_path, ages):
+    _project_with_stale_index(tmp_path, ages)
+    assert not any("dormant project" in f.title for f in check_projects(tmp_path, NOW))
+
+
+@pytest.mark.parametrize("ages", [[], [200], [200, 120, 150]])
+def test_check_projects_stale_index_and_stale_transcripts_stay_dormant(tmp_path, ages):
+    _project_with_stale_index(tmp_path, ages)
+    findings = check_projects(tmp_path, NOW)
+    assert [f.severity for f in findings if "dormant project" in f.title] == ["INFO"]
+
+
+def test_check_projects_is_silent_without_any_session_date(tmp_path):
+    _write(tmp_path / "projects" / "-proj" / "sessions-index.json",
+           json.dumps({"entries": [{"projectPath": str(tmp_path)}]}))
+    assert check_projects(tmp_path, NOW) == []
+
+
+def test_check_projects_unresolvable_dir_without_transcripts_stays_info(tmp_path):
+    (tmp_path / "projects" / "-zzz-nonexistent-xyz").mkdir(parents=True)
+    findings = check_projects(tmp_path, NOW)
+    assert [f.severity for f in findings] == ["INFO"]
+    assert "source path could not be resolved" in findings[0].title
+
+
 # --- memory ---
 
 
