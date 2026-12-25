@@ -1,0 +1,23 @@
+Decision needed. The agoge run on claude-checkup (`master`, `b48e3a1`) is complete, and its 38 findings wait for your decisions.
+
+**Result:** 16 high, 14 medium and 8 low. Of these, 30 are verified, 5 were seen only against stand-ins and 3 are unverified. The worst are:
+- The filesystem audit suggests `rm -rf` on live project memory, on plugin versions still in use, and through symlinks into real work folders. The commands are also unquoted. Do not run its suggested commands until these are fixed.
+- The session and config audits print secrets in full. The secret scan reports clean for many token shapes.
+- Working hooks are reported as CRITICAL "script not found", while an inline `curl | bash` hook is not reported as download-and-execute.
+- The config audit crashes on the macOS system Python 3.9, which version 0.2.2 did not. Fix this before you release.
+
+**Checks:** walter, heidi, wendy, peggy and trudy ran. judy did not run, because the project has no browser interface. The release checks passed (1216 tests). The target's commits, refs and tracked files did not change during the run. No tests were written, because the working tree already had uncommitted changes.
+
+Report: `docs/dev/project-management/audit-results/agoge-2026-12-25.md`, with a `.json` file beside it. The profile is `docs/dev/project-management/meta/agoge-profile.md`.
+
+**Call to action**
+
+`Required`: you.
+1. In an interactive session, run `/run-agoge --resume /Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/audit-results/agoge-2026-12-25.md`.
+2. Accept, defer or reject each finding. Only accepted findings become PRDs.
+
+`Follow-up`:
+- The report and profile are not committed. The report describes unfixed security defects, so decide if it can go to the public repo before you commit and push it.
+- No live skill run, remote install or ubuntu CI check was done. Do these before the next release.
+- `claude plugin validate` rejects the name `claude-checkup` as reserved. Decide about a rename in the walkthrough.
+- Temporary `agoge-*` folders remain in `$TMPDIR` and `/tmp`. You can delete them.

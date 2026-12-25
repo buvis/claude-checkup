@@ -1,0 +1,319 @@
+{
+  "phase": "done",
+  "next_phase": "",
+  "schema_version": 1,
+  "batch": {
+    "id": "202612241520",
+    "mode": "autopilot",
+    "completed_prds": [
+      {
+        "filename": "00004-fix-permission-classifier-fail-open-v1.md",
+        "cycles": 1,
+        "autonomous_decisions": 7,
+        "escalated_decisions": 0,
+        "tasks_completed": 4,
+        "tasks_total": 4,
+        "lane": "full",
+        "lane_reason": "security_path",
+        "lane_effective": "full",
+        "lane_escalated": null
+      },
+      {
+        "filename": "00006-route-audit-sessions-through-lib-v1.md",
+        "cycles": 1,
+        "autonomous_decisions": 10,
+        "escalated_decisions": 0,
+        "tasks_completed": 8,
+        "tasks_total": 8,
+        "lane": "full",
+        "lane_reason": "security_path",
+        "lane_effective": "full",
+        "lane_escalated": null
+      },
+      {
+        "filename": "00007-add-ci-pytest-workflow-v1.md",
+        "cycles": 1,
+        "autonomous_decisions": 2,
+        "escalated_decisions": 0,
+        "tasks_completed": 1,
+        "tasks_total": 1,
+        "lane": "full",
+        "lane_reason": "design",
+        "lane_effective": "full",
+        "lane_escalated": null
+      },
+      {
+        "filename": "00013-add-audit-prefix-skill-v1.md",
+        "cycles": 2,
+        "autonomous_decisions": 37,
+        "escalated_decisions": 0,
+        "tasks_completed": 6,
+        "tasks_total": 6,
+        "lane": "fast-track",
+        "lane_reason": "uncardable",
+        "lane_effective": "full",
+        "lane_escalated": null
+      },
+      {
+        "filename": "00019-fix-false-config-audit-signals-v1.md",
+        "cycles": 1,
+        "autonomous_decisions": 11,
+        "escalated_decisions": 0,
+        "tasks_completed": 4,
+        "tasks_total": 4,
+        "lane": "full",
+        "lane_reason": "security_path",
+        "lane_effective": "full",
+        "lane_escalated": null
+      },
+      {
+        "filename": "00022-add-mcp-connector-justification-rubric-v1.md",
+        "cycles": 1,
+        "autonomous_decisions": 16,
+        "escalated_decisions": 0,
+        "tasks_completed": 2,
+        "tasks_total": 2,
+        "lane": "full",
+        "lane_reason": "design",
+        "lane_effective": "full",
+        "lane_escalated": null
+      }
+    ],
+    "plugin_versions": {
+      "aegis@buvis-plugins": "0.5.0",
+      "warden@buvis-plugins": "0.14.2"
+    },
+    "catchup_completed_at": "2026-12-24T23:53:28Z",
+    "catchup_head_sha": "becb7b70c80aca2829fc401b9dfd9f45a340a758",
+    "parks_consecutive": 0,
+    "critical_on_master": [
+      {
+        "prd": "00005-audit-mcp-servers-where-they-live-v1.md",
+        "batch": "202612241520",
+        "op_id": "9aec9b268740",
+        "detail": "R1: checks_security.py:125 and :143 crash the audit on Python 3.9 (isinstance with a PEP 604 union), introduced by rework commit 469c294; see reviews/00005-audit-mcp-servers-where-they-live-v1-review-2.md",
+        "commit_range": "9675b04693beb646239a610bb3d5d431e57fe350..f3d048bc6f3927d12d680b3dc9a454194010c4da",
+        "commits": 21,
+        "branch": "master",
+        "repo_root": "/Users/bob/git/src/github.com/buvis/claude-checkup",
+        "git_dir": null
+      }
+    ],
+    "minted_stubs": [
+      "00023-triage-r1-checks-security-py-125-and-143-crash-v1.md",
+      "00024-triage-the-audit-crashes-with-typeerror-on-pyth-v1.md",
+      "00025-triage-audit-mcp-health-now-lists-servers-from-v1.md",
+      "00026-triage-r1-f6c6e28-r3-f6c6e28-r4-7300c18-v1.md",
+      "00027-triage-one-unreadable-construct-discards-every-v1.md",
+      "00028-triage-any-tab-even-inside-a-quoted-string-retu-v1.md",
+      "00029-triage-a-top-level-line-that-is-not-key-form-re-v1.md",
+      "00030-triage-a-closed-allowed-tools-bash-git-read-sti-v1.md"
+    ]
+  },
+  "prd": "00022-add-mcp-connector-justification-rubric-v1.md",
+  "catchup_mode": "run",
+  "doubt_reviewer": "codex",
+  "consensus_engine": "legacy",
+  "session_model": "sonnet",
+  "rework_cap": 2,
+  "lane": "full",
+  "lane_reason": "design",
+  "lane_effective": "full",
+  "catchup_probe": {
+    "batch_id": "202612241520",
+    "gh": "ok",
+    "engram": "ok",
+    "checked_at": "2026-12-24T14:20:18Z"
+  },
+  "tasks_total": 0,
+  "phases_completed": [
+    "review"
+  ],
+  "cycle": 1,
+  "tasks_completed": 0,
+  "replan_count": 0,
+  "applied_review_batches": [
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00004-fix-permission-classifier-fail-open-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00004-fix-permission-classifier-fail-open-v1-review-1.md::tail-sweep",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00005-audit-mcp-servers-where-they-live-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00006-route-audit-sessions-through-lib-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00006-route-audit-sessions-through-lib-v1-review-1.md::tail-sweep",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00007-add-ci-pytest-workflow-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00008-test-and-slim-validate-skill-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00013-add-audit-prefix-skill-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00013-add-audit-prefix-skill-v1-review-2.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00013-add-audit-prefix-skill-v1-review-2.md::tail-sweep",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00019-fix-false-config-audit-signals-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00019-fix-false-config-audit-signals-v1-review-1.md::tail-sweep",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00022-add-mcp-connector-justification-rubric-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00022-add-mcp-connector-justification-rubric-v1-review-1.md::tail-sweep"
+  ],
+  "qwen_preflight": {
+    "batch_id": "202612241520",
+    "verdict": "endpoint_unreachable",
+    "detail": "no llama-server responding on any provider",
+    "checked_at": "2026-12-24T15:40:00Z"
+  },
+  "codex_probe": {
+    "batch_id": "202612241520",
+    "verdict": "unhealthy",
+    "backend": "codex",
+    "detail": "nested sandbox: exec exit 71 and patch write failed",
+    "hook_doctor": "stale: 6 hook copies",
+    "checked_at": "2026-12-24T15:25:30Z"
+  },
+  "contract_card": "step: 00022 converged and tail sweep done (task 2, commit 331eff9); phase done | invariants: no re-review, no rework; `autopilot verify` wrote no record (exit 3, no counts line), pytest itself ran 1216 passed | next: finalize session runs Phase 9 (references/phase-done.md)",
+  "prd_budget_since": "2026-12-25T03:13:37Z",
+  "design_mode": "run",
+  "design_doc": "docs/dev/project-management/designs/00022-add-mcp-connector-justification-rubric-v1-design.md",
+  "autonomous_decisions": [
+    {
+      "cycle": 1,
+      "severity": "low",
+      "issue": "Design attempt 1 for 00022 ended with an open blocker",
+      "action": "Kept the draft as -design-failed.md and re-ran design once; attempt 2 passed",
+      "reason": "Loop-mode rule allows one re-invocation; remaining non-blockers are in the Review log. Chosen approach: new Step 6 rubric section with its own verdict table",
+      "type": "autonomous"
+    },
+    {
+      "cycle": 1,
+      "issue": "The duplicate-name rule is broader than its reason. Plugin tools have their own prefix, and another project's config cannot supply live tools, yet those rows are still judged from the name alone. Limit the rule to a name configured in both global and working-directory sources",
+      "severity": "low",
+      "action": "auto-fixed",
+      "reason": "fixed by review-close"
+    },
+    {
+      "issue": "The `unused` rule counts every plugin server as loadable here. A plugin installed at project or local scope for another project (this machine's installed_plugins.json has such records) shows 0 tools, so a working server gets `drop` and advice to disable its plugin. Narrow \"plugin\" to plugins installed and enabled for this session, and judge the others on the two prongs",
+      "severity": "medium",
+      "cycle": 1,
+      "action": "discarded",
+      "reason": "single-voice; the design review logged this as a non-blocker"
+    },
+    {
+      "issue": "The report header says not to weigh per-session tokens, but the unchanged \"High tool count\" finding in the same report still claims \"~{count * 50} always-loaded tokens in deferred list\". The user gets two opposite instructions, against the PRD's deferral-aware framing.",
+      "severity": "medium",
+      "cycle": 1,
+      "action": "discarded",
+      "reason": "single-voice; the Step 5 token estimate is a follow-up outside this PRD per the design doc"
+    },
+    {
+      "issue": "A server configured only for another project has no visible tools, so Step 2 marks it Disconnected and Step 5 says \"not connected ... check server command/config or remove\". Step 6 (line 126) says this session cannot see it, never calls it unused, and can give it `keep`. One report then advises both removing and keeping the same server.",
+      "severity": "medium",
+      "cycle": 1,
+      "action": "discarded",
+      "reason": "single-voice; Step 5 is unchanged by this PRD; follow-up per the design doc"
+    },
+    {
+      "issue": "The plugin instruction applies even to a `keep` verdict. Limit disabling advice to `drop` and `replace`. Retain the plugin if any sibling server earns `keep`.",
+      "severity": "medium",
+      "cycle": 1,
+      "action": "discarded",
+      "reason": "single-voice; the design review logged plugin retention as a non-blocker"
+    },
+    {
+      "issue": "Both acceptance checks still pass if the verdict rules and deferral caveat disappear. Add regression checks for the caveat, unused precedence, other-project exemption and substitute fallback.",
+      "severity": "medium",
+      "cycle": 1,
+      "action": "discarded",
+      "reason": "single-voice"
+    },
+    {
+      "issue": "`unused` rests on Step 2's Disconnected status, which counts only deferred tool entries. A server whose `mcp__*` tools are loaded directly would get `drop`. Also require that no directly loaded tool matches its prefix",
+      "severity": "low",
+      "cycle": 1,
+      "action": "discarded",
+      "reason": "single-voice"
+    },
+    {
+      "issue": "The README skill row still describes only live-tool and disconnected-server checks, not the new keep, replace or drop verdicts",
+      "severity": "low",
+      "cycle": 1,
+      "action": "discarded",
+      "reason": "single-voice"
+    },
+    {
+      "issue": "One observation of zero tools yields `drop`, sorted first. An expired token, a network outage, an unapproved or disabled server, or a name-normalization miss all look the same, and there is no re-check before the verdict. The reason text names some of these causes, and nothing is removed automatically.",
+      "severity": "low",
+      "cycle": 1,
+      "action": "discarded",
+      "reason": "single-voice"
+    },
+    {
+      "issue": "Prongs hold when there is no evidence, so an unrecognized server ends as `keep` with substitute `-`. It never gets the PRD's generic \"wrap the API in a skill if stateless\" note, which appears only on `replace` (line 144). The `keep` rests on an assumption, not on both prongs being shown to hold.",
+      "severity": "low",
+      "cycle": 1,
+      "action": "discarded",
+      "reason": "single-voice"
+    },
+    {
+      "issue": "The `universal` prong is redefined as \"recurs in the scope that configures it\". A project server then fails only if it serves a one-off task, which is weaker than the PRD's \"universal to the user's work\".",
+      "severity": "low",
+      "cycle": 1,
+      "action": "discarded",
+      "reason": "single-voice; deliberate design choice, to avoid over-aggressive drop advice"
+    },
+    {
+      "issue": "Step 6 says \"Never read configuration values\", but Step 1 prescribes names-only extraction only for `~/.claude.json`. Settings files, `.mcp.json` and plugin manifests can hold secrets in `env` or headers and have no such extraction, so the rule is not enforceable as written.",
+      "severity": "low",
+      "cycle": 1,
+      "action": "discarded",
+      "reason": "single-voice"
+    },
+    {
+      "issue": "Verdicts are declared \"not findings\" (line 131), while the `audit-claude-config` orchestrator records and saves only status, counts and findings. In a full audit, the saved report can drop every keep/replace/drop verdict and the deferral caveat.",
+      "severity": "low",
+      "cycle": 1,
+      "action": "discarded",
+      "reason": "single-voice; out of PRD scope per the design review log"
+    },
+    {
+      "issue": "Server names and project paths can contain pipes or line breaks that break the fixed-width output contract. Escape these characters in displayed fields.",
+      "severity": "low",
+      "cycle": 1,
+      "action": "discarded",
+      "reason": "single-voice"
+    },
+    {
+      "issue": "The substitute map can override an available alternative with an unavailable one. The approved contract explicitly gives mapped substitutes precedence.",
+      "severity": "low",
+      "cycle": 1,
+      "action": "discarded",
+      "reason": "single-voice; the design doc sets this precedence"
+    }
+  ],
+  "tasks": [],
+  "work_start_sha": "56c57c2f7e65d23df3031b1414261ebaedf49c50",
+  "repo_root": "/Users/bob/git/src/github.com/buvis/claude-checkup",
+  "review_lenses": {
+    "consensus": "done",
+    "blind": "done",
+    "doubt": "done",
+    "ui": "failed",
+    "fable": "lost"
+  },
+  "doubts_rubric_verdicts": [
+    {
+      "rule_id": "D1",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D2",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D3",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D4",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D5",
+      "verdict": "pass"
+    }
+  ],
+  "rework_task_ids": [
+    "2"
+  ]
+}
