@@ -27,7 +27,7 @@ _TYPE = re.compile(r"^\s*type:\s*([A-Za-z]+)", re.MULTILINE)
 _PATH = re.compile(r"""(?<![^`"'(\[=])~?/[^`"'(),;|]*""")
 _SUFFIX = re.compile(r"(?:#[^/]*|:\d+(?:-\d+)?(?::\d+)?)$")
 # Templates, escaped spaces, NUL and colon-joined lists: not one literal path.
-_NOT_LITERAL = re.compile(r"[*?<>{}$\[\]\\\0…]|\.\.\.|:[/~]")
+_NOT_LITERAL = re.compile(r"[*?<>{}$\[\]\\\0…]|:[/~]")
 _TEMP_DIRS = ("/tmp/", "/private/tmp/", "/var/folders/", "/private/var/folders/")
 
 
@@ -65,7 +65,8 @@ def _missing_paths(text: str, config: Path) -> Iterator[tuple[int, str, str]]:
     for line_no, line in enumerate(text.split("\n"), 1):
         for chunk in line.split():
             for match in _PATH.finditer(chunk):
-                if "://" in chunk[:match.start()]:
+                # "..." is tested here: the trailing-dot strip below would remove it.
+                if "://" in chunk[:match.start()] or "..." in match.group():
                     continue
                 token = _SUFFIX.sub("", match.group().rstrip(".:!]")).rstrip(".:")
                 if token in seen:
@@ -143,10 +144,12 @@ def _staleness(config: Path, memory_dir: Path, present: set[str], now: datetime)
                 "LOW", f"{project}/{name}: missing or unknown memory type",
                 "Add a valid type (user/feedback/project/reference) to the frontmatter",
                 str(path), audit="filesystem"))
-        elif active and mtype in ("project", "user") and age > STALENESS_DAYS[f"memory_{mtype}"]:
-            findings.append(Finding(
-                "INFO", f"{project}/{name}: {mtype} memory is {age}d old (>{STALENESS_DAYS[f'memory_{mtype}']}d)",
-                "", str(path), audit="filesystem"))
+        elif active and mtype in ("project", "user"):
+            limit = STALENESS_DAYS[f"memory_{mtype}"]
+            if age > limit:
+                findings.append(Finding(
+                    "INFO", f"{project}/{name}: {mtype} memory is {age}d old (>{limit}d)",
+                    "", str(path), audit="filesystem"))
 
         quoted_line = 0
         first_token = ""

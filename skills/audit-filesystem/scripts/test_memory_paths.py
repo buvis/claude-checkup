@@ -220,6 +220,8 @@ def test_near_misses_of_the_skip_rules_are_reported(config, token):
         "~/gone/[id]/a.md",
         "~/gone/.../a.md",
         "~/gone/…/a.md",
+        "~/gone-nope-...",
+        "see `~/gone/nope-...`.",
         "~/My Notes/plan.md",
         "~/Library/Application Support/x.json",
         "~/Some\\ Dir/a.md",
