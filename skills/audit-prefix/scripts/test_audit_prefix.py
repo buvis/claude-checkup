@@ -376,3 +376,66 @@ def test_default_history_lives_under_home_local_state(config, tmp_path):
     default = (tmp_path / "home" / ".local" / "state" / "claude-checkup"
                / "prefix-history.jsonl")
     assert [r["tokens"] for r in _rows(default)] == [18000]
+
+
+def _usage_line(usage) -> dict:
+    return {"type": "assistant", "message": {"usage": usage}}
+
+
+@pytest.mark.parametrize("first", [
+    {"type": "assistant", "message": {"content": "no usage"}},
+    _usage_line({"output_tokens": 5}),
+    _usage_line({"input_tokens": 0, "cache_read_input_tokens": 0}),
+    _usage_line({"input_tokens": None, "cache_read_input_tokens": 10}),
+    _usage_line({"input_tokens": "7", "cache_read_input_tokens": 10}),
+])
+def test_bad_first_assistant_usage_fails_even_if_a_later_one_is_good(
+        config, history, capsys, first):
+    path = config / "projects" / _encoded(config) / "s.jsonl"
+    _write(path, first, _assistant(12000))
+
+    code = audit_prefix.main(
+        ["--skip-probe", "--json-only", "--history", str(history)])
+
+    out, err = capsys.readouterr()
+    assert code == 1
+    assert err.strip()
+    assert out == ""
+    assert not history.exists()
+
+
+def test_zero_previous_in_old_history_is_not_creep(config, history, capsys):
+    _seed_previous(capsys, history, config, config, (0, "2026-01-02"))
+    _transcript(config, config, 12000)
+
+    assert _run(capsys, history)["findings"] == []
+
+
+def test_line_separator_inside_a_json_string_does_not_split_the_line(
+        config, history, capsys):
+    line = _assistant(13000)
+    line["message"]["content"] = "a\u2028b"
+    path = config / "projects" / _encoded(config) / "s.jsonl"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(line, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    assert _run(capsys, history)["tokens"] == 13000
+
+
+def test_dot_dot_in_project_is_normalized(config, history, tmp_path, capsys):
+    app = tmp_path / "app"
+    _transcript(config, app, 14000)
+
+    report = _run(capsys, history, "--project", f"{tmp_path}/other/../app")
+
+    assert report["tokens"] == 14000
+    assert _rows(history)[-1]["project"] == str(app)
+
+
+def test_plugin_count_counts_only_values_that_are_exactly_true(
+        config, history, capsys):
+    _transcript(config, config, 12000)
+    (config / "settings.json").write_text(json.dumps(
+        {"enabledPlugins": {"a": True, "b": "false", "c": 1, "d": ["x"]}}))
+
+    assert _run(capsys, history)["columns"]["plugin_count"] == 1

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from datetime import datetime, timezone
@@ -51,7 +52,7 @@ def _newest_transcript(project: Path) -> Path:
 
 def _json_objects(path: Path) -> list[dict]:
     rows = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").split("\n"):
         try:
             row = json.loads(line)
         except json.JSONDecodeError:
@@ -62,15 +63,16 @@ def _json_objects(path: Path) -> list[dict]:
 
 
 def _prefix_tokens(transcript: Path) -> int:
-    """Input-side tokens of the first assistant message that reports usage."""
-    for row in _json_objects(transcript):
-        message = row.get("message")
-        if row.get("type") != "assistant" or not isinstance(message, dict):
-            continue
-        usage = message.get("usage")
-        if isinstance(usage, dict):
-            return sum(usage.get(key, 0) for key in USAGE_KEYS)
-    raise ValueError(f"no assistant usage found in {transcript}")
+    """Input-side tokens of the first assistant message."""
+    rows = _json_objects(transcript)
+    first = next((r for r in rows if r.get("type") == "assistant"), {})
+    message = first.get("message")
+    usage = message.get("usage") if isinstance(message, dict) else None
+    if isinstance(usage, dict):
+        counts = [usage.get(key, 0) for key in USAGE_KEYS]
+        if all(isinstance(count, int) for count in counts) and sum(counts):
+            return sum(counts)
+    raise ValueError(f"no usable usage on the first assistant message in {transcript}")
 
 
 def _size(path: Path) -> int:
@@ -90,7 +92,8 @@ def _columns(project: Path) -> dict:
         "rules_bytes": sum(_size(path) for path in rules),
         "memory_bytes": _size(_project_dir(project) / "memory" / "MEMORY.md"),
         "skill_count": sum(path.is_dir() for path in config.glob("skills/*")),
-        "plugin_count": sum(map(bool, settings.get("enabledPlugins", {}).values())),
+        "plugin_count": sum(
+            v is True for v in settings.get("enabledPlugins", {}).values()),
     }
 
 
@@ -112,7 +115,7 @@ def _findings(tokens: int, budget: int, previous: dict | None) -> list[dict]:
             f"prefix baseline recorded: {tokens} tokens",
             "Run the audit again later to detect growth.",
         ))
-    elif tokens * 10 > previous["tokens"] * 11:
+    elif previous["tokens"] and tokens * 10 > previous["tokens"] * 11:
         percent = round((tokens / previous["tokens"] - 1) * 100)
         findings.append(_finding(
             "LOW",
@@ -151,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skip-probe", action="store_true")
     parser.add_argument("--json-only", action="store_true")
     args = parser.parse_args(argv)
-    project = (args.project or config_dir()).absolute()
+    project = Path(os.path.abspath(args.project or config_dir()))
 
     try:
         find_transcript = _newest_transcript if args.skip_probe else run_probe
