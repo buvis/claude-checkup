@@ -27,7 +27,8 @@ plan. Findings, severities, and the consent boundary follow
 7. `/warden:review-decisions` — run only if the warden plugin is installed
 8. `audit-spend` - measured token spend from transcripts
 9. `audit-frictions` - recurring tool errors and hook blocks from transcripts
-10. `audit-sessions` — transcript patterns (skipped in `fast` mode)
+10. `audit-native-parity` - bespoke components with a native twin
+11. `audit-sessions` — transcript patterns (skipped in `fast` mode)
 
 ## Step 1: Run each audit
 
