@@ -638,3 +638,9 @@
 {"id":"2e1c5bf1","kind":"pat","task":"1","queued_at":1798233628,"prompt_bytes":5191}
 {"id":"2e1c5bf1","ended_at":1798233645,"elapsed_s":17,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1798233673,"phase":"build","prd":"00011-add-audit-spend-skill-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798233684,"phase":"build","prd":"00011-add-audit-spend-skill-v1.md"}
+{"id":"4f2ab2fe","kind":"ivan","task":"2","queued_at":1798233731,"prompt_bytes":13193}
+{"id":"4f2ab2fe","ended_at":1798233775,"elapsed_s":44,"outcome":"ok","detail":null}
+{"id":"945da0ba","kind":"deslop","task":"2","queued_at":1798233800,"prompt_bytes":10858}
+{"id":"945da0ba","ended_at":1798233816,"elapsed_s":16,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"build","edge":"leave","at":1798233853,"phase":"review","prd":"00011-add-audit-spend-skill-v1.md"}

@@ -13,3 +13,9 @@
 - Ivan: `scanned.sessions` counts sessions with a counted turn; `projects`, `files` and the canary use every file that passes the mtime filter.
 - Ivan: turns read before a decode error stay counted, and the file is also listed as unreadable. A missing model is reported as `unknown`.
 - Review: the external reviewer runner could not authenticate (Keychain, sandbox); the native reviewer did the review with the same prompt and model. One MEDIUM fixed (`--days` overflow). Open LOW items: noun function names, the duplicated `box` fixture and test weight literals, no test for the `n/a` table cell.
+
+## 2: audit-spend SKILL.md and wiring into the orchestrator and README
+
+- Orchestrator: `audit-spend` also runs in the `fast` mode of `audit-claude-config`; only `audit-sessions` is skipped there.
+- Ivan: new lines use " - " and existing neighbours keep their em dashes.
+- Ivan: the wording of the description, the README row and the CHANGELOG bullet was free to choose.
