@@ -135,10 +135,10 @@ def _fetch_schema() -> bytes:
 
 def load_schema(path: Path | None) -> dict:
     """Settings schema from `path`, or from SCHEMA_URL when `path` is None."""
-    source = SCHEMA_URL if path is None else path
     if path is None:
-        content = _fetch_schema()
+        source, content = SCHEMA_URL, _fetch_schema()
     else:
+        source = path
         with path.open("rb") as handle:
             content = handle.read(SCHEMA_MAX_BYTES + 1)
     if len(content) > SCHEMA_MAX_BYTES:
@@ -238,17 +238,18 @@ def _row_finding(row: dict) -> Finding | None:
     component, twin = row["component"], row["twin"]
     if row["recommendation"] == "keep":
         return None
+    if row["recommendation"] == "fold":
+        title = f"fold candidate: {component} -> {twin}"
+        fix = f"Fold it into {twin}; record the tombstone."
+    else:
+        title = f"stop extending: {component} has a partial twin in {twin}"
+        fix = f"Add no new features; use {twin} for new needs."
     if row["live"] is False:
         return Finding(
             "INFO", f"registered component not found in the config surface: {component}",
+            f"If it still runs, for example from a dispatcher: {fix[0].lower()}{fix[1:]}",
             audit="native-parity")
-    if row["recommendation"] == "fold":
-        return Finding(
-            "LOW", f"fold candidate: {component} -> {twin}",
-            f"Fold it into {twin}; record the tombstone.", audit="native-parity")
-    return Finding(
-        "LOW", f"stop extending: {component} has a partial twin in {twin}",
-        f"Add no new features; use {twin} for new needs.", audit="native-parity")
+    return Finding("LOW", title, fix, audit="native-parity")
 
 
 def build_report(register: list[dict], live: dict, schema: dict, version: tuple) -> dict:
@@ -320,11 +321,11 @@ def main(argv: list[str] | None = None) -> int:
         live = live_components(args.config or config_dir())
         version = claude_version()
         report = build_report(register, live, load_schema(args.schema), version)
+        # Inside the try: stdout may be unable to encode a label (UnicodeEncodeError).
+        print(json.dumps(report) if args.json_only else _render(report))
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         print(f"audit-native-parity: {_one_line(error)}", file=sys.stderr)
         return 1
-
-    print(json.dumps(report) if args.json_only else _render(report))
     return 0
 
 
