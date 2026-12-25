@@ -735,3 +735,9 @@
 {"id":"62ba4613","ended_at":1798240512,"elapsed_s":246,"outcome":"ok","detail":null}
 {"id":"d2036ddc","ended_at":1798240512,"elapsed_s":127,"outcome":"error","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1798240525,"phase":"review","prd":"00012-add-audit-frictions-skill-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798240542,"phase":"review","prd":"00012-add-audit-frictions-skill-v1.md"}
+{"id":"91fb305b","kind":"pat","task":"5","queued_at":1798240591,"prompt_bytes":7017}
+{"id":"91fb305b","ended_at":1798240604,"elapsed_s":13,"outcome":"ok","detail":null}
+{"id":"b480ce7e","kind":"pat","task":"6","queued_at":1798240637,"prompt_bytes":5590}
+{"id":"b480ce7e","ended_at":1798240650,"elapsed_s":13,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"review","edge":"leave","at":1798240664,"phase":"done","prd":"00012-add-audit-frictions-skill-v1.md"}
