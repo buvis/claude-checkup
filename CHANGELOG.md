@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-claude-config**: the full audit now also runs audit-spend.
 - **audit-frictions**: see which tool errors and hook blocks recur over the last 30 days, per project and with whole messages, with findings for hook-blocked commands, contended files and edits before a read; input it cannot read is reported, and a run that can open no transcript fails and says why.
 - **audit-claude-config**: the full audit now also runs audit-frictions.
+- **audit-native-parity**: see which of your own hooks, wrappers and workflows have a native Claude Code twin, each with a verdict and a keep, stop-extending or fold recommendation; unregistered ones are listed as unclassified, and nothing is changed.
 
 ### Changed
 
