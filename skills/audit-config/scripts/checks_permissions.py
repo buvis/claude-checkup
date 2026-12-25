@@ -9,10 +9,10 @@ recommending removal (the dangerous false positive in a cleanup tool).
 from __future__ import annotations
 
 import fnmatch
+import json
 import re
 from pathlib import Path
 
-from claude_paths import any_usage_telemetry, iter_jsonl
 from findings import Finding
 
 SENSITIVE_PATHS = ("~/.ssh", "~/.aws", "~/.gnupg", "/etc")
@@ -160,10 +160,11 @@ def check_permissions(settings: dict, source: str, raw_text: str) -> list[Findin
 
 
 def check_unused_permissions(allow: list[str], config: Path) -> list[Finding]:
-    """Flag grants with no usage in telemetry; downgrade to INFO when no telemetry."""
+    """Flag Bash grants with no usage in the warden audit log; INFO when it cannot tell."""
     if not allow:
         return []
-    if not any_usage_telemetry(config):
+    logged = _logged_commands(config / "warden-audit.jsonl")
+    if logged is None:
         return [Finding(
             severity="INFO",
             title=f"{len(allow)} permission grants present; usage telemetry absent, "
@@ -171,25 +172,71 @@ def check_unused_permissions(allow: list[str], config: Path) -> list[Finding]:
             fix="No action -- do not remove grants based on missing usage data",
             audit="config")]
 
-    used_tools = _observed_tools(config)
+    used, allow_dates = logged
     findings: list[Finding] = []
+    unproven = False
     for entry in allow:
         tool, _pattern = split_permission(entry)
-        if tool not in used_tools:
+        if tool != "Bash":
             findings.append(Finding(
-                severity="LOW",
-                title=f"permission {entry} has no usage in tracked history",
-                fix="Consider removing if intentionally unused",
+                severity="INFO",
+                title=f"permission {entry}: usage not tracked",
+                fix="No action -- the warden audit log records Bash commands only",
                 audit="config"))
+            continue
+        word = _bash_tool(entry) or "*"
+        # equality first: fnmatch reads a literal `[...]` as a character class
+        if any(cmd == word or fnmatch.fnmatchcase(cmd, word) for cmd in used):
+            continue
+        if allow_dates is None:
+            unproven = True
+            continue
+        window = f" between {allow_dates[0]} and {allow_dates[-1]}" if allow_dates else ""
+        findings.append(Finding(
+            severity="LOW",
+            title=f"permission {entry} has no usage in the warden audit log{window}",
+            fix="Check before removing; the log covers a limited window",
+            audit="config"))
+    if unproven:
+        findings.append(Finding(
+            severity="INFO",
+            title="warden audit log records no allow decisions; "
+                  "cannot determine which Bash grants are unused",
+            fix="Set auditAllowDecisions: true in warden.yaml; "
+                "do not remove grants based on this log",
+            audit="config"))
     return findings
 
 
-def _observed_tools(config: Path) -> set[str]:
-    tools: set[str] = set()
-    obs_dir = config / "instincts" / "projects"
-    if obs_dir.is_dir():
-        for jsonl in obs_dir.glob("*/observations.jsonl"):
-            for row in iter_jsonl(jsonl):
-                if row.get("tool"):
-                    tools.add(str(row["tool"]))
-    return tools
+def _logged_commands(log: Path) -> tuple[set[str], list[str] | None] | None:
+    """Read the warden audit log and its `.1` rotation.
+
+    Returns None when the live log cannot be opened. Otherwise the first token of
+    every logged command, and the sorted dates of the allow rows (None when there
+    is no allow row, so a missing command proves nothing).
+    """
+    used: set[str] = set()
+    dates: list[str] = []
+    has_allow = False
+    for path in (log, log.with_name(log.name + ".1")):
+        try:
+            with path.open(encoding="utf-8", errors="replace") as handle:
+                for line in handle:
+                    try:
+                        row = json.loads(line)
+                    except (ValueError, RecursionError):
+                        continue
+                    if not isinstance(row, dict):
+                        continue
+                    cmd = row.get("cmd")
+                    if isinstance(cmd, str):
+                        used.update(cmd.split()[:1])
+                    if row.get("decision") == "allow":
+                        has_allow = True
+                        ts = row.get("ts")
+                        if isinstance(ts, str):
+                            dates.append(ts[:10])
+        except OSError:
+            if path == log:
+                return None
+    return used, sorted(dates) if has_allow else None
