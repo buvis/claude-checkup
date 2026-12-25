@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-config**: an approved settings fix now backs up the settings file first, logs the edit in the undo journal, and tells you to rotate a removed secret that the backup still holds.
 - **audit-spend**: see where tokens went over the last 14 days (cost shares by token class, boot context, model mix, top sessions, projects), with findings for prefix, session and tier drift; input it cannot read is reported.
 - **audit-claude-config**: the full audit now also runs audit-spend.
-- **audit-frictions**: see which tool errors and hook blocks recur over the last 30 days, per project and with whole messages, with findings for hook-blocked commands, contended files and edits before a read; input it cannot read is reported, and a run that can open no transcript fails.
+- **audit-frictions**: see which tool errors and hook blocks recur over the last 30 days, per project and with whole messages, with findings for hook-blocked commands, contended files and edits before a read; input it cannot read is reported, and a run that can open no transcript fails and says why.
 - **audit-claude-config**: the full audit now also runs audit-frictions.
 
 ### Changed

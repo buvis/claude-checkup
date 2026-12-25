@@ -219,7 +219,11 @@ def _check_scan(scan: Scan, root: Path, project: str | None) -> None:
     """Refuse to report on a scan that read nothing."""
     if not scan.files:
         match = f" for project {project!r}" if project is not None else ""
-        raise ValueError(f"no transcript scanned under {root}{match}")
+        unreadable = ""
+        if scan.unreadable_files:
+            first = scan.unreadable_files[0]["reason"]
+            unreadable = f": {len(scan.unreadable_files)} unreadable, e.g. {first}"
+        raise ValueError(f"no transcript scanned under {root}{match}{unreadable}")
 
 
 def _ranked(counts: dict) -> list:

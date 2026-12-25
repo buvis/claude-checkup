@@ -558,7 +558,8 @@ def test_scan_that_could_open_no_transcript_fails(box: Sandbox, args: tuple) -> 
 
     assert code == 1
     assert out == ""
-    assert err.strip()
+    assert "2 unreadable" in err
+    assert "Permission denied" in err
     assert box.reports() == []
 
 
