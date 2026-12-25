@@ -242,8 +242,8 @@ NEGATION = r"\b(no|not|never|neither|nor)\b|n't\b"
 REPLACES = NEGATION + r"|\binstead\b|\bin place of\b|\breplac"
 
 
-def step_lines(number):
-    lines = FILESYSTEM_SKILL.read_text(encoding="utf-8").splitlines()
+def step_lines(number, path=FILESYSTEM_SKILL):
+    lines = path.read_text(encoding="utf-8").splitlines()
     heading = f"## Step {number}:"
     starts = [i for i, line in enumerate(lines) if line.startswith(heading)]
     assert len(starts) == 1
@@ -252,14 +252,14 @@ def step_lines(number):
     return body[:end]
 
 
-def step_prose(number):
-    return normalize(" ".join(step_lines(number))).lower()
+def step_prose(number, path=FILESYSTEM_SKILL):
+    return normalize(" ".join(step_lines(number, path))).lower()
 
 
-def step_blocks(number):
+def step_blocks(number, path=FILESYSTEM_SKILL):
     """Each list item or paragraph of the step, lowercased."""
     blocks = [[]]
-    for line in step_lines(number):
+    for line in step_lines(number, path):
         text = line.strip()
         if re.match(r"([-*]|\d+\.) ", text):
             blocks.append([text])
@@ -372,3 +372,100 @@ def test_filesystem_cleanup_still_needs_confirmation():
 )
 def test_filesystem_step_4_points_at_the_contract_without_restating_it(restated):
     assert restated not in step_prose(4)
+
+
+SKILLS = Path(__file__).resolve().parents[2] / "skills"
+CONFIG_SKILL = SKILLS / "audit-config" / "SKILL.md"
+CLAUDE_CONFIG_SKILL = SKILLS / "audit-claude-config" / "SKILL.md"
+# Anything inside one sentence: the dot in `settings.json` does not end it.
+GAP = r"(?:[^.;]|[.;](?! ))*"
+
+
+def config_sentences():
+    return sentences(step_prose(3, CONFIG_SKILL))
+
+
+def test_config_step_3_cites_the_contract_without_restating_it():
+    prose = normalize(" ".join(step_lines(3, CONFIG_SKILL)))
+    assert PLUGIN_CONVENTIONS in prose
+    assert prose.count("reference/conventions.md") == prose.count(PLUGIN_CONVENTIONS)
+    for restated in ("| kind |", "mv -n", "cp -p", "test ! -e"):
+        assert restated not in prose
+
+
+def test_config_step_3_names_the_backup_path_and_the_journal():
+    prose = step_prose(3, CONFIG_SKILL)
+    assert "settings-backup" in prose
+    assert JOURNAL_NAME in prose
+
+
+def test_config_step_3_backs_up_then_edits_then_journals():
+    prose = step_prose(3, CONFIG_SKILL)
+    whole = r"\b(whole|entire|full|complete)\b"
+    copy = r"\b(copy|back up)\b"
+    in_order = (
+        rf"{copy}{GAP}{whole}|{whole}{GAP}{copy}",
+        rf"\b(confirm|verify|check)\w*\b{GAP}\bexists?\b",
+        # an instruction to edit, not the noun in "the edit" or `settings-edit`
+        r"(?<![-`\w])(?<!the )(?<!a )(edit|apply)\b|\bmake the (edit|change)\b",
+        r"\bjournal|checkup-undo-log|`settings-edit`",
+    )
+    position = 0
+    for pattern in in_order:
+        found = re.compile(pattern).search(prose, position)
+        assert found, f"missing or out of order: {pattern}"
+        position = found.end()
+    journal = r"\bjournal|checkup-undo-log"
+    assert [s for s in config_sentences() if has_all(s, journal, "`settings-edit`")]
+
+
+def test_config_step_3_forbids_an_edit_without_a_backup():
+    saved = r"(backup|copy)"
+    never = r"(do not|don't|never|must not)"
+    rule = (
+        r"no backup, no edit"
+        rf"|{never} edit{GAP}\b(without|unless|until)\b{GAP}{saved}"
+        rf"|(without|if)\b{GAP}{saved}{GAP}{never} edit"
+    )
+    assert [s for s in config_sentences() if re.search(rule, s)]
+
+
+def test_config_step_3_warns_that_the_backup_keeps_a_removed_secret():
+    kept = (
+        r"\b(backup|copy)\b",
+        r"\b(still|holds?|contains?|keeps?|retains?)\b",
+    )
+    told = (r"\b(tell|told|advise|warn|ask|remind)", r"\buser\b", r"\brotat")
+    blocks = [
+        b
+        for b in step_blocks(3, CONFIG_SKILL)
+        if has_all(b, r"\bsecret", r"\bremov|\bdelet|\bstrip")
+    ]
+    assert [
+        b
+        for b in blocks
+        if any(has_all(s, *kept) for s in sentences(b))
+        and any(has_all(s, *told) for s in sentences(b))
+    ]
+
+
+@pytest.mark.parametrize(
+    "patterns",
+    [
+        ("ask before editing `?settings\\.json",),
+        (r"\bcritical\b", r"\bhigh\b", r"\boffer", r"\bfix"),
+        (r"\bmedium\b", r"\blow\b", "may be intentional"),
+    ],
+    ids=["ask_first", "critical_high_fix_offer", "medium_low_may_be_intentional"],
+)
+def test_config_step_3_keeps_its_consent_guidance(patterns):
+    assert [s for s in config_sentences() if has_all(s, *patterns)]
+
+
+def test_claude_config_consent_line_cites_the_contract_from_the_plugin_root():
+    text = CLAUDE_CONFIG_SKILL.read_text(encoding="utf-8").strip()
+    last = normalize(re.split(r"\n\s*\n", text)[-1])
+    assert "consent boundary" in last
+    assert "ask before any change" in last
+    assert PLUGIN_CONVENTIONS in last
+    assert last.count("reference/conventions.md") == last.count(PLUGIN_CONVENTIONS)
