@@ -49,6 +49,17 @@ determine usage" finding.
 
 ## Step 3: Offer remediation
 
-Follow the consent/safety boundary in `reference/conventions.md`: for CRITICAL
+Follow the consent/safety boundary in
+`${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`: for CRITICAL
 and HIGH findings, offer the concrete fix (the `fix` field is ready to apply);
 for MEDIUM/LOW, note they may be intentional. Ask before editing settings.json.
+
+For each approved change, in this order:
+
+1. Copy the whole settings file to the `settings-backup` path named there.
+2. Confirm the copy exists. No backup, no edit.
+3. Edit the settings file.
+4. Journal the change in `checkup-undo-log.md` as `settings-edit`.
+
+If the change removes a secret, say that the backup still holds it. Tell the user
+to rotate it.

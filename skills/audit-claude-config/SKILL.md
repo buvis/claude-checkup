@@ -81,4 +81,4 @@ Saving the dated report is enough — do not try to diff against previous report
 - If CRITICAL findings exist: offer to fix them now.
 - Otherwise: "Setup is clean — consider scheduling periodic audits with `/schedule`."
 
-Follow the consent boundary in `reference/conventions.md`: ask before any change.
+Follow the consent boundary in `${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`: ask before any change.
