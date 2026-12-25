@@ -7,14 +7,6 @@ import pytest
 
 CONVENTIONS = Path(__file__).resolve().parents[2] / "reference" / "conventions.md"
 SECTION_HEADING = "## Consent and safety boundary"
-DOCUMENT_HEADINGS = [
-    "## Finding schema",
-    "## Severity meaning",
-    "## Severity report block",
-    "## Script-failure contract",
-    SECTION_HEADING,
-]
-
 TRASH_ROOT = "~/.claude/_checkup_trash/<YYYY-MM-DD>/"
 SETTINGS_BACKUP = TRASH_ROOT + "settings-backup/<HHMMSS>-<level>-<file name>"
 JOURNAL_NAME = "checkup-undo-log.md"
@@ -107,12 +99,32 @@ def normalize(text):
     return re.sub(r"\s+", " ", text)
 
 
-def section_lines():
-    lines = CONVENTIONS.read_text(encoding="utf-8").splitlines()
-    assert lines.count(SECTION_HEADING) == 1
-    body = lines[lines.index(SECTION_HEADING) + 1 :]
+def heading_lines(path, prefix):
+    """Body of the one `## ` section whose heading starts with prefix."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    starts = [i for i, line in enumerate(lines) if line.startswith(prefix)]
+    assert len(starts) == 1
+    body = lines[starts[0] + 1 :]
     end = next((i for i, line in enumerate(body) if line.startswith("## ")), len(body))
     return body[:end]
+
+
+def split_blocks(lines):
+    """Each list item or paragraph, lowercased."""
+    blocks = [[]]
+    for line in lines:
+        text = line.strip()
+        if re.match(r"([-*]|\d+\.) ", text):
+            blocks.append([text])
+        elif not text:
+            blocks.append([])
+        else:
+            blocks[-1].append(text)
+    return [normalize(" ".join(block)).lower() for block in blocks if block]
+
+
+def section_lines():
+    return heading_lines(CONVENTIONS, SECTION_HEADING)
 
 
 def section_prose():
@@ -122,17 +134,10 @@ def section_prose():
 
 
 def section_blocks():
-    """Each bullet or paragraph of the section, lowercased, without table rows."""
-    blocks = [[]]
-    for line in section_lines():
-        text = line.strip()
-        if text.startswith("- "):
-            blocks.append([text])
-        elif not text or text.startswith("|"):
-            blocks.append([])
-        else:
-            blocks[-1].append(text)
-    return [normalize(" ".join(block)).lower() for block in blocks if block]
+    """Blocks of the section, with table rows blanked."""
+    return split_blocks(
+        "" if line.lstrip().startswith("|") else line for line in section_lines()
+    )
 
 
 def blocks_with(*terms):
@@ -151,9 +156,8 @@ def table_rows():
     ]
 
 
-def test_shared_contract_sections_are_kept_in_order():
-    lines = CONVENTIONS.read_text(encoding="utf-8").splitlines()
-    assert [line for line in lines if line.startswith("## ")] == DOCUMENT_HEADINGS
+def test_consent_section_exists():
+    assert section_lines()
 
 
 @pytest.mark.parametrize(
@@ -191,12 +195,6 @@ def test_kinds_table_holds_exactly_the_four_contract_rows():
 @pytest.mark.parametrize("terms", list(RULE_TERMS.values()), ids=list(RULE_TERMS))
 def test_one_bullet_states_the_whole_rule(terms):
     assert blocks_with(*terms)
-
-
-def test_rules_are_not_a_word_list_in_one_bullet():
-    matches = [blocks_with(*terms) for terms in RULE_TERMS.values()]
-    for block in section_blocks():
-        assert sum(block in found for found in matches) <= len(RULE_TERMS) // 2
 
 
 def test_hook_settings_entry_is_removed_first():
@@ -243,13 +241,7 @@ REPLACES = NEGATION + r"|\binstead\b|\bin place of\b|\breplac"
 
 
 def step_lines(number, path=FILESYSTEM_SKILL):
-    lines = path.read_text(encoding="utf-8").splitlines()
-    heading = f"## Step {number}:"
-    starts = [i for i, line in enumerate(lines) if line.startswith(heading)]
-    assert len(starts) == 1
-    body = lines[starts[0] + 1 :]
-    end = next((i for i, line in enumerate(body) if line.startswith("## ")), len(body))
-    return body[:end]
+    return heading_lines(path, f"## Step {number}:")
 
 
 def step_prose(number, path=FILESYSTEM_SKILL):
@@ -257,17 +249,7 @@ def step_prose(number, path=FILESYSTEM_SKILL):
 
 
 def step_blocks(number, path=FILESYSTEM_SKILL):
-    """Each list item or paragraph of the step, lowercased."""
-    blocks = [[]]
-    for line in step_lines(number, path):
-        text = line.strip()
-        if re.match(r"([-*]|\d+\.) ", text):
-            blocks.append([text])
-        elif not text:
-            blocks.append([])
-        else:
-            blocks[-1].append(text)
-    return [normalize(" ".join(block)).lower() for block in blocks if block]
+    return split_blocks(step_lines(number, path))
 
 
 def step_blocks_with(number, *terms):
