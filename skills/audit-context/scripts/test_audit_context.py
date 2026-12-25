@@ -1,7 +1,14 @@
 """Tests for audit_context.run(): classification, totals, settings exclusion."""
 
+import builtins
+import errno
+import io
 import json
+import os
+import signal
 from pathlib import Path
+
+import pytest
 
 import audit_context
 
@@ -104,3 +111,141 @@ def test_closed_fence_splits_frontmatter_from_body(tmp_path):
     fm, body = audit_context._split_frontmatter(good)
     assert fm > 0
     assert body > 0
+
+
+def _config_with_neighbour(config: Path) -> Path:
+    # a project CLAUDE.md shares the basename and must be unaffected
+    proj = config / "projects" / "-proj"
+    proj.mkdir(parents=True)
+    (proj / "CLAUDE.md").write_text("project memory words here")
+    return config / "CLAUDE.md"
+
+
+def _record_opens(monkeypatch, target: Path, refuse: bool = False) -> list:
+    """Record every open of target; with refuse, fail it instead of blocking."""
+    opened = []
+    real_open = io.open
+
+    def spy(file, *args, **kwargs):
+        if not isinstance(file, int) and os.fsdecode(file) == str(target):
+            opened.append(file)
+            if refuse:
+                raise OSError(errno.EIO, "test refuses to open this path")
+        return real_open(file, *args, **kwargs)
+
+    monkeypatch.setattr(io, "open", spy)
+    monkeypatch.setattr(builtins, "open", spy)
+    return opened
+
+
+def _fail_stat(monkeypatch, target: Path, code: int) -> None:
+    real_stat = Path.stat
+
+    def stat(self, *args, **kwargs):
+        if str(self) == str(target):
+            raise OSError(code, os.strerror(code), str(self))  # errno picks the subclass
+        return real_stat(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "stat", stat)
+
+
+def _is_skipped(res: dict, path: Path) -> bool:
+    return str(path) in res["skipped"]  # entries are full path strings
+
+
+def _assert_skipped_unopened(config: Path, baseline: dict, opened: list) -> None:
+    res = audit_context.run(config, mcp_tools=3, window=200_000)
+
+    assert _is_skipped(res, config / "CLAUDE.md")
+    assert not _is_skipped(res, config / "projects" / "-proj" / "CLAUDE.md")
+    assert res["components"] == baseline["components"]
+    assert res["totals"] == baseline["totals"]
+    assert opened == []
+
+
+@pytest.mark.parametrize("code", [errno.EACCES, errno.EIO])
+def test_claude_md_with_failing_stat_is_skipped_and_not_opened(tmp_path, monkeypatch, code):
+    target = _config_with_neighbour(tmp_path)
+    baseline = audit_context.run(tmp_path, mcp_tools=3, window=200_000)
+    target.write_text("alpha beta gamma")
+    _fail_stat(monkeypatch, target, code)
+    opened = _record_opens(monkeypatch, target)
+
+    _assert_skipped_unopened(tmp_path, baseline, opened)
+
+
+def test_claude_md_directory_is_skipped_and_not_opened(tmp_path, monkeypatch):
+    target = _config_with_neighbour(tmp_path)
+    baseline = audit_context.run(tmp_path, mcp_tools=3, window=200_000)
+    target.mkdir()
+    opened = _record_opens(monkeypatch, target)
+
+    _assert_skipped_unopened(tmp_path, baseline, opened)
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="os.mkfifo unavailable")
+def test_claude_md_fifo_is_skipped_and_not_opened(tmp_path, monkeypatch):
+    target = _config_with_neighbour(tmp_path)
+    baseline = audit_context.run(tmp_path, mcp_tools=3, window=200_000)
+    os.mkfifo(target)
+    opened = _record_opens(monkeypatch, target, refuse=True)
+
+    def on_alarm(signum, frame):
+        pytest.fail("audit blocked on the FIFO")
+
+    previous = signal.signal(signal.SIGALRM, on_alarm)  # covers opens below io.open
+    signal.alarm(10)
+    try:
+        _assert_skipped_unopened(tmp_path, baseline, opened)
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+@pytest.mark.parametrize("code", [errno.ENOENT, errno.ENOTDIR])
+def test_claude_md_reported_missing_by_stat_is_silent(tmp_path, monkeypatch, code):
+    target = _config_with_neighbour(tmp_path)
+    baseline = audit_context.run(tmp_path, mcp_tools=3, window=200_000)
+    target.write_text("alpha beta gamma")
+    _fail_stat(monkeypatch, target, code)
+    opened = _record_opens(monkeypatch, target)
+
+    res = audit_context.run(tmp_path, mcp_tools=3, window=200_000)
+
+    assert not _is_skipped(res, target)
+    assert res["components"] == baseline["components"]
+    assert opened == []
+
+
+@pytest.mark.parametrize("link_to", [None, "absent.md", "plain-file/child"])
+def test_absent_or_dangling_claude_md_is_silent(tmp_path, link_to):
+    target = _config_with_neighbour(tmp_path)
+    (tmp_path / "plain-file").write_text("x")
+    baseline = audit_context.run(tmp_path, mcp_tools=3, window=200_000)
+    if link_to is not None:
+        target.symlink_to(tmp_path / link_to)
+
+    res = audit_context.run(tmp_path, mcp_tools=3, window=200_000)
+
+    assert not _is_skipped(res, target)
+    assert res["components"] == baseline["components"]
+
+
+@pytest.mark.parametrize("words", [30, 900])
+def test_regular_claude_md_is_read_once_and_counted(tmp_path, monkeypatch, words):
+    target = _config_with_neighbour(tmp_path)
+    baseline = audit_context.run(tmp_path, mcp_tools=3, window=200_000)
+    target.write_text(" ".join(["word"] * words))
+    opened = _record_opens(monkeypatch, target)
+
+    res = audit_context.run(tmp_path, mcp_tools=3, window=200_000)
+
+    added = [c for c in res["components"] if c not in baseline["components"]]
+    assert len(added) == 1
+    assert len(res["components"]) == len(baseline["components"]) + 1
+    assert added[0]["classification"] == "always_loaded"
+    assert added[0]["tokens"] >= words  # scales with the file, not a constant
+    assert res["totals"]["loaded_overhead"] == (
+        baseline["totals"]["loaded_overhead"] + added[0]["tokens"])
+    assert not _is_skipped(res, target)
+    assert len(opened) == 1
