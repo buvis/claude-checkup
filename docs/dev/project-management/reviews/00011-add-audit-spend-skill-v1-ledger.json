@@ -1,0 +1,106 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The canary only proves that a file named for the running session exists: `session_ids` is filled before the file is parsed, so a running transcript with zero usable turns (unreadable, or schema drift such as a changed `type` value, which line 92 skips uncounted) still passes while older sessions supply the report",
+    "file": "skills/audit-spend/scripts/audit_spend.py:160",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Flooring the median before comparison suppresses a genuine budget breach. Contexts of 50000 and 50001 have a median of 50000.5. Preserve the exact median for metrics and comparison, round only the title and add a boundary test.",
+    "file": "skills/audit-spend/scripts/audit_spend.py:187",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "An invalid first main turn disappears before boot detection. A pre-window turn with missing usage followed by a valid recent turn incorrectly contributes boot context. Track the first main turn independently of usage validity and test this sequence.",
+    "file": "skills/audit-spend/scripts/audit_spend.py:100",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The single-session finding reports only a percentage and never identifies the largest session. Include its project and session in the fix text, preserving the required title, and assert both identifiers in the existing test.",
+    "file": "skills/audit-spend/scripts/audit_spend.py:252",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Direct report writes can truncate the previous same-day report before a write failure. Write a temporary sibling, replace the target after success and test that a failed write preserves the previous report.",
+    "file": "skills/audit-spend/scripts/audit_spend.py:388",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Raw model and path values containing pipes or newlines break Markdown tables. Escape cell delimiters and normalize line breaks during rendering. Add a fixture containing both characters.",
+    "file": "skills/audit-spend/scripts/audit_spend.py:311",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "No test renders the report with no first-turn context, so the `n/a` cells for median and p90 are never exercised",
+    "file": "skills/audit-spend/scripts/audit_spend.py:334",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The canary is skipped when `CLAUDE_CODE_SESSION_ID` is unset or empty, and nothing in `scanned` says it did not run",
+    "file": "skills/audit-spend/scripts/audit_spend.py:172",
+    "reason": "single-voice; the plan decision says that the canary applies only when the variable is set"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Error exits discard the fail-loud counters: if every row is invalid, stderr says only \"no usable turn in the window\" and gives no unparseable, invalid-usage or unreadable counts",
+    "file": "skills/audit-spend/scripts/audit_spend.py:170",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The PRD structure says SKILL.md does \"present + offer\" in the audit-filesystem shape, but it has no offer step (the PRD also says there is no consent path, so the intent is ambiguous)",
+    "file": "skills/audit-spend/SKILL.md:37",
+    "reason": "single-voice; the PRD says that there is no consent path, so there is nothing to offer"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The report labels every share as Opus-weighted, although model mix and sidechain turn share use turn counts. Distinguish weighted spend shares from turn shares in the explanatory sentence.",
+    "file": "skills/audit-spend/scripts/audit_spend.py:353",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The 100000-turn fixture does not establish performance over the approximately 5 GB real window. Run `time python3 skills/audit-spend/scripts/audit_spend.py --json-only` against the real configuration and confirm exit 0 within 60 seconds.",
+    "file": "skills/audit-spend/scripts/test_audit_spend.py:269",
+    "reason": "checked in cycle 1: exit 0 in 12.1 s on the real config dir (4602 files, 95237 turns)"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Confirm the authoring acceptance gate by running `python3 skills/audit-authoring/scripts/validate_skill.py skills/audit-spend` and checking for success.",
+    "file": "skills/audit-spend/SKILL.md:1",
+    "reason": "checked in cycle 1: validate_skill.py reports that the skill is valid"
+  }
+]
