@@ -55,3 +55,10 @@
 - Docs-only: the task names `lib/tests/test_skipped_input_contract.py`, but that file does not exist and the design plans no test for Step 5. No test covers the new wording.
 - The orchestrator corrected Ivan's wording: "Otherwise" could bind to the last bullet only, and context `skipped` entries have no reason to print.
 - "The count of the rest" means `sessions_unparseable` minus the sampled paths.
+
+## 8-11: Review cycle 1 rework
+
+- 8: the Step 5 FAIL rule is its own line above the clean verdict. Review (LOW, not fixed): `heading_lines` name, and `step_5_blocks()` read twice in the new test.
+- 9: a `ValueError` from `script.stat()` (NUL byte in the path) still counts as "not found"; no test covers it. Review (LOW, not fixed): private `_report_unparseable` imported across modules; one redundant parametrize.
+- 10: "never opened" is measured on `io.open` and `builtins.open`, not `os.open`.
+- 11: `test_audit_config.py` keeps its own older `config` fixture.
