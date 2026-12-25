@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import builtins
 import json
 import sys
-from pathlib import Path
 
 import pytest
 
@@ -25,31 +23,6 @@ BAD_INNER = "unreadable: 'utf-8' codec can't decode byte 0xe9 in position 2: inv
 HEALTHY = "# caf\u00e9\nnothing secret here\n".encode()
 SECRET_ON_LINE_1 = f"{SECRET}\n".encode()
 SECRET_ON_LINE_3 = f"# notes\n\ntoken: {SECRET}\n".encode()
-
-
-@pytest.fixture
-def config(tmp_path):
-    return tmp_path / "claude"
-
-
-@pytest.fixture
-def refuse_read(monkeypatch):
-    """Make every read of one path raise the given error; other paths read normally."""
-
-    def _refuse_read(path, error):
-        def refuse(real):
-            def _open(target, *args, **kwargs):
-                if str(target) == str(path):
-                    raise error
-                return real(target, *args, **kwargs)
-
-            return _open
-
-        # Refuse the read whichever file API is used; chmod would not stop root.
-        for owner, name in ((Path, "read_text"), (Path, "read_bytes"), (Path, "open"), (builtins, "open")):
-            monkeypatch.setattr(owner, name, refuse(getattr(owner, name)))
-
-    return _refuse_read
 
 
 def _project(config, name):

@@ -1,9 +1,7 @@
 """Tests for the settings loader's error channel and the report's scanned.skipped list."""
 
-import builtins
 import json
 import sys
-from pathlib import Path
 
 import pytest
 
@@ -46,33 +44,8 @@ DEEP = b"[" * 200000
 
 
 @pytest.fixture
-def config(tmp_path):
-    return tmp_path / "claude"
-
-
-@pytest.fixture
 def project(tmp_path):
     return tmp_path / "repo"
-
-
-@pytest.fixture
-def refuse_read(monkeypatch):
-    """Make every read of one path raise the given error; other paths read normally."""
-
-    def _refuse_read(path, error):
-        def refuse(real):
-            def _open(target, *args, **kwargs):
-                if str(target) == str(path):
-                    raise error
-                return real(target, *args, **kwargs)
-
-            return _open
-
-        # Refuse the read whichever file API is used; chmod would not stop root.
-        for owner, name in ((Path, "read_text"), (Path, "read_bytes"), (Path, "open"), (builtins, "open")):
-            monkeypatch.setattr(owner, name, refuse(getattr(owner, name)))
-
-    return _refuse_read
 
 
 def _unparseable(result):

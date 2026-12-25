@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import builtins
 import json
 import os
 import sys
@@ -23,31 +22,6 @@ BAD_START = "unreadable: 'utf-8' codec can't decode byte 0xff in position 0: inv
 BAD_INNER_BYTES = b"# \xe9 \nprint(1)\n"
 BAD_INNER = "unreadable: 'utf-8' codec can't decode byte 0xe9 in position 2: invalid continuation byte"
 HEALTHY = "# caf\u00e9\nprint(1)\n".encode()
-
-
-@pytest.fixture
-def config(tmp_path):
-    return tmp_path / "claude"
-
-
-@pytest.fixture
-def refuse_read(monkeypatch):
-    """Make every read of one path raise the given error; other paths read normally."""
-
-    def _refuse_read(path, error):
-        def refuse(real):
-            def _open(target, *args, **kwargs):
-                if str(target) == str(path):
-                    raise error
-                return real(target, *args, **kwargs)
-
-            return _open
-
-        # Refuse the read whichever file API is used; chmod would not stop root.
-        for owner, name in ((Path, "read_text"), (Path, "read_bytes"), (Path, "open"), (builtins, "open")):
-            monkeypatch.setattr(owner, name, refuse(getattr(owner, name)))
-
-    return _refuse_read
 
 
 @pytest.fixture
