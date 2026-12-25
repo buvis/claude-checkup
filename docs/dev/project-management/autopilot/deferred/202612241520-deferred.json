@@ -161,6 +161,13 @@
       "detail": "module_drift; note /Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/autopilot/split-notes/00011-add-audit-spend-skill-v1.md",
       "op_id": "c4c2f917a8d7",
       "prd": "00011-add-audit-spend-skill-v1.md"
+    },
+    {
+      "type": "stall",
+      "site": "plan_expansion",
+      "detail": "module_drift 2 > 1 (. [README.md, CHANGELOG.md], skills/audit-claude-config); note docs/dev/project-management/autopilot/split-notes/00012-add-audit-frictions-skill-v1.md; fix: list README.md and skills/audit-claude-config/SKILL.md in the PRD Repository Structure, or set plan_expansion: allow",
+      "op_id": "487d06b11f22",
+      "prd": "00012-add-audit-frictions-skill-v1.md"
     }
   ]
 }

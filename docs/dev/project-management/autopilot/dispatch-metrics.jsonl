@@ -236,3 +236,5 @@
 {"kind":"handoff","site":"build","edge":"leave","at":1798156845,"phase":"build","prd":"00009-fix-false-audit-signals-v1.md"}
 {"kind":"handoff","site":"build","edge":"resume","at":1798156852,"phase":"build","prd":"00011-add-audit-spend-skill-v1.md"}
 {"kind":"handoff","site":"build","edge":"leave","at":1798156949,"phase":"build","prd":"00011-add-audit-spend-skill-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798156954,"phase":"build","prd":"00012-add-audit-frictions-skill-v1.md"}
+{"kind":"handoff","site":"build","edge":"leave","at":1798157053,"phase":"build","prd":"00012-add-audit-frictions-skill-v1.md"}
