@@ -28,7 +28,7 @@ Generated: 2026-12-24
 - hold: 00016 (stalled, sub_skill_fail: design failed twice; drafts in designs/00016-...-design-failed*.md, 3 open blockers with fixes listed)
 - hold: 00017 (stalled, clarification: prerequisite PRD 00001 is not done; finish 00001, then move back to backlog/)
 - hold: 00018 (stalled, sub_skill_fail: design failed twice; draft in designs/00018-...-design-failed.md with 1 open blocker and its proposed fix)
-- [ ] 00019-fix-false-config-audit-signals-v1 (wip)
+- [x] 00019-fix-false-config-audit-signals-v1 (1 cycle) - unused Bash grants judged from warden's audit log (needs `auditAllowDecisions: true` for a LOW verdict), deny lists merged across settings levels; the allow-row gate is deferred for your call
 - [ ] 00020-00022 (backlog)
 - hold: 00001 (safe-delete remediation; PRD 00017 reuses its contract), 00003, 00005 (cap_critical, custody pending), 00008 (cap_regression, 4 open high findings in lib/frontmatter.py), 00009 (stalled, plan_expansion), 00010, 00011 (stalled, plan_expansion), 00012 (stalled, plan_expansion), 00023-00030 (triage)
 
