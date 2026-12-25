@@ -31,7 +31,7 @@ Generated: 2026-12-24
 - [x] 00019-fix-false-config-audit-signals-v1 (1 cycle) - unused Bash grants judged from warden's audit log (needs `auditAllowDecisions: true` for a LOW verdict), deny lists merged across settings levels; the allow-row gate is deferred for your call
 - hold: 00020 (stalled, sub_skill_fail: design failed twice; draft in designs/00020-...-design-failed.md with 1 open blocker and its proposed fix)
 - hold: 00021 (stalled, sub_skill_fail: design failed twice; draft in designs/00021-...-design-failed.md with 1 open blocker and its proposed fix)
-- [ ] 00022-add-mcp-connector-justification-rubric-v1 (backlog)
+- [ ] 00022-add-mcp-connector-justification-rubric-v1 (wip)
 - hold: 00001 (safe-delete remediation; PRD 00017 reuses its contract), 00003, 00005 (cap_critical, custody pending), 00008 (cap_regression, 4 open high findings in lib/frontmatter.py), 00009 (stalled, plan_expansion), 00010, 00011 (stalled, plan_expansion), 00012 (stalled, plan_expansion), 00023-00030 (triage)
 
 Observations: `_find_line` in checks_permissions.py starts at the first `allow` key in the file, not necessarily `permissions.allow` (LOW, left open).
