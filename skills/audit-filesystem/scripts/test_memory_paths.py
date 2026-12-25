@@ -168,6 +168,7 @@ def test_config_dir_behind_a_symlink_is_recognized_by_both_names(config, tmp_pat
         "~/gone/a.md:12:5",
         "~/gone/a.md:12-20:5",
         "~/gone/a.md#anchor",
+        "~/gone/a.md#intro...",
         "see ~/gone/a.md.",
         "see ~/gone/a.md:",
         "see ~/gone/a.md!",

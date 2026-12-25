@@ -66,7 +66,7 @@ def _missing_paths(text: str, config: Path) -> Iterator[tuple[int, str, str]]:
         for chunk in line.split():
             for match in _PATH.finditer(chunk):
                 # "..." is tested here: the trailing-dot strip below would remove it.
-                if "://" in chunk[:match.start()] or "..." in match.group():
+                if "://" in chunk[:match.start()] or "..." in _SUFFIX.sub("", match.group()):
                     continue
                 token = _SUFFIX.sub("", match.group().rstrip(".:!]")).rstrip(".:")
                 if token in seen:
