@@ -1,0 +1,122 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Existing files are reported as missing: the path token stops at `(` `)` `,` `;` or an apostrophe, so existing `report(1).txt` and `a,b.txt` give LOW \"missing path .../report\" and \".../a\" (reproduced with mocked stat/listdir). The sibling fallback only covers names cut at a space",
+    "file": "skills/audit-filesystem/scripts/checks_memory.py:27",
+    "reason": "single-voice; the reviewed design records names cut at these delimiters as an accepted limit"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Missing cited paths are silently skipped when written as `**~/x**`, `_~/x_`, `<~/x>`, `{~/x}`, `file:~/x`, or followed by `?` (all reproduced, no finding). SKILL.md Step 3 now has the model review only flagged paths, so nothing else catches these",
+    "file": "skills/audit-filesystem/scripts/checks_memory.py:27",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Spec requires the citing line quoted verbatim in each contradiction finding, but a second or later missing path on a line gets only \"cited on the same line as X\". Findings sort by title, so it can appear before or apart from the one holding the quote, and a test pins this behaviour (skills/audit-filesystem/scripts/test_memory_paths.py:94)",
+    "file": "skills/audit-filesystem/scripts/checks_memory.py:154",
+    "reason": "single-voice; the reviewed design quotes each citing line once and points further tokens to it"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Archive discovery can raise PermissionError on Python 3.9 when an archive symlink points inside an inaccessible directory. Handle the failed probe explicitly and test that the audit continues without recommending an unverified destination.",
+    "file": "skills/audit-filesystem/scripts/checks_projects.py:35",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The symlink test accepts either the original or resolved source path, although the contract requires the original. Replace the either-or assertion with `assert source == str(pdir)`.",
+    "file": "skills/audit-filesystem/scripts/test_orphan_projects.py:153",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "No test covers multiple candidates in one whitespace-delimited chunk. Add `[~/gone/a.md](~/gone/b.md)` and assert both findings and their citation text.",
+    "file": "skills/audit-filesystem/scripts/test_memory_paths.py:94",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The recorded assumptions identify a conflict between the prescribed plain `mv` and the cleanup convention requiring `mv -n`. Compare both generated commands with the PRD 00001 collision rule using an existing same-named empty destination directory.",
+    "file": "docs/dev/project-management/meta/assumptions.md:24",
+    "reason": "single-voice; checked in cycle 1: plain mv replaces an empty destination dir and refuses a non-empty one, so nothing is lost; the design pins plain mv"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The new memory activity probe inherits the previously recorded malformed-index risk. Run `check_memory` with a valid memory and separately an undecodable index and an index containing `\"entries\": 1`. Check that both audits complete.",
+    "file": "skills/audit-filesystem/scripts/checks_memory.py:134",
+    "reason": "single-voice; checked in cycle 1: both audits crash on such an index, but check_projects reads the same index first and already crashed on it before this PRD; the design puts it out of scope"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "[MECH] Three touched tests pass against the base revision. They preserve index precedence, project isolation and top-level transcript selection. These behaviors predate the dormancy fix.",
+    "file": "lib/tests/test_claude_paths.py:182",
+    "reason": "the tests guard behavior that must not change and pass on the old code by design"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "[MECH] Nine touched cases pass against the base revision. They preserve existing dormancy, unresolved-source and age-window behavior outside the changed verdicts.",
+    "file": "skills/audit-filesystem/scripts/test_filesystem.py:93",
+    "reason": "the tests guard behavior that must not change and pass on the old code by design"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "[MECH] Four touched cases pass against the base revision. Empty-project handling and the audit's read-only behavior predate the fix-text change.",
+    "file": "skills/audit-filesystem/scripts/test_orphan_projects.py:173",
+    "reason": "the tests guard behavior that must not change and pass on the old code by design"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The loop variable `age` shadows the parametrized `age` argument of the same test; rename it to `transcript_age`",
+    "file": "skills/audit-filesystem/scripts/test_memory_paths.py:70",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Carve-outs the spec does not list: absolute paths under /tmp, /private/tmp and /var/folders (outside the config dir), single-segment absolute paths, and paths whose first directory does not exist are never checked. A removed scratch or spike dir in temp is therefore never flagged, and SKILL.md does not mention these limits",
+    "file": "skills/audit-filesystem/scripts/checks_memory.py:76",
+    "reason": "single-voice; the reviewed design lists these skip rules"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Memory files are stat'ed and read with no error guard: a dangling `*.md` symlink, an unreadable file, or a directory named `*.md` crashes the whole filesystem audit instead of being reported (conventions.md \"Skipped-input contract\"). This looks older than this change (read from the code, not reproduced)",
+    "file": "skills/audit-filesystem/scripts/checks_memory.py:138",
+    "reason": "single-voice; older than this PRD"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "A directory named `*.jsonl` contributes its mtime as activity. The reviewed design explicitly includes every matching entry and records this limitation, so changing the selection rule exceeds the approved contract.",
+    "file": "lib/claude_paths.py:156",
+    "reason": "single-voice; the reviewed design records it as an accepted limit"
+  }
+]
