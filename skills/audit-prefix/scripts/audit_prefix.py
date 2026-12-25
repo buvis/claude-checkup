@@ -19,10 +19,11 @@ if not _LIB.is_dir():
 if str(_LIB) not in sys.path:
     sys.path.insert(0, str(_LIB))
 
-from claude_paths import config_dir
+from claude_paths import config_dir, iter_jsonl_numbered
 from findings import Finding, to_dict
 
 DEFAULT_BUDGET = 50_000
+ERROR_TAIL = 2000
 USAGE_KEYS = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
 PROBE_NOTE = "Measured from a fresh probe session; the probe costs one API call."
 SKIP_NOTE = (
@@ -44,9 +45,14 @@ def run_probe(project: Path) -> Path:
         subprocess.run(
             ["claude", "-p", "reply ok"],
             cwd=project, timeout=120, check=True, capture_output=True,
+            stdin=subprocess.DEVNULL,
         )
     except (OSError, subprocess.SubprocessError) as error:
-        raise ProbeError(f"live probe failed: {error}") from error
+        output = getattr(error, "stderr", None) or getattr(error, "stdout", None)
+        tail = (output or "")[-ERROR_TAIL:]
+        if isinstance(tail, bytes):
+            tail = tail.decode("utf-8", errors="replace")
+        raise ProbeError(f"live probe failed: {error}\n{tail}".rstrip()) from error
     created = set(transcripts.glob("*.jsonl")) - before
     if not created:
         raise ProbeError(f"live probe wrote no transcript in {transcripts}")
@@ -64,27 +70,29 @@ def _newest_transcript(project: Path) -> Path:
     return max(transcripts, key=lambda p: p.stat().st_mtime)
 
 
-def _json_objects(path: Path) -> list[dict]:
-    rows = []
-    for line in path.read_text(encoding="utf-8").split("\n"):
-        try:
-            row = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        if isinstance(row, dict):
-            rows.append(row)
-    return rows
+def _first_assistant(transcript: Path) -> dict:
+    """First assistant record; a malformed line before it is an error."""
+    with transcript.open(encoding="utf-8") as handle:
+        for line_no, line in enumerate(handle, start=1):
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError as error:
+                raise ValueError(
+                    f"malformed line {line_no} in {transcript}") from error
+            if isinstance(row, dict) and row.get("type") == "assistant":
+                return row
+    return {}
 
 
 def _prefix_tokens(transcript: Path) -> int:
     """Input-side tokens of the first assistant message."""
-    rows = _json_objects(transcript)
-    first = next((r for r in rows if r.get("type") == "assistant"), {})
-    message = first.get("message")
+    message = _first_assistant(transcript).get("message")
     usage = message.get("usage") if isinstance(message, dict) else None
     if isinstance(usage, dict):
         counts = [usage.get(key, 0) for key in USAGE_KEYS]
-        if all(isinstance(count, int) for count in counts) and sum(counts):
+        if all(type(count) is int and count >= 0 for count in counts) and sum(counts):
             return sum(counts)
     raise ValueError(f"no usable usage on the first assistant message in {transcript}")
 
@@ -93,21 +101,31 @@ def _size(path: Path) -> int:
     return path.stat().st_size if path.is_file() else 0
 
 
+def _plugin_count(settings_file: Path) -> int:
+    """Enabled plugins; an unusable settings file warns and counts as zero."""
+    if not settings_file.is_file():
+        return 0
+    try:
+        settings = json.loads(settings_file.read_text(encoding="utf-8"))
+        if not isinstance(settings, dict):
+            raise ValueError("not a JSON object")
+        plugins = settings.get("enabledPlugins", {})
+        if not isinstance(plugins, dict):
+            raise ValueError("enabledPlugins is not an object")
+    except (OSError, ValueError) as error:
+        print(f"audit-prefix: ignoring {settings_file}: {error}", file=sys.stderr)
+        return 0
+    return sum(value is True for value in plugins.values())
+
+
 def _columns(project: Path) -> dict:
     config = config_dir()
     rules = [config / "CLAUDE.md", config / "AGENTS.md", *config.glob("rules/*.md")]
-    settings_file = config / "settings.json"
-    settings = (
-        json.loads(settings_file.read_text(encoding="utf-8"))
-        if settings_file.is_file()
-        else {}
-    )
     return {
         "rules_bytes": sum(_size(path) for path in rules),
         "memory_bytes": _size(_project_dir(project) / "memory" / "MEMORY.md"),
         "skill_count": sum(path.is_dir() for path in config.glob("skills/*")),
-        "plugin_count": sum(
-            v is True for v in settings.get("enabledPlugins", {}).values()),
+        "plugin_count": _plugin_count(config / "settings.json"),
     }
 
 
@@ -116,6 +134,13 @@ def _finding(severity: str, title: str, fix: str) -> dict:
 
 
 def _findings(tokens: int, budget: int, previous: dict | None) -> list[dict]:
+    if previous is None:
+        over = f", exceeds budget {budget}" if tokens > budget else ""
+        return [_finding(
+            "INFO",
+            f"prefix baseline recorded: {tokens} tokens{over}",
+            "Run the audit again later to detect growth.",
+        )]
     findings = []
     if tokens > budget:
         findings.append(_finding(
@@ -123,13 +148,7 @@ def _findings(tokens: int, budget: int, previous: dict | None) -> list[dict]:
             f"boot prefix {tokens} exceeds budget {budget}",
             "Trim rules, memory, skills or plugins, or raise the limit with --budget.",
         ))
-    if previous is None:
-        findings.append(_finding(
-            "INFO",
-            f"prefix baseline recorded: {tokens} tokens",
-            "Run the audit again later to detect growth.",
-        ))
-    elif previous["tokens"] and tokens * 10 > previous["tokens"] * 11:
+    if previous["tokens"] and tokens * 10 > previous["tokens"] * 11:
         percent = round((tokens / previous["tokens"] - 1) * 100)
         findings.append(_finding(
             "LOW",
@@ -137,6 +156,28 @@ def _findings(tokens: int, budget: int, previous: dict | None) -> list[dict]:
             "Review what was added to rules, memory, skills and plugins.",
         ))
     return findings
+
+
+def _previous_row(history: Path, project: str) -> dict | None:
+    """Newest history row of `project` with a usable token count and timestamp."""
+    previous = None
+    if history.exists():
+        for _, row in iter_jsonl_numbered(history):
+            if (row.get("project") == project
+                    and type(row.get("tokens")) is int
+                    and isinstance(row.get("ts"), str)):
+                previous = row
+    return previous
+
+
+def _append_row(history: Path, row: dict) -> None:
+    history.parent.mkdir(parents=True, exist_ok=True)
+    with history.open("a+b") as handle:
+        if handle.tell():
+            handle.seek(-1, os.SEEK_END)
+            if handle.read(1) != b"\n":
+                handle.write(b"\n")
+        handle.write((json.dumps(row) + "\n").encode("utf-8"))
 
 
 def _render(report: dict) -> str:
@@ -168,15 +209,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skip-probe", action="store_true")
     parser.add_argument("--json-only", action="store_true")
     args = parser.parse_args(argv)
-    project = Path(os.path.abspath(args.project or config_dir()))
+    project = Path(os.path.realpath(args.project or config_dir()))
 
     try:
         find_transcript = _newest_transcript if args.skip_probe else run_probe
         tokens = _prefix_tokens(find_transcript(project))
         columns = _columns(project)
-        rows = _json_objects(args.history) if args.history.exists() else []
-        previous = next(
-            (r for r in reversed(rows) if r.get("project") == str(project)), None)
+        previous = _previous_row(args.history, str(project))
         row = {
             "ts": datetime.now(timezone.utc).isoformat(),
             "project": str(project),
@@ -184,9 +223,7 @@ def main(argv: list[str] | None = None) -> int:
             "budget": args.budget,
             "mode": "skip-probe" if args.skip_probe else "probe",
         }
-        args.history.parent.mkdir(parents=True, exist_ok=True)
-        with args.history.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(row) + "\n")
+        _append_row(args.history, row)
     except (ProbeError, OSError, ValueError) as error:
         print(f"audit-prefix: {error}", file=sys.stderr)
         return 1

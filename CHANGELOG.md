@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **audit-prefix**: measure the boot prefix of a fresh session against a token budget and get warned when it grows.
+- **audit-prefix**: measure the boot prefix of a fresh session against a token budget and get warned when it grows; a first run only records the baseline.
 
 ### Changed
 
