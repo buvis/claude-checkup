@@ -146,11 +146,14 @@ def _add_file(scan: Scan, path: Path, project: str, session: str, main_file: boo
 def _transcripts(scan: Scan, root: Path) -> list:
     """Every *.jsonl below a project; unlike glob, records unreadable directories."""
     def record(error: OSError) -> None:
-        scan.unreadable_files.append({"file": error.filename, "reason": str(error)})
+        # A stray file or a dangling link under root holds no transcripts.
+        if not isinstance(error, (NotADirectoryError, FileNotFoundError)):
+            scan.unreadable_files.append({"file": error.filename, "reason": str(error)})
 
     # Walking each project, not root, keeps symlinked project directories.
+    # No is_dir() filter: it hides (3.14) or raises (3.9) on an unreachable link target.
     return sorted(Path(folder) / name
-                  for project in root.glob("*") if project.is_dir()
+                  for project in root.glob("*")
                   for folder, _, names in os.walk(project, onerror=record)
                   for name in names if name.endswith(".jsonl"))
 

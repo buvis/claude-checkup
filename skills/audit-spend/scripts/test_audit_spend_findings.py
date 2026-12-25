@@ -180,6 +180,22 @@ def test_unreadable_directory_is_reported_not_dropped(box: Sandbox) -> None:
     assert [f["severity"] for f in result["findings"]] == ["INFO"]
 
 
+def test_symlinked_project_that_cannot_be_reached_is_reported(box: Sandbox) -> None:
+    box.spread(20)
+    vault = box.config / "vault"
+    (vault / "project").mkdir(parents=True)
+    link = box.config / "projects" / "-linked"
+    link.symlink_to(vault / "project")
+    vault.chmod(0)
+    try:
+        result = box.scan("--json-only")
+    finally:
+        vault.chmod(0o755)
+
+    assert [u["file"] for u in result["scanned"]["unreadable_files"]] == [str(link)]
+    assert [f["severity"] for f in result["findings"]] == ["INFO"]
+
+
 def test_stray_file_among_projects_is_not_an_unreadable_directory(box: Sandbox) -> None:
     box.spread(20)
     (box.config / "projects" / ".DS_Store").write_bytes(b"x")
