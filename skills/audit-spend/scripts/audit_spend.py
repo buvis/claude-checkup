@@ -143,9 +143,21 @@ def _add_file(scan: Scan, path: Path, project: str, session: str, main_file: boo
             scan.first_contexts.append(sum(tokens) - tokens[1])
 
 
+def _transcripts(scan: Scan, root: Path) -> list:
+    """Every *.jsonl below a project; unlike glob, records unreadable directories."""
+    def record(error: OSError) -> None:
+        scan.unreadable_files.append({"file": error.filename, "reason": str(error)})
+
+    # Walking each project, not root, keeps symlinked project directories.
+    return sorted(Path(folder) / name
+                  for project in root.glob("*")
+                  for folder, _, names in os.walk(project, onerror=record)
+                  for name in names if name.endswith(".jsonl"))
+
+
 def _walk(root: Path, cutoff: datetime) -> Scan:
     scan = Scan(cutoff)
-    for path in sorted(root.glob("*/**/*.jsonl")):
+    for path in _transcripts(scan, root):
         parts = path.relative_to(root).parts
         main_file = len(parts) == 2
         session = path.stem if main_file else parts[1]
@@ -370,7 +382,7 @@ def _positive_int(text: str) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--days", type=_positive_int, default=DEFAULT_DAYS)
-    parser.add_argument("--budget-prefix", type=int, default=DEFAULT_BUDGET_PREFIX)
+    parser.add_argument("--budget-prefix", type=_positive_int, default=DEFAULT_BUDGET_PREFIX)
     parser.add_argument("--json-only", action="store_true")
     args = parser.parse_args(argv)
     config = config_dir()

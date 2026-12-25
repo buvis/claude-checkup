@@ -173,6 +173,27 @@ def test_skipped_input_is_counted_and_reported_as_info(box: Sandbox) -> None:
     assert all(re.search(rf"\b{count}\b", text) for count in (7, 9, 3))
 
 
+def test_unreadable_directory_is_reported_not_dropped(box: Sandbox) -> None:
+    box.spread(20)
+    locked = box.write("-locked", "s.jsonl", [row("x", usage(inp=1))]).parent
+    locked.chmod(0)
+    try:
+        result = box.scan("--json-only")
+    finally:
+        locked.chmod(0o755)
+
+    assert [u["file"] for u in result["scanned"]["unreadable_files"]] == [str(locked)]
+    assert [f["severity"] for f in result["findings"]] == ["INFO"]
+
+
+@pytest.mark.parametrize("budget", ["0", "-1"])
+def test_budget_prefix_must_be_a_positive_integer(box: Sandbox, budget: str) -> None:
+    with pytest.raises(SystemExit) as raised:
+        box.run("--budget-prefix", budget)
+
+    assert raised.value.code == 2
+
+
 @pytest.mark.parametrize(
     "content",
     [b"{broken\n", b'{"type": "assistant", "message": {}}\n', b"\xff\xfe\x80\n"],
