@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import re
+import stat
 from pathlib import Path
 
 from findings import Finding
@@ -61,17 +62,21 @@ def resolve_executable(command: str, config: Path) -> Path | None:
     return None
 
 
+def _report_unreadable(script: Path, exc: Exception, skipped: list[dict] | None) -> Finding:
+    entry = {"file": str(script), "reason": f"unreadable: {exc}"}
+    if skipped is not None and entry not in skipped:
+        skipped.append(entry)
+    return Finding("HIGH", "hook script exists but could not be read; not scanned - the hook likely fails at runtime too",
+                   "Fix the file's permissions or encoding, then re-run", str(script), audit="config")
+
+
 def _scan_script(script: Path, event: str, skipped: list[dict] | None = None) -> list[Finding]:
     try:
         lines = script.read_text(encoding="utf-8").splitlines()
     except (FileNotFoundError, NotADirectoryError):
         return []
     except (OSError, UnicodeDecodeError) as exc:
-        entry = {"file": str(script), "reason": f"unreadable: {exc}"}
-        if skipped is not None and entry not in skipped:
-            skipped.append(entry)
-        return [Finding("HIGH", "hook script exists but could not be read; not scanned - the hook likely fails at runtime too",
-                        "Fix the file's permissions or encoding, then re-run", str(script), audit="config")]
+        return [_report_unreadable(script, exc, skipped)]
     findings: list[Finding] = []
     src = str(script)
     for i, line in enumerate(lines, 1):
@@ -106,7 +111,14 @@ def check_hooks(settings: dict, source: str, config: Path,
         script = resolve_executable(cmd, config)
         if script is None:
             continue
-        if not script.is_file():
+        try:
+            is_script = stat.S_ISREG(script.stat().st_mode)
+        except (FileNotFoundError, NotADirectoryError, ValueError):
+            is_script = False
+        except OSError as exc:
+            findings.append(_report_unreadable(script, exc, skipped))
+            continue
+        if not is_script:
             findings.append(Finding("CRITICAL", f"hook script not found: {script}",
                                     "Remove the dead hook entry or restore the script",
                                     source, audit="config"))

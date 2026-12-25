@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **audit-config**: a hook script whose metadata cannot be read is now reported as unreadable and listed in `scanned.skipped` instead of crashing the audit or being called missing.
 - **audit-config**: an allow list is no longer reported as having no deny list when another global or project settings file defines one.
 - **audit-config**: unused permission grants are now judged from the warden audit log, so used Bash grants are no longer reported as unused, other tools' grants are reported as "usage not tracked", and no grant is called unused when the log records no allowed commands.
 - **audit-config**: permission grants the classifier cannot grade are now reported as INFO for manual review instead of being silently dropped, bare `Bash`/`Write`/`Edit`/`Read`/`WebFetch` grants are graded like their `(*)` forms, and `rm`, `dd` and `shred` grants are graded HIGH.

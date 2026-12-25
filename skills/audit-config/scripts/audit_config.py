@@ -51,7 +51,7 @@ def _merge(base: dict, overlay: dict) -> dict:
 
 def _load_settings(config: Path, project_dir: Path) -> tuple[list, list, list]:
     """Return (per_file, problems, skipped) for every settings file."""
-    from checks_security import settings_files
+    from checks_security import _report_unparseable, settings_files
     from findings import Finding
 
     per_file = []
@@ -62,11 +62,8 @@ def _load_settings(config: Path, project_dir: Path) -> tuple[list, list, list]:
         per_file.append((label, settings, raw))
         if error is None:
             continue
-        # Same Finding as iter_mcp_sources reports, so it is not added twice.
-        problem = Finding("HIGH", "audit input unparseable; results incomplete",
-                          "Repair the file, then re-run the audit", str(path), audit="config")
-        if problem not in problems:
-            problems.append(problem)
+        _report_unparseable(path, problems)
+        if not any(entry["file"] == str(path) for entry in skipped):
             skipped.append({"file": str(path), "reason": error})
     return per_file, problems, skipped
 
