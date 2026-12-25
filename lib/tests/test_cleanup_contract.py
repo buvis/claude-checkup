@@ -232,3 +232,143 @@ def test_destructive_commands_still_need_confirmation():
 )
 def test_existing_consent_bullet_is_kept(bullet):
     assert bullet in section_prose()
+
+
+FILESYSTEM_SKILL = (
+    Path(__file__).resolve().parents[2] / "skills" / "audit-filesystem" / "SKILL.md"
+)
+PLUGIN_CONVENTIONS = "${CLAUDE_PLUGIN_ROOT}/reference/conventions.md"
+NEGATION = r"\b(no|not|never|neither|nor)\b|n't\b"
+REPLACES = NEGATION + r"|\binstead\b|\bin place of\b|\breplac"
+
+
+def step_lines(number):
+    lines = FILESYSTEM_SKILL.read_text(encoding="utf-8").splitlines()
+    heading = f"## Step {number}:"
+    starts = [i for i, line in enumerate(lines) if line.startswith(heading)]
+    assert len(starts) == 1
+    body = lines[starts[0] + 1 :]
+    end = next((i for i, line in enumerate(body) if line.startswith("## ")), len(body))
+    return body[:end]
+
+
+def step_prose(number):
+    return normalize(" ".join(step_lines(number))).lower()
+
+
+def step_blocks(number):
+    """Each list item or paragraph of the step, lowercased."""
+    blocks = [[]]
+    for line in step_lines(number):
+        text = line.strip()
+        if re.match(r"([-*]|\d+\.) ", text):
+            blocks.append([text])
+        elif not text:
+            blocks.append([])
+        else:
+            blocks[-1].append(text)
+    return [normalize(" ".join(block)).lower() for block in blocks if block]
+
+
+def step_blocks_with(number, *terms):
+    return [b for b in step_blocks(number) if all(term in b for term in terms)]
+
+
+def sentences(text):
+    return re.split(r"(?<=[.;]) ", text)
+
+
+def has_all(sentence, *patterns):
+    return all(re.search(pattern, sentence) for pattern in patterns)
+
+
+def test_filesystem_step_4_cites_the_contract_from_the_plugin_root():
+    prose = normalize(" ".join(step_lines(4)))
+    assert PLUGIN_CONVENTIONS in prose
+    assert prose.count("reference/conventions.md") == prose.count(PLUGIN_CONVENTIONS)
+
+
+def test_filesystem_step_4_names_the_undo_journal():
+    assert JOURNAL_NAME in step_prose(4)
+
+
+def test_filesystem_skill_drops_the_rm_rf_copy_paste_offer():
+    prose = normalize(FILESYSTEM_SKILL.read_text(encoding="utf-8"))
+    assert "`rm -rf` commands for stale plugin versions" not in prose
+
+
+def test_filesystem_step_4_never_offers_a_bare_rm_rf():
+    offers = [
+        s
+        for s in sentences(step_prose(4))
+        if "rm -rf" in s and not re.search(REPLACES, s)
+    ]
+    assert offers == []
+
+
+def test_filesystem_plugin_cleanup_is_offered_as_grouped_trash_moves():
+    blocks = step_blocks_with(
+        4, "stale plugin version", "orphaned plugin cache", "rm -rf", "group", "trash"
+    )
+    assert [b for b in blocks if re.search(r"\bmov", b)]
+
+
+def test_filesystem_rm_rf_fix_is_neither_run_nor_offered_as_written():
+    blocks = step_blocks_with(4, "stale plugin version", "orphaned plugin cache")
+    refusal = (NEGATION, "rm -rf", r"\brun", r"\boffer", "as written")
+    assert [s for b in blocks for s in sentences(b) if has_all(s, *refusal)]
+
+
+def test_filesystem_step_2_report_shows_the_move_not_the_rm_rf():
+    found = [
+        s
+        for s in sentences(step_prose(2))
+        if has_all(s, "rm -rf", r"\bmov", REPLACES)
+    ]
+    assert found
+
+
+def test_filesystem_orphan_configs_are_trash_moves_with_no_deletion_offer():
+    blocks = step_blocks_with(
+        4, "orphan project config", "projects-archive/", "trash root", "`trash`"
+    )
+    kind = r"\bkind\b[^.]*`trash`|`trash`[^.]*\bkind\b"
+    assert [
+        b
+        for b in blocks
+        if re.search(kind, b)
+        and any(has_all(s, NEGATION, r"\bdelet") for s in sentences(b))
+    ]
+    assert "either deletion or archiving" not in step_prose(4)
+
+
+def test_filesystem_stale_memory_trash_move_also_drops_the_index_line():
+    blocks = step_blocks_with(4, "stale memor", "trash", "memory.md", "index line")
+    assert [
+        b
+        for b in blocks
+        if re.search(r"\bmov", b)
+        and any(has_all(s, r"\bremov", "index line") for s in sentences(b))
+        and any(has_all(s, r"re-?add", r"\bundo") for s in sentences(b))
+    ]
+    assert "review and remove" not in step_prose(4)
+
+
+def test_filesystem_unresolved_info_findings_are_neither_deleted_nor_moved():
+    unresolved = "source path could not be resolved"
+    blocks = step_blocks_with(2, unresolved) + step_blocks_with(4, unresolved)
+    refusal = (NEGATION, r"\bdelet", r"\bmov")
+    assert [s for b in blocks for s in sentences(b) if has_all(s, *refusal)]
+
+
+def test_filesystem_cleanup_still_needs_confirmation():
+    gate = (r"\bconfirm", r"\bwithout\b|\bonly after\b|\bbefore\b")
+    assert [s for s in sentences(step_prose(4)) if has_all(s, *gate)]
+
+
+@pytest.mark.parametrize(
+    "restated",
+    ["| kind |", "mv -n", "cp -p", "test ! -e", "_checkup_trash", "settings-backup"],
+)
+def test_filesystem_step_4_points_at_the_contract_without_restating_it(restated):
+    assert restated not in step_prose(4)
