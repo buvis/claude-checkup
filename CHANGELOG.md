@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **audit-prefix**: measure the boot prefix of a fresh session against a token budget and get warned when it grows.
+
 ### Changed
 
 - **audits**: recognize `docs/dev/project-management/` as the tracked working
