@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import stat
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -136,8 +137,17 @@ def run(config: Path, mcp_tools: int, window: int) -> dict:
     components: list[Component] = []
     skipped: list[str] = []
     claude_md = config / "CLAUDE.md"
-    if claude_md.is_file() or _counts(claude_md) is None:
-        components += _prose("~/.claude/CLAUDE.md", "memory", ALWAYS, claude_md, skipped)
+    try:
+        mode = claude_md.stat().st_mode
+    except (FileNotFoundError, NotADirectoryError):
+        pass
+    except OSError:
+        skipped.append(str(claude_md))
+    else:
+        if stat.S_ISREG(mode):
+            components += _prose("~/.claude/CLAUDE.md", "memory", ALWAYS, claude_md, skipped)
+        else:
+            skipped.append(str(claude_md))
     for proj_md in sorted(config.glob("projects/*/CLAUDE.md")):
         components += _prose(
             f"{proj_md.parent.name}/CLAUDE.md", "memory", ALWAYS, proj_md, skipped)
