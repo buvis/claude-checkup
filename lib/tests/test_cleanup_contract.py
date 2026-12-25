@@ -469,3 +469,93 @@ def test_claude_config_consent_line_cites_the_contract_from_the_plugin_root():
     assert "ask before any change" in last
     assert PLUGIN_CONVENTIONS in last
     assert last.count("reference/conventions.md") == last.count(PLUGIN_CONVENTIONS)
+
+
+CONFIG_DIR = r"\bconfig(uration)?[ -]dir(ectory)?\b|claude_config_dir"
+# The copy's own outcome is checked, not only that a file is at the backup path.
+COPY_OUTCOME = r"\bsucce|\bfail|\bexit(s|ed)? (code |status )?(0|zero|non-zero)\b"
+
+
+def test_filesystem_stale_memory_index_line_is_quoted_verbatim_to_the_user():
+    blocks = step_blocks_with(4, "stale memor", "memory.md", "index line")
+    quoted = (
+        r"\b(quote|show|print|repeat|display|paste|give|tell)",
+        r"\bverbatim\b|\bexact(ly)?\b|\bword for word\b",
+        r"\bline\b",
+    )
+    assert [
+        b
+        for b in blocks
+        if re.search(r"\buser\b", b) and any(has_all(s, *quoted) for s in sentences(b))
+    ]
+
+
+def test_filesystem_orphan_archive_is_relative_to_the_config_dir():
+    assert "~/.claude/projects-archive" not in step_prose(4)
+    blocks = step_blocks_with(4, "orphan project config", "projects-archive/")
+    assert [
+        s
+        for b in blocks
+        for s in sentences(b)
+        if has_all(s, "projects-archive/", CONFIG_DIR)
+    ]
+
+
+def test_filesystem_step_4_says_a_move_frees_no_space_until_trash_is_emptied():
+    not_yet = (
+        r"\b(free|reclaim)",
+        r"\b(disk|space)\b",
+        r"\btrash\b",
+        r"\bempt",
+        NEGATION + r"|\buntil\b|\bonly\b",
+    )
+    assert [s for s in sentences(step_prose(4)) if has_all(s, *not_yet)]
+
+
+def test_config_step_3_backup_procedure_is_scoped_to_config_file_edits():
+    named = (
+        r"settings\*\.json",
+        r"\.claude\.json",
+        r"\.mcp\.json",
+        r"warden\.yaml",
+        r"\bedit",
+        r"\bonly\b|\bfor\b|\bwhen\b|\bif\b",
+    )
+    assert [b for b in step_blocks(3, CONFIG_SKILL) if has_all(b, *named)]
+
+
+@pytest.mark.parametrize("fix", [r"\bchmod\b", r"\bclaude\.md\b"])
+def test_config_step_3_backup_procedure_excludes_non_config_fixes(fix):
+    excluded = NEGATION + r"|\bexcept|\bskip|\boutside\b|\bexclud|\bwithout\b"
+    assert [s for s in config_sentences() if has_all(s, fix, excluded)]
+
+
+def test_settings_edit_waits_for_a_successful_copy_and_an_existing_backup():
+    assert [
+        b
+        for b in blocks_with("`cp -p`", "backup", "edit")
+        if has_all(b, COPY_OUTCOME, r"\bexists?\b")
+    ]
+
+
+def test_config_step_3_edits_only_after_copy_succeeded_and_backup_exists():
+    gates = [
+        b
+        for b in step_blocks(3, CONFIG_SKILL)
+        if has_all(b, r"\b(copy|backup)\b", COPY_OUTCOME, r"\bexists?\b")
+    ]
+    assert gates
+    prose = step_prose(3, CONFIG_SKILL)
+    # "no edit" and "the edit" are not instructions to edit
+    edit = r"(?<![-`\w])(?<!the )(?<!a )(?<!no )(edit|apply)\b|\bmake the (edit|change)\b"
+    assert re.compile(edit).search(prose, prose.index(gates[0]))
+
+
+def test_move_requires_the_final_destination_to_be_unused():
+    unused = (
+        r"\b(final|suffixed|timestamped|resulting|new) (destination|name|path|target)\b",
+        r"\bunused\b|\bfree\b|\bnot (already )?(exist|taken|used|in use)"
+        r"|\bnothing (exists|is at)\b",
+        r"\bbefore\b|\bonly\b|\bmust\b|\buntil\b|\bthen move\b",
+    )
+    assert [s for b in section_blocks() for s in sentences(b) if has_all(s, *unused)]
