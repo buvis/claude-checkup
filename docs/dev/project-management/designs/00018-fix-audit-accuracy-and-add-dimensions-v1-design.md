@@ -5,7 +5,8 @@
 Same layering as the other scripted audits: a skill-local script under
 `skills/audit-authoring/scripts/` does the deterministic work and imports the
 shared, stdlib-only `lib/`; `SKILL.md` runs it and keeps the judgment calls.
-CI runs Python 3.10 and 3.14, so no syntax or API newer than 3.10.
+PRD 00023 sets the floor to Python 3.9 and adds it to CI, so no syntax or API
+newer than 3.9; each new module starts with `from __future__ import annotations`.
 
 ## Module placement
 
@@ -89,12 +90,16 @@ of the characters `" ' . , ; : ) ] }` as one set, then a trailing `:<digits>` or
 
 `non_executable_scripts`: for each file under `skill_dir/"scripts"` (recursive),
 `rel` = its path relative to `skill_dir`. It is run by path when the first word
-of any fenced line, quotes stripped, names this very file:
-`rel` or `./rel`; `${CLAUDE_SKILL_DIR}/rel`; `${CLAUDE_PLUGIN_ROOT}/<p>` where
-`plugin_root / <p>` is the file (never when `plugin_root` is `None`); or any
-other path ending `"/" + skill_dir.name + "/" + rel`. A plain suffix match is
-not enough: `${CLAUDE_PLUGIN_ROOT}/scripts/run.sh` must not flag the skill's own
-`scripts/run.sh` (test this).
+of any fenced line, quotes stripped, names this very file. Two forms are
+relative: `rel` and `./rel`. Every other word must resolve to the file: replace
+`${CLAUDE_SKILL_DIR}` with `skill_dir` and `${CLAUDE_PLUGIN_ROOT}` with
+`plugin_root` (no match when `plugin_root` is `None`), expand a leading `~` with
+`os.path.expanduser`; a word that still holds `$` or is not absolute is no
+match; otherwise it matches only when `Path(word).resolve() == file.resolve()`
+(`OSError` or `RuntimeError`: no match). There is no suffix match of any kind:
+`${CLAUDE_PLUGIN_ROOT}/scripts/run.sh` must not flag the skill's own
+`scripts/run.sh`, and `~/.claude/skills/<same name>/scripts/run.sh` must not
+flag a same-named skill under another root (test both).
 Run by path and `st_mode & 0o111 == 0`: `LOW`, title
 `script <rel> is run by path but is not executable`, fix
 `chmod +x <shlex.quote(file)>`.
@@ -214,7 +219,10 @@ dir on `sys.path`. One test per rule:
   in this repo's `skills/` gives zero with the repo root as `plugin_root`; a
   missing `${CLAUDE_PLUGIN_ROOT}/reference/missing.md` with a plugin root is HIGH.
 - scripts: fenced first-token non-executable `run.sh` LOW; interpreter-run
-  `x.py`, `test_x.py`, README.md nothing; CHANGELOG.md LOW.
+  `x.py`, `test_x.py`, README.md nothing; CHANGELOG.md LOW; two skills with the
+  same directory name under different roots, each with a non-executable
+  `scripts/run.sh`, and a fence that runs the absolute path of the first: only
+  the first is flagged.
 - denied: aegis `head` MEDIUM; settings `curl` MEDIUM; no aegis leaves settings
   only; prose ignored; argument-scoped deny ignored; unparseable hook gives one
   INFO and exit 0 through the CLI.
@@ -263,11 +271,15 @@ dispatch 1 (claude): cardinal-sin 0, blocker 0, non-blocker 6, question 2
   and `:g` formatting fixed above. Question (Discover fence language): `bash`.
 dispatch 2 (codex): cardinal-sin 0, blocker 1, non-blocker 3, question 1
 dispatch 3 (codex): cardinal-sin 0, blocker 1, non-blocker 4, question 0
-- OPEN blocker (run 2 failed here): the `"/" + skill_dir.name + "/" + rel`
-  suffix form flags a same-named skill's script under another root. Proposed fix,
-  unreviewed: expand `~` and the two placeholders, resolve the word to a real
-  path and require it to equal `file.resolve()`; only `rel` and `./rel` stay
-  relative forms. Test two same-named skills under different roots.
+- Run 2 failed with one blocker open: the `"/" + skill_dir.name + "/" + rel`
+  suffix form flagged a same-named skill's script under another root. Proposed
+  fix: expand `~` and the two placeholders, resolve the word to a real path and
+  require it to equal `file.resolve()`; only `rel` and `./rel` stay relative
+  forms. Test two same-named skills under different roots.
+- Attended repair, 2026-12-25: that blocker closed by hand with the proposed fix
+  (`non_executable_scripts` text and one new test case). No review dispatch ran
+  on this repair. The implementation review of the PRD is the next check. The
+  non-blockers below stay open for the implementer.
 - Open non-blockers with fixes: read settings once in `run` and pass the parsed
   dict to `deny_words`; the dead-path drop rule keeps explicit
   `${CLAUDE_PLUGIN_ROOT}` hits; a valid empty manifest must not report

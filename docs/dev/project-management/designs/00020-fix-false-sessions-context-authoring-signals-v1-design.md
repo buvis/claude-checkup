@@ -4,7 +4,7 @@
 
 Deterministic work stays in each skill's `scripts/`; `SKILL.md` only renders. Shared helpers come from `lib/` (`tokens.prose_tokens`, `frontmatter.typed_fields`). No new module in `lib/`.
 
-PRD 00003 (skipped-list contract) is held. This design adds the minimal shape that PRD specifies for the context report (`skipped`: list of paths), only for the inputs this PRD starts reading. 00003 later extends it to skills and memory files. PRD 00008's deliverables that this PRD uses (`typed_fields`, `test_validate_skill.py`) are on master.
+This design was drafted while PRD 00003 (skipped-list contract) was held, so it adds the shape that PRD specifies for the context report (top-level `skipped`: list of paths, always present), only for the inputs this PRD starts reading. Since 2026-12-25 the PRD's `eligibility:` gate makes this PRD wait for PRD 00003 and PRD 00026. When `run` already builds that `skipped` list, append to it and keep its shape; never add a second list. PRD 00008's deliverables that this PRD uses (`typed_fields`, `test_validate_skill.py`) are on master; PRD 00026 changes what `typed_fields` returns for an unreadable value, not its signature.
 
 ## Module placement
 
@@ -30,7 +30,7 @@ In `detect_rule_violations`, only the two labels change:
 - `MAX_INPUT_BYTES = 5_000_000` and `MAX_TRANSCRIPT_BYTES = 200_000_000`, `MAX_DIR_ENTRIES = 10_000`, `MAX_TOTAL_INPUT_BYTES = 20_000_000` (module constants). The last one is a cumulative budget over every `_read_bounded` call in one `run`: a file that would pass it is recorded as skipped and not counted.
 - All new filesystem access goes through four helpers; the new code calls no `Path.glob`, `read_text`, `is_file` or `exists`. Each catches `(OSError, RuntimeError, ValueError)`. `FileNotFoundError` and `NotADirectoryError` mean missing and stay silent; every other failure is recorded.
   - `def _record_skip(path: Path | str, skipped: list[str]) -> None`: appends `str(path)` once.
-  - `def _resolve(raw: str | Path, base: Path, skipped: list[str]) -> Path | None`: `expanduser`, join to `base` when relative, `resolve(strict=True)`, all inside one `try`, so an inaccessible intermediate component is an error rather than silently normalised away; failures are recorded against the joined, unresolved path. Used for imports, rules files and the `seen` seeds.
+  - `def _resolve(raw: str | Path, base: Path, skipped: list[str]) -> Path | None`: `expanduser`, join to `base` when relative, then `os.stat` on that joined, unresolved path, then `resolve(strict=True)`, all inside one `try`. The `os.stat` is the access check: the kernel walks the path as written, so a directory without search permission fails there even when a later `..` cancels it (`resolve` drops `locked/..` from the text and never asks for that permission). The resolved path serves deduplication only. Failures are recorded against the joined, unresolved path. Used for imports, rules files and the `seen` seeds.
   - `def _list_dir(directory: Path, skipped: list[str]) -> list[Path]`: takes at most `MAX_DIR_ENTRIES + 1` entries from `os.scandir` (`itertools.islice`, before sorting); over the limit records the directory as skipped and keeps the first `MAX_DIR_ENTRIES`; returns them sorted, so an unreadable directory is recorded instead of silently yielding nothing.
   - `def _open_regular(path: Path, limit: int, skipped: list[str]) -> BinaryIO | None`: `os.open(path, os.O_RDONLY | os.O_NONBLOCK)`, then `os.fstat` on that descriptor; not a regular file or `st_size > limit` records a skip and closes. Checking the opened descriptor leaves no stat-then-open window, and `O_NONBLOCK` keeps a FIFO from blocking the open.
 - `def _read_bounded(path: Path, skipped: list[str]) -> str | None`: `_open_regular`, then `read(MAX_INPUT_BYTES + 1)`; more than the limit (growth, a lying `st_size`) records a skip; decodes strict UTF-8. The one reader for settings.json, CLAUDE.md (for imports), rules and imports. `_context_window` also records a skip for `ValueError`/`RecursionError` from `json.loads`.
@@ -122,8 +122,9 @@ Each fix test is run red against the old code first.
 - dispatch 1 (claude): cardinal-sin 0, blocker 0, non-blocker 3, question 1
 - dispatch 2 (codex): cardinal-sin 1, blocker 2, non-blocker 0, question 0
 - dispatch 3 (codex): cardinal-sin 0, blocker 1, non-blocker 3, question 0
-- OPEN blocker: `resolve(strict=True)` can collapse `..` after a mode-000 directory without a search-permission check. Proposed fix: `os.stat` the joined, unresolved path before resolving it for deduplication.
+- run 2 failed with one blocker open: `resolve(strict=True)` can collapse `..` after a mode-000 directory without a search-permission check. Proposed fix: `os.stat` the joined, unresolved path before resolving it for deduplication.
+- attended repair, 2026-12-25: that blocker closed by hand with the proposed fix (`_resolve` text; the test "an import through an inaccessible directory followed by `..` is recorded" already covers it). The opening note on PRD 00003 follows the new eligibility gate. No review dispatch ran on this repair. The implementation review of the PRD is the next check. The non-blockers below stay open for the implementer.
 - open non-blocker: share one directory-entry budget across scans.
 - open non-blocker: do not re-read already counted imports (they consume the byte budget).
 - open non-blocker: SKILL.md: a skipped directory is "possibly incomplete"; name the global CLAUDE.md in the covered inputs.
-- result: failed twice; stalled. The findings are all on the hardening of the new readers; the PRD fixes themselves drew no blocker.
+- result of the two autonomous runs: failed twice; stalled. The findings are all on the hardening of the new readers; the PRD fixes themselves drew no blocker.

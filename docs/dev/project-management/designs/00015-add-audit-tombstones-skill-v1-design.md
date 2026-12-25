@@ -47,10 +47,11 @@ parses with `date.fromisoformat`; `successor` is a string (may be empty);
 **Path matching** is by segment, the same rule on disk and in commands: split
 both on `/`; the pattern matches a path when the path has at least as many
 segments and each pattern segment equals the path segment or `fnmatch.fnmatchcase`s
-it (so an ancestor match counts and `*` never crosses `/`). A wildcard pattern
-segment (or bare name) that has no whitespace never `fnmatch`es a segment that
-contains whitespace, so a whole command line such as `x.sh --exclude pidash` does
-not match `*pidash*`; literal equality still applies.
+it (so an ancestor match counts and `*` never crosses `/`). Matching has no
+whitespace rule: a path with spaces (`/hooks/old pidash.sh`) matches
+`/hooks/*pidash*`. What keeps a command line such as
+`/hooks/x.sh --exclude pidash` from matching is the candidate set below, which
+never holds a command line as one path.
 
 **Functions:**
 ```python
@@ -112,13 +113,27 @@ that walk yields `INFO` `tombstone check incomplete: cannot read <path>`.
 
 **Command candidates.** Matched per string (`command` and each `args` element,
 never joined), as a SET so no split hides a survivor:
-1. words = `shlex.shlex(s, posix=True, punctuation_chars=True)` with
-   `whitespace_split=True`, `commenters = ""` (on `ValueError`, `s.split()`);
-2. candidates = `s`; every word whole; for every `=` in a word, the whole
-   remainder after it (keeps `--opt="/path with spaces"`); and every piece of
-   every word split on ``[\s=;&|()<>"'`]+``;
-3. a word that differs from `s` and contains whitespace or a quote is a nested
-   shell string (`bash -c '...'`): apply 1-3 to it, at most 3 levels deep.
+1. tokens = `shlex.shlex(s, posix=True, punctuation_chars=True)` with
+   `whitespace_split=True`, `commenters = ""`. An operator token is a token made
+   only of the characters `();<>|&` (an operator inside a longer quoted word
+   stays part of that word). words = the other tokens. On `ValueError` (unbalanced quote): words = the
+   pieces of `s` split on whitespace and on those operator characters, and `s`
+   counts as holding an operator;
+2. candidates = every word whole (a quoted argument keeps its spaces, so
+   `bash "/hooks/old pidash.sh"` gives the path as one candidate); for every `=`
+   in a word, the whole remainder after it (keeps `--opt="/path with spaces"`);
+   and every piece of every word split on ``[\s=;&|()<>"'`]+``;
+3. a word that differs from the string it came from and contains whitespace, a
+   quote or one of the operator characters may be a nested shell string
+   (`bash -c '...'`): apply 1-3 to it, at most 3 levels deep. When its own parse holds an operator, the word itself
+   leaves the candidate set and only what its parse gave stays: a string with
+   an unquoted operator is a command line, never one path;
+4. the top-level string: a `command` is never a candidate itself, because the
+   shell splits it. An `args` element is one argument, so it is handled as a
+   word of step 3: a candidate whole unless its parse holds an operator.
+
+So `/hooks/x.sh;MODE=pidash` gives `/hooks/x.sh`, `MODE=pidash` and `pidash`,
+never the whole text, as a `command`, as a quoted word and as an `args` element.
 Each candidate is expanded and normpath'ed before matching.
 
 A `command` or `args` string longer than `MAX_COMMAND` is cut to `MAX_COMMAND`
@@ -178,6 +193,7 @@ per tombstone and pattern: `filesystem_survivors`, and `command_candidates` +
 - Plugin `hooks.json`, `mcpServers` and hook `matcher` strings are not scanned; `SKILL.md` states this so green is not over-read.
 - An entry with only bare names checks no files; `SKILL.md` tells the user to give each entry a path pattern.
 - Commands that build a path at run time (other variables, concatenation) are matched only by bare names.
+- A quoted word with spaces and no operator is read both ways: as one path and as a nested command. So `bash -c '/hooks/x.sh --exclude pidash'` is reported for `/hooks/*pidash*`. The two readings cannot be told apart without running the command; the audit shows a doubtful survivor, never hides a real one. `SKILL.md` states this.
 - `os.scandir` of one huge directory is still bounded: iteration stops at the budget.
 - Likely next changes: PRD 00016 (references) shares the settings walk, which can move to `lib/`; PRD 00017 (fix-findings) may add `--json-only`; plugin hook scanning. None is boxed in.
 
@@ -191,7 +207,8 @@ path and fixed `today` on every run:
 - incomplete checks never print green: unreadable directory, budget exhausted (lower `MAX_ENTRIES`), unparseable settings;
 - oldest death first across severities; malformed entries (`**`, NUL, relative) while later entries still run;
 - inline token absent from the report;
-- over-long command is `INFO`, never green; `hook[1].py` pattern reports both `hook[1].py` and `hook1.py`; `audit.sh --exclude pidash` is not flagged by `*pidash*`;
+- over-long command is `INFO`, never green; `hook[1].py` pattern reports both `hook[1].py` and `hook1.py`;
+- candidate set against the pattern `/hooks/*pidash*`: the commands `/hooks/audit.sh --exclude pidash` and `/hooks/x.sh;MODE=pidash` are not flagged, and neither is `bash -c "/hooks/x.sh;MODE=pidash"` nor the `args` element `/hooks/x.sh;MODE=pidash`; the command `bash "/hooks/old pidash.sh"` and the `args` element `/hooks/old pidash.sh` are flagged;
 - missing, empty, `[]` register; invalid JSON exit 1;
 - pidash pre-cleanup fixture: exactly six hook findings plus `~/.pidash`;
 - the example register loads with no malformed findings.
@@ -219,6 +236,8 @@ dispatch 1 (claude): cardinal-sin 0, blocker 0, non-blocker 8, question 5
 dispatch 2 (codex): cardinal-sin 1, blocker 2, non-blocker 2, question 0
 - non-blocker: cutting an over-long command can break quoting; fall back to `s.split()`.
 dispatch 3 (codex): cardinal-sin 0, blocker 2, non-blocker 1, question 0
-Run 2 result: failed. Open blockers:
-1. The whitespace guard misses `bash "/hooks/old pidash.sh"` for `/hooks/*pidash*`. Suggested fix: keep quoted arguments as path candidates, and never wildcard-match composite command strings (include the whole string only for `args` elements).
-2. The whole-command candidate `/hooks/x.sh;MODE=pidash` matches `/hooks/*pidash*`. Suggested fix: split on unquoted shell operators before wildcard matching.
+Run 2 result: failed with 2 blockers open after dispatch 3.
+1. The whitespace guard missed `bash "/hooks/old pidash.sh"` for `/hooks/*pidash*`. Suggested fix: keep quoted arguments as path candidates, and never wildcard-match composite command strings (include the whole string only for `args` elements).
+2. The whole-command candidate `/hooks/x.sh;MODE=pidash` matched `/hooks/*pidash*`. Suggested fix: split on unquoted shell operators before wildcard matching.
+
+Attended repair, 2026-12-25: both blockers closed by hand with the suggested fixes (path matching lost the whitespace rule; "Command candidates" steps 1-4; one new risk line; one new test line). The token lists of the examples were checked with `shlex` on Python 3.9.6 and on the default interpreter. No review dispatch ran on this repair. The implementation review of the PRD is the next check.

@@ -36,6 +36,7 @@ class Pointer:
     target: str                      # a single extracted name or path, never a raw command or segment
     unverified: str | None = None    # reason decided at extraction
     base: Path | None = None         # skill folder, for skill-dependency
+    prefix: bool = False             # mcp-matcher only: target came from a bare `mcp__<ns>` part
 
 @dataclass(frozen=True)
 class Env:
@@ -100,9 +101,9 @@ inventories incomplete.
 - `mcp-matcher`: the matcher is split on `|`. A part equal to `mcp__<ns>`,
   `mcp__<ns>__.*` or `mcp__<ns>__<tool>` (`<ns>` =
   `(?:[A-Za-z0-9-]|_(?!_))+`, `<tool>` = `[A-Za-z0-9_-]+`) gives a pointer
-  `<ns>`. A bare `mcp__<ns>` part is an unanchored prefix: it is `ok` when any
-  name in `mcp_names` starts with `<ns>`, and otherwise follows the same rules
-  as the exact forms. `mcp__.*` gives none. Any other part containing `mcp__` gives an
+  `<ns>`. A bare `mcp__<ns>` part is an unanchored prefix, so its pointer has
+  `prefix=True`; `mcp__<ns>__.*` and `mcp__<ns>__<tool>` name one namespace and
+  keep `prefix=False`. `mcp__.*` gives none. Any other part containing `mcp__` gives an
   `unverified` pointer with target = the part.
 - `skill-permission`: `Skill(X)`; target `X`. `Skill(*)` gives none.
 - `enabled-plugin`: keys with value `true`.
@@ -115,12 +116,19 @@ inventories incomplete.
 
 ### Exclusion
 
-Applied to every extracted path or name, before a Pointer is made, on the
-`~`/`$HOME`-expanded, `posixpath.normpath`-ed value's components: `dev` then
-`local`; `projects/<any>/memory`; basename `MEMORY.md`; for skill-dependency a
-relative path starting `memory/`. A candidate is also dropped when the raw word or
-matcher part it came from contains `dev/local`, `MEMORY.md`, or `projects/`
-followed by `/memory`, so `--script=dev/local/x.mjs` is never enumerated.
+Applied to every extracted path or name, before a Pointer is made. The test is
+on whole path components, never on a substring. Split the raw word or matcher
+part that the candidate came from on whitespace, `=`, `"` and `'` into parts
+(so a path inside a quoted argument is a part of its own). Each part is
+`~`/`$HOME`-expanded and `posixpath.normpath`-ed. A part is excluded when its
+components hold `dev` directly followed by `local`; or `projects`, any one
+component, then `memory`; or its last component is `MEMORY.md`; or, for
+skill-dependency, it is a relative path whose first component is `memory`. The
+candidate is dropped when any of its parts is excluded.
+
+So `--script=dev/local/x.mjs` and the word `node dev/./local/x.mjs` of
+`bash -c 'node dev/./local/x.mjs'` are never enumerated, and
+`/opt/dev/local-tools/x.mjs` is still checked (`local-tools` is not `local`).
 
 ### Resolution
 
@@ -140,7 +148,10 @@ followed by `/memory`, so `--script=dev/local/x.mjs` is never enumerated.
   `mcp_complete` is False if the manifest is
   None, any plugin root or file is unreadable, any `mcpServers` value (in a
   plugin file, or reported by `iter_mcp_sources` as not an object) is not an
-  object, or any source did not parse. In `ok` if in `mcp_names`; else
+  object, or any source did not parse. A pointer with `prefix=True` is `ok`
+  when any name in `mcp_names` starts with `<ns>`; one with `prefix=False` is
+  `ok` only if `<ns>` itself is in `mcp_names` (so with only `foobar`
+  configured, bare `mcp__foo` is `ok` and `mcp__foo__.*` is not). Not `ok`:
   `unverified` if not `mcp_complete`, or `<ns>` starts `claude_ai_`, or is `ide`
   or `claude-in-chrome`; else `dangling`.
 - `skill-permission`: name = `X` up to the first space, one trailing `:*`
@@ -206,7 +217,7 @@ settings and skill files -> `extract_pointers` (exclusion) -> `resolve` against
   operator's config and `audit-config` already reads them.
 - Pending custody on PRD 00005 covers commits that added `iter_mcp_sources`; a
   revert breaks the import and the tests show it.
-- `iter_mcp_sources` needs Python 3.10 (PRDs 00023/00024).
+- `iter_mcp_sources` needs Python 3.10 until PRD 00023 (the Python 3.9 fix) lands.
 - `audit-config` also reports missing `.sh/.py` hooks; the cross-link says so.
 - A built-in skill newer than `BUILTIN_SKILLS` shows as LOW dangling; the `fix`
   text says it may be a built-in.
@@ -221,8 +232,11 @@ line; compound, quoted-operator, `$`-quoted and `node -c` commands give no
 `superpowers:*`, local `folder:command`; plugin skill resolves; invalid manifest
 record gives no dangling; unreadable skill file or budget hit gives no
 `skill-permission` dangling; broken backtick and link dependency; synced skill;
-malformed hooks and `mcpServers`; excluded spellings (`dev/./local`) never
-enumerated and `/opt/memory/x.py` enumerated; header; clean control. Manual
+malformed hooks and `mcpServers`; excluded spellings (`dev/./local`, also
+inside `bash -c 'node dev/./local/x.mjs'`) never enumerated; `/opt/memory/x.py`
+and `/opt/dev/local-tools/x.mjs` enumerated; with only server `foobar`
+configured, matcher `mcp__foo` is `ok` and `mcp__foo__.*` is `dangling`; header;
+clean control. Manual
 read-only run against the real config, counts recorded.
 
 ## Review log
@@ -244,3 +258,12 @@ dispatch 2 (codex): cardinal-sin 0, blocker 4, non-blocker 4, question 0
   (`bash -c 'node dev/./local/x.mjs'`); (3) raw exclusion must match whole path
   components, so `/opt/dev/local-tools/x.mjs` is still checked.
 dispatch 3 (codex): cardinal-sin 0, blocker 3, non-blocker 0, question 0
+
+Run 2 result: failed with the 3 blockers of dispatch 3 open. Run 1 is kept as
+`00016-add-audit-references-skill-v1-design-failed-1.md`.
+
+Attended repair, 2026-12-25: the three blockers closed by hand with the fixes
+that dispatch 3 named (`Pointer.prefix` and its resolution rule; "Exclusion"
+rewritten to a component test on the parts of the raw word; two new test
+cases). No review dispatch ran on this repair. The implementation review of
+the PRD is the next check.

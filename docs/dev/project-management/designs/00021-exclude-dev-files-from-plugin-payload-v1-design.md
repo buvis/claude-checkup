@@ -10,7 +10,7 @@ Shipped scripts find `lib/` with `Path(__file__).resolve().parents[N] / "lib"`, 
 
 Phase 0 (builder):
 
-- New: `dev/bin/build-payload` (Python 3.10+, stdlib, mode 755).
+- New: `dev/bin/build-payload` (stdlib, mode 755; Python 3.9+, the floor that PRD 00023 sets, so it starts with `from __future__ import annotations`).
 - New: `dev/tests/test_build_payload.py`. Root pytest collects it with no config change.
 
 Phase 1 (release wiring):
@@ -45,6 +45,18 @@ Delete guard (message `build-payload: refusing to delete <out>: <why>` on stderr
 1. `raw.is_symlink()` or `(ROOT / "dist").is_symlink()`: `symlink`.
 2. `out` is `ROOT` or an ancestor of `ROOT`: `contains the repo`.
 3. `out` is inside `ROOT` but not strictly inside `ROOT / "dist"`: `inside the repo`.
+
+   Checks 2 and 3 compare by file identity, never by path text: on a
+   case-insensitive disk `<REPO>/skills/payload` and `<repo>/skills/payload` are
+   one place, and `resolve()` does not correct the case. `same(a, b)` is true
+   when both exist and `os.path.samefile(a, b)` is true.
+   - Check 2 fails when `same(out, p)` holds for any `p` in `(ROOT, *ROOT.parents)`.
+   - Check 3: take the nearest `p` in `(out, *out.parents)` with `same(p, ROOT)`.
+     None: `out` is outside the repo and the check passes. Found:
+     `rel = out.relative_to(p)`; the check passes only when `rel` has two or more
+     parts and its first part is the dist dir, that is
+     `same(p / rel.parts[0], ROOT / "dist")`, or `rel.parts[0] == "dist"` while
+     `ROOT / "dist"` does not exist yet.
 4. `out` exists and is not a directory: `not a directory`.
 5. `out` exists, is not empty, and `out / MARKER` is not a non-symlink regular file with exactly `MARKER_TEXT`: `not a payload this script built`.
 6. When `out` exists, walk it with `os.walk(out, onerror=fail)` (symlinked dirs not followed), where `fail` re-raises the `OSError`. Any dir or file name equal to `.git`: `holds a .git entry`. Any `OSError` from the walk: `cannot read the whole tree`. `Path.rglob` is not used here, because it hides permission errors.
@@ -100,6 +112,7 @@ The delete guard, marker and source checks are the additions beyond the smallest
 - A second run over the same dir with a stray file removes it.
 - Guard and source tests run a **copy** of the builder inside a minimal repo copy (`DIRS`, `FILES`, `dev/bin/`) in `tmp_path`, so a broken guard cannot delete real sources. Each asserts exit 2, the `<why>` text, and that a sentinel file survives:
   - `--out` = the copy's root; its parent; its `skills/`; a regular file.
+  - `--out` = `<copy root, upper-cased>/skills/payload`, absent: exit 2 with `inside the repo`, and `skills/` holds no `payload` dir afterwards. The case is added to the parametrize list only when `tmp_path` is on a case-insensitive file system (probe: create `probe`, then test that `PROBE` exists), so no test is skipped on a case-sensitive one. The default macOS disk is case-insensitive, so the case runs locally.
   - `--out` = a non-empty dir with no marker: outside the copy, and the copy's default path. Also a marker with other text, and a marker symlink.
   - `--out` = a marked dir with a nested `.git`; a marked dir with a subdir of mode `000` (skip when the test runs as root), where every sentinel survives.
   - `--out` = a symlink; the copy's `dist` as a symlink to an outside dir.
@@ -126,8 +139,9 @@ dispatch 2 (codex): cardinal-sin 0, blocker 1, non-blocker 4, question 1
 - non-blocker: the test compares executable bits only, not the full mode.
 - question: the marker has no source file; assert its contents separately, not in the source comparison.
 dispatch 3 (codex): cardinal-sin 0, blocker 1, non-blocker 3, question 0
-- OPEN blocker: on a case-insensitive disk, a differently cased `--out` such as `<repo upper-cased>/skills/payload` passes guard checks 2-3 while absent, and `copytree` copies `skills/` into itself. Proposed fix: compare the existing ancestors of `out` with `ROOT` by `samefile()`, not by path text, and test it on such a disk.
+- attempt 2 failed with one blocker open: on a case-insensitive disk, a differently cased `--out` such as `<repo upper-cased>/skills/payload` passed guard checks 2-3 while absent, and `copytree` copied `skills/` into itself. Proposed fix: compare the existing ancestors of `out` with `ROOT` by `samefile()`, not by path text, and test it on such a disk.
+- attended repair, 2026-12-25: that blocker closed by hand with the proposed fix (the identity rule under guard checks 2-3; one new guard test case). No review dispatch ran on this repair. The implementation review of the PRD is the next check. The non-blockers below stay open for the implementer.
 - non-blocker: source checks use `rglob`, which hides unreadable subtrees; use the `os.walk` error callback there too.
 - non-blocker: nothing verifies that the committed payload (after `git add`) is complete.
 - non-blocker: no test asserts the marketplace source.
-result of attempt 2: failed (open blocker)
+result of attempt 2 (autonomous): failed (open blocker), then repaired by hand as noted above
