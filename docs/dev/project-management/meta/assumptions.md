@@ -20,3 +20,7 @@
 
 - Ivan: the SKILL.md also covers script details that the task did not list: `--config`, `--json-only`, the `claude --version` call, the meaning of `available: no` and `live: -`, and the finding severities.
 - Orchestrator (not run): a live `audit-claude-config` run. "Includes a native-parity section" is checked only by the registry entry, which the dashboard loops over.
+
+## 3-4: review cycle 1 rework
+
+- Tess: the encoding error line pins only the `audit-native-parity: ` prefix and a non-empty message; an in-process strict UTF-8 wrapper counts as a real stdout.
