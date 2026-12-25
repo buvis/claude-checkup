@@ -15,3 +15,11 @@
 - Ivan: lines are split on `\n` only. A `#anchor` is stripped only when no `/` follows the `#`.
 - Ivan: `~/My/` (trailing slash) is reported even when `~/My Notes` exists.
 - Orchestrator: native `autopilot:pat` review again; four LOW findings (names, duplicate test helpers, one shadowed loop variable), not applied.
+
+## 3: Move instead of `rm -rf` in the orphan project config fix
+
+- Tess: the source path and the trash path use the config path as passed, not resolved. Only the archive sibling is resolved.
+- Tess: the old code fails these tests on `fix`; the severity, title and file assertions come after it and were not seen on their own.
+- Ivan: the wording of the two SKILL.md Step 2 paragraphs is his, within the stated rules.
+- Orchestrator: the fix uses plain `mv`, as the design contract says; `reference/conventions.md` asks for `mv -n`, and SKILL.md sends whoever runs the move there.
+- Orchestrator: native `autopilot:pat` review; two LOW findings (one `mv` string built twice, archive lookup inside the loop), not applied.

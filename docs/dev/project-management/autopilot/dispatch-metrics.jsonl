@@ -596,3 +596,11 @@
 {"id":"011249a9","kind":"pat","task":"2","queued_at":1798231561,"prompt_bytes":35878}
 {"id":"011249a9","ended_at":1798231597,"elapsed_s":36,"outcome":"ok","detail":"native autopilot:pat; sonnet-run auth is broken"}
 {"kind":"handoff","site":"build","edge":"leave","at":1798231621,"phase":"build","prd":"00009-fix-false-audit-signals-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798231629,"phase":"build","prd":"00009-fix-false-audit-signals-v1.md"}
+{"id":"43fa38f9","kind":"tess","task":"3","queued_at":1798231674,"prompt_bytes":17730}
+{"id":"43fa38f9","ended_at":1798231751,"elapsed_s":77,"outcome":"ok","detail":null}
+{"id":"8a885511","kind":"ivan","task":"3","queued_at":1798231769,"prompt_bytes":12637}
+{"id":"8a885511","ended_at":1798231809,"elapsed_s":40,"outcome":"ok","detail":null}
+{"id":"9f54d53d","kind":"pat","task":"3","queued_at":1798231822,"prompt_bytes":17827}
+{"id":"9f54d53d","ended_at":1798231840,"elapsed_s":18,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"build","edge":"leave","at":1798231876,"phase":"review","prd":"00009-fix-false-audit-signals-v1.md"}
