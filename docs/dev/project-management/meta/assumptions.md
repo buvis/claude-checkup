@@ -38,3 +38,20 @@
 - SKILL.md: `scan_gap` findings appear only in the Step 4 header. The contract implies this but does not state it.
 - Review (LOW, not fixed): `discover_sessions` could collect all bad paths in one list and slice it, instead of a counter and a capped list.
 - Review (LOW, not fixed): the CHANGELOG bullet says the files are "listed" in the finding, but the finding lists at most 10 paths.
+
+## 6: List unreadable components in the context audit
+
+- A global `CLAUDE.md` that is a directory or a symlink loop is listed in `skipped`. The contract does not name this case; the common rule covers it, and the orchestrator added a test.
+- `skipped` keeps scan order (memory, user skills, plugins). The tests sort it.
+- An `OSError` without an errno also counts as unreadable.
+- Existing limit, not fixed: on Python 3.9, `glob` does not return a symlink loop at `projects/*/CLAUDE.md`, so that loop stays silent there. The same glob form is used for `skills/*/SKILL.md`. The orchestrator removed Tess's test case for it; the directory case for the same path stays.
+- Existing limit, not fixed: a parent directory that cannot be listed is not reported.
+- Review (LOW, not fixed): `_counts` and `_split_frontmatter` repeat the read rule, and `_prose`, `_authored` and `_agent` repeat the skip block.
+- Review (LOW, not fixed): `claude_md.is_file()` runs before the read and can raise `PermissionError` on Python below 3.14 when stat is denied (read from the code, not tested). Swapping the two operands would fix it.
+- Reflow tripwire: 22 hunks in `audit_context.py`. They are the threaded `skipped` argument, not a reformat.
+
+## 7: Stop the full audit from calling an incompletely read setup clean
+
+- Docs-only: the task names `lib/tests/test_skipped_input_contract.py`, but that file does not exist and the design plans no test for Step 5. No test covers the new wording.
+- The orchestrator corrected Ivan's wording: "Otherwise" could bind to the last bullet only, and context `skipped` entries have no reason to print.
+- "The count of the rest" means `sessions_unparseable` minus the sampled paths.
