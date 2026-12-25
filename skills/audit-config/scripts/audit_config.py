@@ -95,7 +95,7 @@ def run(config: Path, project_dir: Path) -> dict:
         findings += check_mcp({"mcpServers": servers}, label)
     findings += problems
 
-    findings += check_secrets(config)
+    findings += check_secrets(config, skipped)
 
     global_eff = _merge(g_settings, g_local)
     project_eff = _merge(p_settings, p_local)

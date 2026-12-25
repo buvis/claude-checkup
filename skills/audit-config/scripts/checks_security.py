@@ -166,13 +166,19 @@ def iter_mcp_sources(config: Path, project_dir: Path, problems: list[Finding]) -
             yield label, _drop_malformed(servers, label, problems)
 
 
-def check_secrets(config: Path) -> list[Finding]:
+def check_secrets(config: Path, skipped: list[dict] | None = None) -> list[Finding]:
     findings: list[Finding] = []
     md_files = [config / "CLAUDE.md", *sorted(config.glob("projects/*/CLAUDE.md"))]
     for md in md_files:
         try:
             lines = md.read_text(encoding="utf-8").splitlines()
-        except (OSError, UnicodeDecodeError):
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+        except (OSError, UnicodeDecodeError) as exc:
+            findings.append(Finding("INFO", "could not scan for secrets; scan incomplete",
+                                    "", str(md), audit="config"))
+            if skipped is not None:
+                skipped.append({"file": str(md), "reason": f"unreadable: {exc}"})
             continue
         src = str(md)
         for i, line in enumerate(lines, 1):
