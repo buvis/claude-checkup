@@ -1,5 +1,6 @@
 """Tests for audit_context: components that exist but cannot be read are listed, not zeroed."""
 
+import errno
 import json
 from pathlib import Path
 
@@ -95,6 +96,10 @@ PLUGIN = "plugins/cache/official/pl/1.0.0"
     (_directory, f"{PLUGIN}/skills/s/SKILL.md"),
     (_loop, "projects/p/memory/m.md"),
     (_loop, f"{PLUGIN}/agents/a.md"),
+    (_directory, "projects/q/CLAUDE.md"),
+    (_directory, "skills/deploy-helper/SKILL.md"),
+    (_directory, "projects/-Users-me-repo/memory/notes.md"),
+    (_directory, f"{PLUGIN}/agents/code-reviewer.md"),
 ])
 def test_unreadable_component_is_listed_and_changes_nothing_else(tmp_path, break_it, relative):
     _healthy_tree(tmp_path)
@@ -123,10 +128,15 @@ def test_every_unreadable_component_is_listed_without_a_cap(tmp_path, monkeypatc
         _doc(version / "agents" / "b.md", 8),
         _doc(version / "commands" / "c.md", 9),
         _doc(other / "skills" / "s" / "SKILL.md", 11),
+        _doc(tmp_path / "skills" / "deploy-helper" / "SKILL.md", 12),
+        _doc(version / "agents" / "code-reviewer.md", 13),
     ]
+    repo_memory = tmp_path / "projects" / "-Users-me-repo" / "memory"
+    denied += [_write(repo_memory / f"note-{n}.md", "a repo note") for n in range(60)]
     readable = _run(tmp_path)
     assert readable["skipped"] == []
-    assert {"skill:x", "skill:y", "pl:a", "pl:b", "pl:c", "other:s"} <= _labels(readable)
+    assert {"skill:x", "skill:y", "pl:a", "pl:b", "pl:c", "other:s", "skill:deploy-helper",
+            "pl:code-reviewer", "-Users-me-repo/memory/note-59.md"} <= _labels(readable)
 
     _fail_reads(monkeypatch, {p: PermissionError(13, "Permission denied") for p in denied})
     report = _run(tmp_path)
@@ -188,8 +198,36 @@ def test_invalid_utf8_is_still_estimated_not_skipped(tmp_path):
 
     assert report["skipped"] == []
     tokens = {c["label"]: c["tokens"] for c in report["components"]}
-    for label in ("p/memory/m.md", "skill:x", "skill:x (body)"):
-        assert tokens[label] > 0
+    assert tokens["p/memory/m.md"] == 156  # 120 words
+    assert tokens["skill:x"] == 6  # 5 words
+    assert tokens["skill:x (body)"] == 104  # 80 words
+
+
+def test_healthy_components_keep_their_exact_cost_and_class(tmp_path):
+    _healthy_tree(tmp_path)
+
+    report = _run(tmp_path)
+
+    found = {c["label"]: (c["kind"], c["classification"], c["tokens"])
+             for c in report["components"]}
+    assert found == {
+        "~/.claude/CLAUDE.md": ("memory", "always_loaded", 4),
+        "p/CLAUDE.md": ("memory", "always_loaded", 5),
+        "p/memory/m-2.md": ("memory", "always_loaded", 6),
+        "skill:x-2": ("user-skill", "always_loaded", 8),
+        "skill:x-2 (body)": ("user-skill", "on_demand", 52),
+        "pl:a-2": ("plugin-agent", "hidden_tax", 8),
+        "pl:a-2 (body)": ("plugin-agent", "on_demand", 39),
+        "pl:c-2": ("plugin-command", "always_loaded", 8),
+        "pl:c-2 (body)": ("plugin-command", "on_demand", 26),
+        "pl:s-2": ("plugin-skill", "always_loaded", 8),
+        "pl:s-2 (body)": ("plugin-skill", "on_demand", 13),
+        "MCP tool names (3)": ("mcp", "always_loaded", 150),
+    }
+    # The hidden tax is part of the loaded overhead: 189 + 8.
+    assert report["totals"] == {
+        "always_loaded": 189, "hidden_tax": 8, "on_demand": 130, "loaded_overhead": 197}
+    assert report["pct_of_window"] == 0.2
 
 
 def test_unreadable_file_in_inactive_plugin_version_is_not_listed(tmp_path):
@@ -205,6 +243,7 @@ def test_unreadable_file_in_inactive_plugin_version_is_not_listed(tmp_path):
     (audit_context._counts, "four", (4, 1)),
     (audit_context._counts, "", (0, 0)),
     (audit_context._split_frontmatter, "", (0, 0)),
+    (audit_context._split_frontmatter, "one two three", (0, 3)),
 ])
 def test_readable_file_is_counted(tmp_path, read, text, expected):
     assert read(_write(tmp_path / "f.md", text)) == expected
@@ -219,14 +258,19 @@ def test_only_a_missing_file_counts_as_zero(tmp_path, monkeypatch, read):
 
     assert read(_directory(tmp_path / "directory.md")) is None
     assert read(_loop(tmp_path / "loop.md")) is None
-    denied = _write(tmp_path / "denied.md", "words")
-    faulty = _write(tmp_path / "faulty.md", "words")
-    _fail_reads(monkeypatch, {
-        denied: PermissionError(13, "Permission denied"),
-        faulty: OSError(5, "Input/output error"),
-    })
-    assert read(denied) is None
-    assert read(faulty) is None
+    errors = {
+        _write(tmp_path / f"fails-{n}.md", "words"): error for n, error in enumerate([
+            PermissionError(13, "Permission denied"),
+            OSError(5, "Input/output error"),
+            OSError(errno.ESTALE, "Stale file handle"),
+            OSError(errno.EMFILE, "Too many open files"),
+            OSError(errno.ETIMEDOUT, "Operation timed out"),
+            OSError("an error without an errno"),
+        ])
+    }
+    _fail_reads(monkeypatch, errors)
+    for path, error in errors.items():
+        assert read(path) is None, repr(error)
 
 
 def test_main_prints_skipped_paths_with_the_existing_fields(tmp_path, monkeypatch, capsys):
@@ -251,3 +295,21 @@ def test_main_prints_skipped_paths_with_the_existing_fields(tmp_path, monkeypatc
     assert mcp["tokens"] == 500
     assert "skill:x-2" in _labels(report)
     assert not {"skill:x", "skill:x (body)", "p/memory/m.md"} & _labels(report)
+
+
+def test_config_dir_option_wins_over_the_environment(tmp_path, monkeypatch, capsys):
+    chosen, other = tmp_path / "chosen", tmp_path / "other"
+    _healthy_tree(chosen)
+    broken = _directory(chosen / "skills" / "deploy-helper" / "SKILL.md")
+    _doc(other / "skills" / "elsewhere" / "SKILL.md", 5)
+    _directory(other / "skills" / "broken-elsewhere" / "SKILL.md")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(other))
+    monkeypatch.setattr("sys.argv", ["audit_context.py", "--config-dir", str(chosen)])
+
+    assert audit_context.main() in (0, None)
+    report = json.loads(capsys.readouterr().out)
+
+    assert report["skipped"] == [str(broken)]
+    assert {"skill:x-2", "p/CLAUDE.md", "pl:a-2"} <= _labels(report)
+    assert "skill:elsewhere" not in _labels(report)
