@@ -118,5 +118,109 @@
     "issue": "`test_full_pipeline_minimal_fixture` spans 56 lines and the file is over 800 lines. Both limits were exceeded before this PRD",
     "file": "skills/audit-sessions/scripts/test_analyze.py:723",
     "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The rework added a `config` fixture to skills/audit-config/scripts/conftest.py:25, but this file still defines an identical one that shadows it. Delete the local fixture",
+    "file": "skills/audit-config/scripts/test_audit_config.py:18",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "An existing but unreadable `warden-audit.jsonl.1` is silently ignored, so audit-config emits a LOW \"permission has no usage in the warden audit log\" for a command recorded only in that file (reproduced). An unreadable live log is reported as \"usage telemetry absent\". Neither case is listed in `scanned.skipped`",
+    "file": "skills/audit-config/scripts/checks_permissions.py:247",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "An unreadable directory under `plugins/cache` crashes audit-context with PermissionError from an unguarded `iterdir`, instead of listing the path in `skipped` and reporting the rest (reproduced)",
+    "file": "lib/plugins.py:68",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The Step 5 tests accept replacing `or` with `and` between the config and context skip conditions. Both pattern groups would still match, allowing a clean verdict when only one audit skipped inputs. Assert the disjunction explicitly and require the FAIL condition to start with `If any audit has status FAIL`.",
+    "file": "lib/tests/test_skipped_input_contract.py:81",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`lock_dir` skips five cases under root, including repeated references, omitted `skipped` and mixed accessible and missing scripts. Use `refuse_stat` for those behavioral tests and retain one real permission test. Remove the redundant filename parameterization.",
+    "file": "skills/audit-config/scripts/test_checks_hooks_unreadable.py:28",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The metadata-error test claims the neighboring script is scanned, but a healthy script produces no finding whether scanned or ignored. Put the neighbor after the failing script and assert that its read occurs.",
+    "file": "skills/audit-config/scripts/test_checks_hooks_unreadable.py:328",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The absent-file case compares two runs with identical inputs. Both could include a spurious zero-token global component and still pass. Assert that the global label is absent and use `_record_opens` to require zero open attempts for missing and dangling paths.",
+    "file": "skills/audit-context/scripts/test_audit_context.py:221",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`added[0][\"tokens\"] >= words` accepts a constant estimate of 900 for both fixtures, despite the stated scaling requirement. Assert the expected token counts of 39 and 1170 for the two inputs.",
+    "file": "skills/audit-context/scripts/test_audit_context.py:248",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "`_load_settings` imports the private `_report_unparseable` from `checks_security`, the only underscore-prefixed cross-module import in non-test code. Rename it to `report_unparseable`",
+    "file": "skills/audit-config/scripts/audit_config.py:54",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "0-byte session files are excluded from `sessions_unparseable` although `parse_session` returns None for them. The spec says to count every such None",
+    "file": "skills/audit-sessions/scripts/analyze.py:555",
+    "reason": "single-voice; the approved design keeps a readable empty session file silent"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "A wrongly typed hooks block (for example `hooks.PreToolUse` as an object, not a list) is skipped with no finding and no `skipped` entry, so a curl-pipe-to-sh hook inside it yields a clean config report (reproduced)",
+    "file": "skills/audit-config/scripts/checks_hooks.py:39",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "A non-object `mcpServers` produces an INFO \"not scanned\" finding with no `skipped` entry, so audit-claude-config Step 5 can still print \"Setup is clean\" over it",
+    "file": "skills/audit-config/scripts/checks_security.py:163",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The incremental replay reports one test file that failed collection. Identify it with `pytest --collect-only` against the overlaid base, supply any required shared fixtures and replay its regression cases to distinguish assertion failures from collection errors.",
+    "file": "N/A",
+    "reason": "single-voice; resolved in cycle 2: replay with the shared conftest collects every file, 14 regression cases fail on the old code"
   }
 ]
