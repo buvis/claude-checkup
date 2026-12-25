@@ -235,6 +235,13 @@
       "detail": "design failed twice; draft in designs/00020-fix-false-sessions-context-authoring-signals-v1-design-failed.md with 1 open blocker (os.stat the unresolved import path before resolve) and its proposed fix; all findings concern hardening of the new audit_context readers, not the four PRD fixes",
       "op_id": "d011e59c0fab",
       "prd": "00020-fix-false-sessions-context-authoring-signals-v1.md"
+    },
+    {
+      "type": "stall",
+      "site": "sub_skill_fail",
+      "detail": "design-solution failed twice: open blocker, differently cased --out passes the repo guard on case-insensitive macOS (fix: compare by samefile()); draft in designs/00021-exclude-dev-files-from-plugin-payload-v1-design-failed.md",
+      "op_id": "55dface48193",
+      "prd": "00021-exclude-dev-files-from-plugin-payload-v1.md"
     }
   ]
 }
