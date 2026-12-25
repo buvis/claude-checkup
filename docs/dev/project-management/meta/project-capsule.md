@@ -25,7 +25,8 @@ Generated: 2026-12-24
 - [x] 00013-add-audit-prefix-skill-v1 (2 cycles) - new `audit-prefix` skill; runs on its own (not in the orchestrator, its probe costs an API call); concurrent-session probe race deferred
 - hold: 00014 (stalled, plan_expansion: README.md, CHANGELOG.md, scripts/conftest.py are outside its PRD tree; design doc is reviewed and reusable)
 - hold: 00015 (stalled, sub_skill_fail: design failed twice; draft kept in designs/00015-...-design-failed.md with 2 open matching blockers)
-- [ ] 00016-00022 (backlog)
+- hold: 00016 (stalled, sub_skill_fail: design failed twice; drafts in designs/00016-...-design-failed*.md, 3 open blockers with fixes listed)
+- [ ] 00017-00022 (backlog)
 - hold: 00001 (safe-delete remediation; PRD 00017 reuses its contract), 00003, 00005 (cap_critical, custody pending), 00008 (cap_regression, 4 open high findings in lib/frontmatter.py), 00009 (stalled, plan_expansion), 00010, 00011 (stalled, plan_expansion), 00012 (stalled, plan_expansion), 00023-00030 (triage)
 
 Observations: `_find_line` in checks_permissions.py starts at the first `allow` key in the file, not necessarily `permissions.allow` (LOW, left open).
