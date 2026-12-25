@@ -36,6 +36,15 @@
       "file": ".github/workflows/test.yml",
       "detail": "The 3.9 CI leg has never run: after the push, confirm job pytest (3.9) installs Python and passes. Carl did not review: copilot reports gemini-3.8-flash not available, twice. Codex cannot run any shell command inside the nested sandbox, so bob reviews only when the material is inlined.",
       "prd": "00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md"
+    },
+    {
+      "type": "review-deferral",
+      "cycle": 1,
+      "issue": "The Step 3 template still renders `Fix: {fix}`, so the saved merged report can carry the `rm -rf` strings that conventions.md says are never shown for restorable items. The design doc noted this and limited the edit to the citation line, so it is a follow-up",
+      "severity": "medium",
+      "file": "skills/audit-claude-config/SKILL.md:64",
+      "reason": "the design limits this PRD to the citation line; PRD 00009 fixes only the orphan-project fix text",
+      "prd": "00001-add-safe-delete-remediation-to-claude-checkup-v1.md"
     }
   ]
 }

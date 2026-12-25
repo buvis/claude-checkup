@@ -1,0 +1,74 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "settled-deferral",
+    "severity": "medium",
+    "issue": "The Step 3 template still renders `Fix: {fix}`, so the saved merged report can carry the `rm -rf` strings that conventions.md says are never shown for restorable items. The design doc noted this and limited the edit to the citation line, so it is a follow-up",
+    "file": "skills/audit-claude-config/SKILL.md:64",
+    "reason": "the design limits the audit-claude-config edit to the citation line; PRD 00009 fixes only the orphan-project fix text"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The spec requires an append-only journal, but the contract never says append-only, never forbids rewriting or truncating the file, and does not say how to append. Line 119 only mentions a failed \"append\". An agent that rewrites the file with an edit or write tool can lose all earlier undo records, and no contract test checks this",
+    "file": "reference/conventions.md:118",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The journal instructions omit the design's final step to report the lines written. Explicitly require appending one line per successful action and reporting the appended lines. Pin both requirements in the contract tests.",
+    "file": "reference/conventions.md:118",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The edit-order test accepts the word `edit` in “No backup, no edit.” Removing the actual edit instruction therefore leaves the test green. Match the affirmative edit instruction in its own numbered step.",
+    "file": "lib/tests/test_cleanup_contract.py:402",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The report test accepts the reversed instruction “Show `rm -rf` instead of the move.” Require the move as the displayed replacement and the destructive command as the rejected alternative.",
+    "file": "lib/tests/test_cleanup_contract.py:322",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The contract rule \"Skills, hooks, rules become `.disabled`\" is never stated outright. The bullets only say how to disable them, and \"Move everything else\" leaves the reader to infer that these three are not moved",
+    "file": "reference/conventions.md:70",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "audit-authoring cites the consent boundary by the relative path `reference/conventions.md`, which may not resolve from a user's working directory. Its \"consolidations\" can delete skill or rule files, and those deletions could then skip soft delete and the journal",
+    "file": "skills/audit-authoring/SKILL.md:95",
+    "reason": "single-voice; PRD 00018 R1 owns the audit-authoring citation"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "PRD gap: a hard delete on explicit user request is journaled as `delete` with undo `none (regenerable)`, even when the item was not regenerable, so the record is false",
+    "file": "reference/conventions.md:116",
+    "reason": "single-voice; the PRD fixes the undo value of a delete line"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "A failed guarded undo can also indicate a missing backup or a failed move. The design explicitly mandates the occupied-path diagnosis, so correcting it requires a contract revision.",
+    "file": "reference/conventions.md:123",
+    "reason": "single-voice; the design mandates the occupied-path diagnosis"
+  }
+]

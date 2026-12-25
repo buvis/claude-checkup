@@ -425,3 +425,13 @@
 {"id":"b88234d3","kind":"pat","task":"3","queued_at":1798225342,"prompt_bytes":15104}
 {"id":"b88234d3","ended_at":1798225369,"elapsed_s":27,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1798225410,"phase":"review","prd":"00001-add-safe-delete-remediation-to-claude-checkup-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798225429,"phase":"review","prd":"00001-add-safe-delete-remediation-to-claude-checkup-v1.md"}
+{"id":"fb221945","kind":"bob","task":"review-00001-c1","queued_at":1798225471,"prompt_bytes":13484}
+{"id":"cbe13578","kind":"carl","task":"review-00001-c1","queued_at":1798225471,"prompt_bytes":6606}
+{"id":"8a61bebd","kind":"carl","task":"review-00001-c1","queued_at":1798226086,"detail":"retry of cbe13578"}
+{"id":"fb221945","ended_at":1798226093,"elapsed_s":622,"outcome":"ok","detail":null}
+{"id":"cbe13578","ended_at":1798226110,"elapsed_s":639,"outcome":"error","detail":"exit 1"}
+{"id":"8a61bebd","ended_at":1798226111,"elapsed_s":25,"outcome":"error","detail":"retry: exit 1"}
+{"id":"fb221945","ended_at":1798226176,"elapsed_s":705,"outcome":"ok","detail":null}
+{"id":"8a61bebd","ended_at":1798226176,"elapsed_s":90,"outcome":"error","detail":null}
+{"kind":"handoff","site":"review","edge":"leave","at":1798226198,"phase":"review","prd":"00001-add-safe-delete-remediation-to-claude-checkup-v1.md"}
