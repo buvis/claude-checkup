@@ -146,20 +146,20 @@ def resolve_project_path(project_dir: Path, *, exists=os.path.isdir) -> Resolved
 
 
 def last_session_date(project_dir: Path) -> datetime | None:
-    """Most recent activity for a project dir, from the index or newest .jsonl mtime."""
+    """Most recent activity for a project dir: the newest of index stamps and .jsonl mtimes."""
     stamps = [
         _parse_iso(str(entry["modified"]))
         for entry in _index_entries(project_dir)
         if entry.get("modified")
     ]
-    stamps = [s for s in stamps if s is not None]
-    if stamps:
-        return max(stamps)
-    jsonls = list(project_dir.glob("*.jsonl"))
-    if jsonls:
-        newest = max(jsonls, key=lambda p: p.stat().st_mtime)
-        return datetime.fromtimestamp(newest.stat().st_mtime, tz=timezone.utc)
-    return None
+    stamps = [s if s.tzinfo else s.replace(tzinfo=timezone.utc) for s in stamps if s is not None]
+    for jsonl in project_dir.glob("*.jsonl"):
+        try:
+            mtime = jsonl.stat().st_mtime
+        except OSError:
+            continue
+        stamps.append(datetime.fromtimestamp(mtime, tz=timezone.utc))
+    return max(stamps, default=None)
 
 
 def telemetry_sources(config: Path) -> dict[str, bool]:
