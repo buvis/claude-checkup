@@ -126,5 +126,69 @@
     "issue": "Historical attribution changes cannot be reconstructed because the prescribed five-field ledger excludes component measurements.",
     "file": "skills/audit-prefix/scripts/audit_prefix.py:181",
     "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_previous_row` accepts negative token counts from earlier versions. A previous value of -5 produces a false LOW finding with a negative growth percentage. Reject negative counts, preserve the existing zero-count behavior and add a regression case.",
+    "file": "skills/audit-prefix/scripts/audit_prefix.py:167",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Any string qualifies as a history timestamp, including an empty string or invalid date. Validate timestamps with the shared ISO parser and test fallback to the newest valid row.",
+    "file": "skills/audit-prefix/scripts/audit_prefix.py:168",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Deeply nested settings JSON raises an uncaught RecursionError after the paid probe. Catch it alongside ValueError, following lib/plugins.py:43, and test that the warning and history append survive.",
+    "file": "skills/audit-prefix/scripts/audit_prefix.py:115",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Text-mode buffering can decode invalid UTF-8 beyond the first valid assistant record and reject an otherwise usable measurement. Iterate over binary lines and decode each required line separately. Add a valid first record followed by an invalid UTF-8 byte.",
+    "file": "skills/audit-prefix/scripts/audit_prefix.py:75",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Fail-first replay found 15 of 49 touched cases passing against the previous revision. The trailing-garbage test also passes with the old whole-file reader. Retain compatibility cases and add a guarded iterator that fails on any read after the first assistant record.",
+    "file": "skills/audit-prefix/scripts/test_audit_prefix.py:677",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Both symlink regression tests exercise only skip-probe mode and omit the resolved history key. Add a mocked live-probe case and assert that real and symlink paths share one history baseline.",
+    "file": "skills/audit-prefix/scripts/test_audit_prefix.py:618",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Dispatch IDs 8f72130f and 7a54779d each have two completion records with conflicting elapsed times in both metrics files. Correcting duplicate completion recording belongs to the Autopilot metrics writer outside this PRD.",
+    "file": "docs/dev/project-management/autopilot/dispatch-metrics.jsonl:267",
+    "reason": "single-voice; the metrics writer belongs to the autopilot plugin, not this repo"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "`memory_bytes` looks for MEMORY.md under the encoded project path itself. Claude Code keys auto memory by git repository root, so for a `--project` that is a repo subdirectory or worktree the column silently reads 0",
+    "file": "skills/audit-prefix/scripts/audit_prefix.py:126",
+    "reason": "single-voice"
   }
 ]
