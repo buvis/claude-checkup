@@ -222,6 +222,19 @@
       "action": "deferred",
       "reason": "Requirements ambiguity: the design doc chose this gate on purpose, because warden by default writes no allow rows and the PRD rule would report used grants as unused. The code stays; the user can overrule at batch end",
       "prd": "00019-fix-false-config-audit-signals-v1.md"
+    },
+    {
+      "type": "assumed-ambiguity",
+      "question": "PRD 00020 lists PRD 00003 and 00008 as done prerequisites; both sit in hold/",
+      "assumption": "Proceed: typed_fields and test_validate_skill.py from 00008 are on master; 00003 is needed only for the skipped-list shape, so audit_context gets a minimal report-level skipped list for unreadable inputs that 00003 can extend",
+      "prd": "00020-fix-false-sessions-context-authoring-signals-v1.md"
+    },
+    {
+      "type": "stall",
+      "site": "sub_skill_fail",
+      "detail": "design failed twice; draft in designs/00020-fix-false-sessions-context-authoring-signals-v1-design-failed.md with 1 open blocker (os.stat the unresolved import path before resolve) and its proposed fix; all findings concern hardening of the new audit_context readers, not the four PRD fixes",
+      "op_id": "d011e59c0fab",
+      "prd": "00020-fix-false-sessions-context-authoring-signals-v1.md"
     }
   ]
 }
