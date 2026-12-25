@@ -118,5 +118,85 @@
     "issue": "Fail-first replay stopped during collection because the overlay omitted `frictions_fixtures`. The replay runner needs to include test support modules. Its implementation belongs to the external review tooling and falls outside this PRD.",
     "file": "N/A",
     "reason": "single-voice; defect of the external replay runner, outside this PRD"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The rework adds `NEEDS_PERMISSIONS`, a copy of the inline `skipif` already on `test_unreadable_file_and_directory_are_listed_and_scan_continues` (skills/audit-frictions/scripts/test_audit_frictions.py:449). Define the marker once above that test and use `@NEEDS_PERMISSIONS` there too",
+    "file": "skills/audit-frictions/scripts/test_audit_frictions.py:485",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Bash commands are a listed input of the miner, but it never reads them (only Edit/Write paths are kept). A hook block whose message lacks the phrase \"Blocked bash\" gets command null and can never raise a hook-blocked finding. A 30-day run on real transcripts gave null for 268 validate_commit_msg.py and 259 dispatch.py blocks.",
+    "file": "skills/audit-frictions/scripts/audit_frictions.py:101",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_add_file` registers a project before opening its transcript. One readable project and one wholly unreadable project now produce `scanned.files == 1` and `scanned.projects == 2`, with misleading zero counts for the unreadable project. Move tally creation inside the successful open and test this mixed case.",
+    "file": "skills/audit-frictions/scripts/audit_frictions.py:178",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_clean` replaces lone surrogates with `?` before aggregation. Ten modified-since-read errors on `a\\ud83d.txt` and ten on `a?.txt` therefore manufacture a MEDIUM finding for one file. Preserve distinct aggregation keys and use distinguishable, JSON-safe representations for malformed text. Add a collision regression test.",
+    "file": "skills/audit-frictions/scripts/audit_frictions.py:87",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Filesystem-derived project names and unreadable filenames still bypass `_clean`. A filename decoded through `surrogateescape` can leave lone surrogates in stdout JSON despite the new sanitation contract. Apply safe conversion to filesystem-derived report fields and test a non-UTF-8 project name.",
+    "file": "skills/audit-frictions/scripts/audit_frictions.py:214",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_strings` recursively collects every JSON string solely to check UTF-8 encoding. Replace the helper and loop with `json.dumps(out, ensure_ascii=False).encode(\"utf-8\")`, which checks nested keys and values without a custom traversal.",
+    "file": "skills/audit-frictions/scripts/test_audit_frictions.py:490",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The new instruction for reading a complete cut message prints it through one unbounded Bash call. A single message exceeding the Bash output limit remains truncated. Document indexed, bounded slices for reading the complete message from either `messages` or `raw_blocks`.",
+    "file": "skills/audit-frictions/SKILL.md:60",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The report says the JSON output holds N more distinct messages, but the skill writes that JSON to a scratch file and deletes it after the presentation. After a skill run, only the top 20 messages remain (raw hook blocks aside).",
+    "file": "skills/audit-frictions/SKILL.md:82",
+    "reason": "single-voice; re-raise of cycle 1 finding R5, already settled"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "One invalid UTF-8 byte stops the read of the whole transcript at that point. The lost lines are not counted in unparseable_lines; the file is only listed as unreadable, although the spec says malformed lines are counted.",
+    "file": "skills/audit-frictions/scripts/audit_frictions.py:187",
+    "reason": "single-voice; the file is listed in unreadable_files, so the loss is reported"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Dispatch IDs `3c378a27` and `a9ebb309` each have two completion records with conflicting elapsed times in both metrics files. The Autopilot metrics writer owns these generated records and lies outside this audit skill's scope.",
+    "file": "docs/dev/project-management/autopilot/dispatch-metrics.jsonl:714",
+    "reason": "single-voice; the autopilot metrics writer is out of scope for this PRD"
   }
 ]
