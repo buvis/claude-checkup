@@ -387,3 +387,113 @@ def test_numbered_rows_are_decoded_as_utf8_under_a_non_utf8_locale(tmp_path):
     )
     assert got.returncode == 0, got.stderr
     assert got.stdout.strip() == ascii([(1, {"name": "Tomáš"})])
+
+
+needs_permissions = pytest.mark.skipif(
+    not hasattr(os, "geteuid") or os.geteuid() == 0, reason="needs file permissions"
+)
+
+
+def _touch(root, *relpaths):
+    for rel in relpaths:
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("{}\n")
+
+
+def _walk(root, *wanted):
+    """Run the walker; return the found paths relative to root and the errors."""
+    errors = []
+    found = claude_paths.walk_transcripts(root, errors.append, *wanted)
+    return [p.relative_to(root).as_posix() for p in found], errors
+
+
+def test_walk_returns_every_jsonl_below_every_project_sorted(tmp_path):
+    _touch(tmp_path, "-b/z.jsonl", "-b/a.jsonl", "-a/s1/subagents/deep/agent.jsonl", "-a/s2.jsonl")
+    _touch(tmp_path, "-a/s.jsonl.bak", "-a/s.json", "-a/sjsonl", "root-level.jsonl")
+    (tmp_path / "-empty").mkdir()
+
+    found, errors = _walk(tmp_path)
+
+    assert found == ["-a/s1/subagents/deep/agent.jsonl", "-a/s2.jsonl", "-b/a.jsonl", "-b/z.jsonl"]
+    assert errors == []
+
+
+def test_walk_of_an_empty_root_returns_nothing(tmp_path):
+    assert _walk(tmp_path) == ([], [])
+
+
+@pytest.mark.parametrize(
+    ("wanted", "expected"),
+    [
+        ("buvis-foo", ["-src-buvis-foo-docs/s.jsonl", "-src-buvis-foo/s.jsonl"]),
+        ("bar", ["-src-buvis-bar/s.jsonl", "-src-buvis-bar/buvis-foo/buvis-foo.jsonl"]),
+        ("absent", []),
+    ],
+)
+def test_walk_keeps_only_projects_whose_directory_name_contains_wanted(tmp_path, wanted, expected):
+    _touch(tmp_path, "-src-buvis-foo/s.jsonl", "-src-buvis-foo-docs/s.jsonl", "-src-buvis_foo/s.jsonl")
+    _touch(tmp_path, "-src-buvis-bar/s.jsonl", "-src-buvis-bar/buvis-foo/buvis-foo.jsonl")
+
+    found, errors = _walk(tmp_path, wanted)
+
+    assert sorted(found) == sorted(expected)
+    assert errors == []
+
+
+def test_walk_with_empty_wanted_keeps_all_projects(tmp_path):
+    _touch(tmp_path, "-one/s.jsonl", "-two/s.jsonl")
+
+    assert _walk(tmp_path, "") == (["-one/s.jsonl", "-two/s.jsonl"], [])
+
+
+def test_walk_follows_a_symlinked_project_directory(tmp_path):
+    root = tmp_path / "root"
+    root.mkdir()
+    _touch(tmp_path, "elsewhere/s.jsonl", "elsewhere/sub/t.jsonl")
+    (root / "-linked").symlink_to(tmp_path / "elsewhere", target_is_directory=True)
+
+    assert _walk(root) == (["-linked/s.jsonl", "-linked/sub/t.jsonl"], [])
+
+
+def test_walk_does_not_report_stray_files_or_dangling_links(tmp_path):
+    root = tmp_path / "root"
+    _touch(root, "-p/s.jsonl", "stray.txt")
+    (root / "-dangling").symlink_to(tmp_path / "gone")
+    (root / "-through-a-file").symlink_to(root / "stray.txt" / "below")
+
+    assert _walk(root) == (["-p/s.jsonl"], [])
+
+
+@needs_permissions
+@pytest.mark.parametrize("sealed", ["-sealed", "-open/sealed"])
+def test_walk_reports_an_unreadable_directory_and_keeps_the_rest(tmp_path, sealed):
+    _touch(tmp_path, "-open/s.jsonl", f"{sealed}/in.jsonl")
+    (tmp_path / sealed).chmod(0)
+    try:
+        found, errors = _walk(tmp_path)
+    finally:
+        (tmp_path / sealed).chmod(0o700)
+
+    assert found == ["-open/s.jsonl"]
+    (error,) = errors
+    assert isinstance(error, PermissionError)
+    assert Path(error.filename) == tmp_path / sealed
+
+
+@needs_permissions
+def test_walk_reports_a_symlinked_project_with_an_unreachable_target(tmp_path):
+    root = tmp_path / "root"
+    _touch(root, "-p/s.jsonl")
+    _touch(tmp_path, "vault/target/s.jsonl")
+    (root / "-linked").symlink_to(tmp_path / "vault" / "target", target_is_directory=True)
+    (tmp_path / "vault").chmod(0)
+    try:
+        found, errors = _walk(root)
+    finally:
+        (tmp_path / "vault").chmod(0o700)
+
+    assert found == ["-p/s.jsonl"]
+    (error,) = errors
+    assert isinstance(error, PermissionError)
+    assert Path(error.filename) == root / "-linked"

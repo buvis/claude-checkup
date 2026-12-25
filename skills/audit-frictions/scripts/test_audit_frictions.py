@@ -476,3 +476,120 @@ def test_symlinked_project_directory_is_scanned(box: Sandbox, tmp_path: Path) ->
     (box.config / "projects" / "-linked").symlink_to(target, target_is_directory=True)
 
     assert set(box.metrics()["projects"]) == {"-linked"}
+
+
+LONE_HIGH = "\ud83d"
+LONE_LOW = "\udc00"
+# Its UTF-16 high surrogate is D83C, so an intact pair never looks like LONE_HIGH.
+PARTY = "\U0001f389"
+NEEDS_PERMISSIONS = pytest.mark.skipif(
+    not hasattr(os, "geteuid") or os.geteuid() == 0, reason="needs file permissions"
+)
+
+
+def _strings(value: object) -> list:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        value = [*value.keys(), *value.values()]
+    if isinstance(value, list):
+        return [s for item in value for s in _strings(item)]
+    return []
+
+
+def _surrogate_rows() -> list:
+    cut = f"build log {LONE_HIGH} was cut"
+    block = f"PreToolUse:Bash hook error: [warden] denied {LONE_LOW} here"
+    return (
+        repeat("cut", 2, "Bash", cut)
+        + failed("blk", "Bash", block)
+        + failed("ok", "Bash", f"party {PARTY} over")
+    )
+
+
+def test_lone_surrogates_are_removed_from_json_and_events_still_count(box: Sandbox) -> None:
+    box.write("-p", "s.jsonl", _surrogate_rows())
+
+    code, raw, err = box.run("--json-only")
+
+    assert code == 0, err
+    assert "\\ud83d" not in raw.lower()
+    assert "\\udc00" not in raw.lower()
+    out = json.loads(raw)
+    for text in _strings(out):
+        text.encode("utf-8")
+    assert out["scanned"]["error_events"] == 4
+    cut, *others = out["metrics"]["messages"]
+    assert cut["count"] == 2
+    assert cut["message"].startswith("build log ")
+    assert cut["message"].endswith(" was cut")
+    assert f"party {PARTY} over" in [m["message"] for m in others]
+    (blocked,) = out["metrics"]["raw_blocks"]
+    assert blocked["message"].startswith("PreToolUse:Bash hook error: [warden] denied ")
+    assert blocked["message"].endswith(" here")
+
+
+def test_lone_surrogates_do_not_break_the_markdown_report_run(box: Sandbox) -> None:
+    box.write("-p", "s.jsonl", _surrogate_rows())
+
+    code, raw, err = box.run()
+
+    assert code == 0, err
+    raw.encode("utf-8")
+    assert "\\ud83d" not in raw.lower()
+    (path,) = box.reports()
+    assert path.read_text(encoding="utf-8").strip()
+
+
+@NEEDS_PERMISSIONS
+@pytest.mark.parametrize("args", [(), ("--json-only",)])
+def test_scan_that_could_open_no_transcript_fails(box: Sandbox, args: tuple) -> None:
+    locked = [
+        box.write("-p", "one.jsonl", [result("a", "boom")]),
+        box.write("-q", "sub/two.jsonl", [result("b", "boom")]),
+    ]
+    for path in locked:
+        path.chmod(0)
+    try:
+        code, out, err = box.run(*args)
+    finally:
+        for path in locked:
+            path.chmod(0o600)
+
+    assert code == 1
+    assert out == ""
+    assert err.strip()
+    assert box.reports() == []
+
+
+@NEEDS_PERMISSIONS
+def test_readable_transcript_outside_the_project_filter_is_no_scan(box: Sandbox) -> None:
+    box.write("-other", "good.jsonl", [result("a", "boom")])
+    locked = box.write("-wanted", "locked.jsonl", [result("b", "boom")])
+    locked.chmod(0)
+    try:
+        code, out, err = box.run("--json-only", "--project", "wanted")
+    finally:
+        locked.chmod(0o600)
+
+    assert code == 1
+    assert out == ""
+    assert err.strip()
+
+
+@NEEDS_PERMISSIONS
+@pytest.mark.parametrize("readable", [[0], [1], [1, 2]])
+def test_scanned_files_counts_only_opened_transcripts(box: Sandbox, readable: list) -> None:
+    for n, events in enumerate(readable):
+        rows = [result(f"r{n}-{i}", "boom") for i in range(events)]
+        box.write("-p", f"good{n}.jsonl", rows)
+    locked = box.write("-p", "locked.jsonl", [result("x", "boom")])
+    locked.chmod(0)
+    try:
+        scanned = box.scan("--json-only")["scanned"]
+    finally:
+        locked.chmod(0o600)
+
+    assert scanned["files"] == len(readable)
+    assert scanned["error_events"] == sum(readable)
+    assert [Path(u["file"]).name for u in scanned["unreadable_files"]] == ["locked.jsonl"]
