@@ -371,3 +371,5 @@
 {"id":"6b7787b8","kind":"pat","task":"2","queued_at":1798169457,"prompt_bytes":5366}
 {"id":"6b7787b8","ended_at":1798169519,"elapsed_s":null,"outcome":"ok","detail":"closed-by: artifact"}
 {"kind":"handoff","site":"review","edge":"leave","at":1798169519,"phase":"done","prd":"00022-add-mcp-connector-justification-rubric-v1.md"}
+{"kind":"handoff","site":"done","edge":"resume","at":1798169532,"phase":"done","prd":"00022-add-mcp-connector-justification-rubric-v1.md"}
+{"kind":"handoff","site":"done","edge":"leave","at":1798169559,"phase":"done","prd":"00022-add-mcp-connector-justification-rubric-v1.md"}
