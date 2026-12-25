@@ -654,3 +654,11 @@
 {"id":"aff9f8b5","ended_at":1798234113,"elapsed_s":201,"outcome":"ok","detail":null}
 {"id":"f5c476c0","ended_at":1798234113,"elapsed_s":70,"outcome":"error","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1798234124,"phase":"review","prd":"00011-add-audit-spend-skill-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798234146,"phase":"review","prd":"00011-add-audit-spend-skill-v1.md"}
+{"id":"c93f8387","kind":"pat","task":"3","queued_at":1798234202,"prompt_bytes":8958}
+{"id":"c93f8387","ended_at":1798234255,"elapsed_s":53,"outcome":"ok","detail":null}
+{"id":"b199ea0d","kind":"pat","task":"4","queued_at":1798234288,"prompt_bytes":5298}
+{"id":"b199ea0d","ended_at":1798234300,"elapsed_s":12,"outcome":"ok","detail":null}
+{"id":"5abf8758","kind":"pat","task":"5","queued_at":1798234337,"prompt_bytes":6164}
+{"id":"5abf8758","ended_at":1798234349,"elapsed_s":12,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"review","edge":"leave","at":1798234380,"phase":"review","prd":"00011-add-audit-spend-skill-v1.md"}
