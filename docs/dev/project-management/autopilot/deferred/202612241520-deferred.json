@@ -168,6 +168,15 @@
       "detail": "module_drift 2 > 1 (. [README.md, CHANGELOG.md], skills/audit-claude-config); note docs/dev/project-management/autopilot/split-notes/00012-add-audit-frictions-skill-v1.md; fix: list README.md and skills/audit-claude-config/SKILL.md in the PRD Repository Structure, or set plan_expansion: allow",
       "op_id": "487d06b11f22",
       "prd": "00012-add-audit-frictions-skill-v1.md"
+    },
+    {
+      "cycle": 1,
+      "type": "research-failed",
+      "severity": "medium",
+      "issue": "Another session that starts in the same project during the probe can own the newest new transcript and be recorded silently as the probe's value. Nothing ties the file to the probe's session id. The PRD pins both the command line and the newest-transcript rule, so a reliable fix needs a contract change.",
+      "file": "skills/audit-prefix/scripts/audit_prefix.py:50",
+      "reason": "The PRD pins the command and the newest-transcript rule; a session-id match needs a PRD change",
+      "prd": "00013-add-audit-prefix-skill-v1.md"
     }
   ]
 }

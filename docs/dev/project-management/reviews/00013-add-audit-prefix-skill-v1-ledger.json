@@ -1,0 +1,130 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "settled-deferral",
+    "severity": "medium",
+    "issue": "Another session that starts in the same project during the probe can own the newest new transcript and be recorded silently as the probe's value. Nothing ties the file to the probe's session id. The PRD pins both the command line and the newest-transcript rule, so a reliable fix needs a contract change.",
+    "file": "skills/audit-prefix/scripts/audit_prefix.py:50",
+    "reason": "The PRD pins the command and the newest-transcript rule; a session-id match needs a PRD change"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "high",
+    "issue": "A newly appearing transcript with an old modification time qualifies as fresh. Record the probe start time and enforce the modification-time requirement.",
+    "file": "skills/audit-prefix/scripts/audit_prefix.py:50",
+    "reason": "The code compares the directory listing before and after the probe, so a counted file did not exist when the probe started; an old mtime needs another tool to copy a transcript in with preserved times during the probe"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "high",
+    "issue": "The probe checks for transcripts only once after the subprocess exits. A delayed transcript can cause premature failure. Poll until the original 120-second deadline.",
+    "file": "skills/audit-prefix/scripts/audit_prefix.py:50",
+    "reason": "subprocess.run returns after the claude process, the writer of the transcript, has exited, so there is no later writer to wait for; a missing file is the loud failure the PRD asks for"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "No test covers finding lines in the text report, which is the default mode the skill runs. Add a text-mode test that asserts severity, title and fix.",
+    "file": "skills/audit-prefix/scripts/audit_prefix.py:155",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "No budget is stored and read back, although the success metric says \"compares against a stored budget\". The fix text omits the history note that the Risks section requires.",
+    "file": "skills/audit-prefix/scripts/audit_prefix.py:124",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The JSON report omits the mode field that the history row records.",
+    "file": "skills/audit-prefix/scripts/audit_prefix.py:195",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The history fixture runs the production CLI against a scratch ledger to manufacture expected input. Write independent history rows directly.",
+    "file": "skills/audit-prefix/scripts/test_audit_prefix.py:75",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The subprocess mock sleeps twice per invocation. Use controlled timestamps instead.",
+    "file": "skills/audit-prefix/scripts/test_probe.py:48",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "`previous` ignores `mode`, so a --skip-probe row becomes the baseline for the next probe run.",
+    "file": "skills/audit-prefix/scripts/audit_prefix.py:179",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "SKILL.md gives no tool timeout. The Bash tool default (120s) equals the probe timeout, so the harness can kill a slow probe before the script prints its own error.",
+    "file": "skills/audit-prefix/SKILL.md:19",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "JSON output carries no \"estimate\" label on `columns`; only the text report has it.",
+    "file": "skills/audit-prefix/scripts/audit_prefix.py:194",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "`skill_count` also counts hidden directories, unlike the `skills/*/` shell glob.",
+    "file": "skills/audit-prefix/scripts/audit_prefix.py:108",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Growth from 40,000 to 44,001 tokens triggers LOW but displays +10%.",
+    "file": "skills/audit-prefix/scripts/audit_prefix.py:133",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The marketplace description still says \"6 audit skills\" although this diff makes it seven.",
+    "file": ".claude-plugin/marketplace.json:10",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Confirm the standalone skill validation acceptance gate with validate_skill.py.",
+    "file": "skills/audit-prefix/SKILL.md:1",
+    "reason": "Ran in this cycle: `validate_skill.py skills/audit-prefix` reports that the skill is valid"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Historical attribution changes cannot be reconstructed because the prescribed five-field ledger excludes component measurements.",
+    "file": "skills/audit-prefix/scripts/audit_prefix.py:181",
+    "reason": "single-voice"
+  }
+]
