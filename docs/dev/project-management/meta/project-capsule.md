@@ -25,7 +25,8 @@ Generated: 2026-12-25
 - [x] 00009-fix-false-audit-signals-v1 (1 cycle, full lane; reviewed design reused)
 - [x] 00011-add-audit-spend-skill-v1 (2 cycles, full lane)
 - [x] 00012-add-audit-frictions-skill-v1 (2 cycles, full lane)
-- [ ] backlog: 00014, 00015, 00016, 00017, 00018, 00020, 00021, 00026
+- [ ] 00014-add-audit-native-parity-skill-v1 (wip, full lane; reviewed design reused)
+- [ ] backlog: 00015, 00016, 00017, 00018, 00020, 00021, 00026
 
 Observations: the 3.9 CI leg has not run yet (push pending). `render report` needs an `issue` field on every deferred record. 00005 custody can now be resolved (attended only). The codex probe was unhealthy (nested sandbox).
 

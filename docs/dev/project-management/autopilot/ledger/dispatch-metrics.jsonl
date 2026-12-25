@@ -743,3 +743,20 @@
 {"kind":"handoff","site":"review","edge":"leave","at":1798240664,"phase":"done","prd":"00012-add-audit-frictions-skill-v1.md"}
 {"kind":"handoff","site":"done","edge":"resume","at":1798240681,"phase":"done","prd":"00012-add-audit-frictions-skill-v1.md"}
 {"kind":"handoff","site":"done","edge":"leave","at":1798240707,"phase":"build","prd":"00012-add-audit-frictions-skill-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798240711,"phase":"build","prd":"00014-add-audit-native-parity-skill-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798240721,"phase":"build","prd":"00014-add-audit-native-parity-skill-v1.md"}
+{"id":"2c7a2748","kind":"tess","task":"1","queued_at":1798240841,"prompt_bytes":28291}
+{"id":"2c7a2748","ended_at":1798241242,"elapsed_s":401,"outcome":"ok","detail":null}
+{"id":"5101bd41","kind":"devon","task":"1","queued_at":1798241270,"prompt_bytes":4362}
+{"id":"5101bd41","ended_at":1798241507,"elapsed_s":237,"outcome":"ok","detail":null}
+{"id":"09d7b657","kind":"tess","task":"1","queued_at":1798241526,"prompt_bytes":19506}
+{"id":"09d7b657","ended_at":1798241617,"elapsed_s":91,"outcome":"ok","detail":null}
+{"id":"97e9c438","kind":"ivan","task":"1","queued_at":1798241636,"prompt_bytes":44617}
+{"id":"97e9c438","ended_at":1798241751,"elapsed_s":115,"outcome":"ok","detail":null}
+{"id":"987ef90a","kind":"deslop","task":"1","queued_at":1798241773,"prompt_bytes":4045}
+{"id":"987ef90a","ended_at":1798241803,"elapsed_s":30,"outcome":"ok","detail":null}
+{"id":"c6ceeb67","kind":"pat","task":"1","queued_at":1798241814,"prompt_bytes":72704}
+{"id":"c6ceeb67","ended_at":1798241870,"elapsed_s":56,"outcome":"killed","detail":"over budget, re-rendered"}
+{"id":"4e5d996d","kind":"pat","task":"1","queued_at":1798241878,"prompt_bytes":49346}
+{"id":"4e5d996d","ended_at":1798241907,"elapsed_s":29,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"build","edge":"leave","at":1798241949,"phase":"build","prd":"00014-add-audit-native-parity-skill-v1.md"}
