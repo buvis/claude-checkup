@@ -373,3 +373,23 @@
 {"kind":"handoff","site":"review","edge":"leave","at":1798169519,"phase":"done","prd":"00022-add-mcp-connector-justification-rubric-v1.md"}
 {"kind":"handoff","site":"done","edge":"resume","at":1798169532,"phase":"done","prd":"00022-add-mcp-connector-justification-rubric-v1.md"}
 {"kind":"handoff","site":"done","edge":"leave","at":1798169559,"phase":"done","prd":"00022-add-mcp-connector-justification-rubric-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798219278,"phase":"build","prd":"00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md"}
+{"id":"574cffe0","kind":"fast-track:tess","task":"00023-fix-python-39-crash-and-false-mcp-disconnects-v1-c1","queued_at":1798219346,"prompt_bytes":44797}
+{"id":"574cffe0","ended_at":1798219410,"elapsed_s":64,"outcome":"ok","detail":null}
+{"id":"c86b69d2","kind":"fast-track:ivan","task":"00023-fix-python-39-crash-and-false-mcp-disconnects-v1-c1","queued_at":1798219431,"prompt_bytes":16293}
+{"id":"c86b69d2","ended_at":1798219491,"elapsed_s":60,"outcome":"ok","detail":null}
+{"id":"7db022e1","kind":"fast-track:fanout","task":"00023-fix-python-39-crash-and-false-mcp-disconnects-v1-c1","queued_at":1798219543,"prompt_bytes":6174}
+{"id":"b6c9f8df","kind":"fast-track:blake","task":"00023-fix-python-39-crash-and-false-mcp-disconnects-v1-c1","queued_at":1798219544,"prompt_bytes":18283}
+{"id":"dff447af","kind":"fast-track:eve","task":"00023-fix-python-39-crash-and-false-mcp-disconnects-v1-c1","queued_at":1798219546,"prompt_bytes":18017}
+{"id":"5b56e9c6","kind":"fast-track:bob","task":"00023-fix-python-39-crash-and-false-mcp-disconnects-v1-c1","queued_at":1798219547,"prompt_bytes":9279}
+{"id":"2f11138a","kind":"fast-track:carl","task":"00023-fix-python-39-crash-and-false-mcp-disconnects-v1-c1","queued_at":1798219548,"prompt_bytes":6530}
+{"id":"2f11138a","ended_at":1798219573,"elapsed_s":25,"outcome":"error","detail":"exit 1"}
+{"id":"7db022e1","ended_at":1798219588,"elapsed_s":45,"outcome":"ok","detail":null}
+{"id":"5b56e9c6","ended_at":1798219626,"elapsed_s":79,"outcome":"ok","detail":null}
+{"id":"e2f91e67","kind":"fast-track:bob","task":"00023-fix-python-39-crash-and-false-mcp-disconnects-v1-c1","queued_at":1798219645,"prompt_bytes":85506}
+{"id":"b6c9f8df","ended_at":1798219695,"elapsed_s":151,"outcome":"ok","detail":null}
+{"id":"e2f91e67","ended_at":1798219699,"elapsed_s":54,"outcome":"ok","detail":"retry with inlined material; first run could not read files (sandbox)"}
+{"id":"bce75d98","kind":"fast-track:victor","task":"00023-fix-python-39-crash-and-false-mcp-disconnects-v1-c1","queued_at":1798219717,"prompt_bytes":2144}
+{"id":"bce75d98","ended_at":1798219746,"elapsed_s":29,"outcome":"ok","detail":null}
+{"id":"dff447af","ended_at":1798220176,"elapsed_s":630,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"build","edge":"leave","at":1798220253,"phase":"done","prd":"00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md"}
