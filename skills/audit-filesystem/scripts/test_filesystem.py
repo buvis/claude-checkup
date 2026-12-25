@@ -130,22 +130,67 @@ def test_check_memory_index_and_type(tmp_path):
     assert any("b.md: missing or unknown memory type" in t for t in titles)
 
 
-def test_check_memory_stale_project_memory(tmp_path):
-    mem = tmp_path / "projects" / "-proj" / "memory"
+def _aged_memory(config, mtype, age, transcript_ages, project="-proj"):
+    mem = config / "projects" / project / "memory"
     _write(mem / "MEMORY.md", "- [Old](old.md) — x\n")
-    old = mem / "old.md"
-    _write(old, "---\nname: old\nmetadata:\n  type: project\n---\nbody")
-    _set_age_days(old, 60)  # > 30d project window
-    assert any("project memory is 60d old" in f.title for f in check_memory(tmp_path, NOW))
+    _write(mem / "old.md", f"---\nname: old\nmetadata:\n  type: {mtype}\n---\nbody")
+    _set_age_days(mem / "old.md", age)
+    for i, transcript_age in enumerate(transcript_ages):
+        _write(mem.parent / f"s{i}.jsonl", "{}\n")
+        _set_age_days(mem.parent / f"s{i}.jsonl", transcript_age)
+
+
+def _verdicts(config):
+    return [(f.severity, f.title, f.fix, f.audit) for f in check_memory(config, NOW)]
+
+
+@pytest.mark.parametrize("transcript_ages", [[1], [90], [200, 2, 150]])
+def test_check_memory_old_project_memory_is_only_info_in_active_project(tmp_path, transcript_ages):
+    _aged_memory(tmp_path, "project", 60, transcript_ages)
+    assert _verdicts(tmp_path) == [
+        ("INFO", "-proj/old.md: project memory is 60d old (>30d)", "", "filesystem")]
+
+
+@pytest.mark.parametrize("transcript_ages", [[], [91], [200, 120, 150]])
+def test_check_memory_old_project_memory_is_silent_in_dormant_project(tmp_path, transcript_ages):
+    _aged_memory(tmp_path, "project", 60, transcript_ages)
+    assert _verdicts(tmp_path) == []
 
 
 def test_check_memory_staleness_runs_without_index(tmp_path):
     # regression: a memory dir with no MEMORY.md still gets type/staleness checks
-    mem = tmp_path / "projects" / "-proj" / "memory"
-    old = mem / "old.md"
-    _write(old, "---\nname: old\nmetadata:\n  type: project\n---\nbody")
-    _set_age_days(old, 60)
-    assert any("project memory is 60d old" in f.title for f in check_memory(tmp_path, NOW))
+    for project, transcript_age in (("-active", 1), ("-dormant", 200)):
+        _aged_memory(tmp_path, "project", 60, [transcript_age], project)
+        (tmp_path / "projects" / project / "memory" / "MEMORY.md").unlink()
+    aged = [(f.severity, f.title) for f in check_memory(tmp_path, NOW) if "d old" in f.title]
+    assert aged == [("INFO", "-active/old.md: project memory is 60d old (>30d)")]
+
+
+@pytest.mark.parametrize(
+    ("mtype", "age", "expected"),
+    [
+        ("project", 30, []),
+        ("project", 31, ["-proj/old.md: project memory is 31d old (>30d)"]),
+        ("user", 180, []),
+        ("user", 181, ["-proj/old.md: user memory is 181d old (>180d)"]),
+        ("feedback", 400, []),
+        ("reference", 400, []),
+    ],
+)
+def test_check_memory_age_window_depends_on_type(tmp_path, mtype, age, expected):
+    _aged_memory(tmp_path, mtype, age, [1])
+    assert [(f.severity, f.title) for f in check_memory(tmp_path, NOW)] == [("INFO", t) for t in expected]
+
+
+@pytest.mark.parametrize(
+    ("modified", "severities"),
+    [("2026-05-30T00:00:00Z", ["INFO"]), ("2026-01-01T00:00:00Z", [])],
+)
+def test_check_memory_age_accepts_index_date_as_project_activity(tmp_path, modified, severities):
+    _aged_memory(tmp_path, "user", 200, [])
+    _write(tmp_path / "projects" / "-proj" / "sessions-index.json",
+           json.dumps({"entries": [{"projectPath": str(tmp_path), "modified": modified}]}))
+    assert [f.severity for f in check_memory(tmp_path, NOW)] == severities
 
 
 # --- integration ---
