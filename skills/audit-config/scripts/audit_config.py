@@ -51,11 +51,13 @@ def run(config: Path, project_dir: Path) -> dict:
     per_file = [(label, *_load(path)) for label, path in settings_files(config, project_dir)]
     g_settings, g_local, p_settings, p_local = (settings for _, settings, _ in per_file)
 
+    deny_elsewhere = any((s.get("permissions") or {}).get("deny") for _, s, _ in per_file)
+
     findings = []
     for label, settings, raw in per_file:
         if not settings:
             continue
-        findings += check_permissions(settings, label, raw)
+        findings += check_permissions(settings, label, raw, deny_elsewhere=deny_elsewhere)
         findings += check_hooks(settings, label, config)
         findings += check_settings_env(settings, label)
 

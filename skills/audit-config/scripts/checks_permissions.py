@@ -126,7 +126,8 @@ def _find_line(raw_text: str, entry: str) -> int | None:
     return None
 
 
-def check_permissions(settings: dict, source: str, raw_text: str) -> list[Finding]:
+def check_permissions(settings: dict, source: str, raw_text: str,
+                      deny_elsewhere: bool = False) -> list[Finding]:
     perms = settings.get("permissions", {})
     allow = perms.get("allow", []) or []
     deny = perms.get("deny", []) or []
@@ -150,7 +151,7 @@ def check_permissions(settings: dict, source: str, raw_text: str) -> list[Findin
                     fix="Remove the conflicting allow entry",
                     file=source, line=_find_line(raw_text, entry), audit="config"))
 
-    if allow and not deny:
+    if allow and not deny and not deny_elsewhere:
         findings.append(Finding(
             severity="MEDIUM",
             title="allow list present but no deny list defined",
