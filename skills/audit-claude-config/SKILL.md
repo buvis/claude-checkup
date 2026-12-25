@@ -78,7 +78,17 @@ Saving the dated report is enough — do not try to diff against previous report
 
 ## Step 5: Next steps
 
+Apply every line that matches. An absent field counts as empty (in `fast` mode
+`audit-sessions` does not run).
+
 - If CRITICAL findings exist: offer to fix them now.
-- Otherwise: "Setup is clean — consider scheduling periodic audits with `/schedule`."
+- If any audit has a HIGH finding: say that HIGH findings remain.
+- If `audit-config` `scanned.skipped` or `audit-context` `skipped` is not
+  empty: say that these inputs were not read, and name each entry (with its
+  reason when it has one).
+- If `audit-sessions` `scanned.sessions_unparseable` is greater than 0: say
+  that these sessions were not read, name the sampled paths (the evidence of
+  the `unparseable_session` finding) and give the count of the rest.
+- Only if none of the lines above matches: "Setup is clean — consider scheduling periodic audits with `/schedule`."
 
 Follow the consent boundary in `${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`: ask before any change.

@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-sessions**: a malformed or non-UTF-8 `installed_plugins.json` no longer crashes the analyzer.
 - **audit-sessions**: session files that exist but cannot be read or parsed are now counted in `scanned.sessions_unparseable` and listed in one INFO finding instead of being skipped silently.
 - **audit-context**: a memory, skill, agent or command file that exists but cannot be read is now listed in `skipped` instead of being counted as 0 tokens.
+- **audit-claude-config**: the full audit no longer says "Setup is clean" when a HIGH finding exists or an input could not be read, and names the unread inputs.
 - **audit-filesystem**: an unreadable plugin manifest no longer marks every plugin cache as orphaned and suggests deleting it.
 - **audit-authoring**: the skill validator no longer needs PyYAML, and frontmatter too complex for its built-in parser is reported as a warning.
 - **audit-authoring**: the skill validator now reports a `SKILL.md` it cannot read as UTF-8 as an error instead of crashing, and reads it as UTF-8 under any locale.
