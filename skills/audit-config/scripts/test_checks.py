@@ -170,7 +170,7 @@ def test_unused_permissions_reads_rotated_log_for_usage_and_allow_rows(tmp_path)
 
 @pytest.mark.parametrize("bad", [
     b"{not json", b"[1]", b'"gh"', b"null", b'{"decision": "ask"}', b'{"cmd": 7}', b'{"cmd": null}',
-    b"\xff\xfe", b'{"cmd": "x\xff"}',
+    b"\xff\xfe", b'{"cmd": "x\xff"}', pytest.param(b"[" * 100_000, id="too-deep"),
 ])
 def test_unused_permissions_bad_log_line_does_not_hide_later_lines(tmp_path, bad):
     found = _usage(tmp_path, ["Bash(gh:*)", "Bash(npm:*)"], [bad, _row("gh pr list")])
