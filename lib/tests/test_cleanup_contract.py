@@ -7,6 +7,13 @@ import pytest
 
 CONVENTIONS = Path(__file__).resolve().parents[2] / "reference" / "conventions.md"
 SECTION_HEADING = "## Consent and safety boundary"
+DOCUMENT_HEADINGS = [
+    "## Finding schema",
+    "## Severity meaning",
+    "## Severity report block",
+    "## Script-failure contract",
+    SECTION_HEADING,
+]
 
 TRASH_ROOT = "~/.claude/_checkup_trash/<YYYY-MM-DD>/"
 SETTINGS_BACKUP = TRASH_ROOT + "settings-backup/<HHMMSS>-<level>-<file name>"
@@ -15,34 +22,67 @@ JOURNAL_LINE = (
     "- <ISO-8601 UTC> | <kind> | <source> -> <destination> | undo: <command>"
 )
 
-UNDO_COMMANDS = {
-    "disable": 'test ! -e "<source>" && mv -n "<destination>" "<source>"',
-    "trash": (
-        'test ! -e "<source>" && mkdir -p "<source parent>" '
-        '&& mv -n "<destination>" "<source>"'
-    ),
-    "settings-edit": 'cp -p "<destination>" "<source>"',
-    "delete": "none (regenerable)",
-}
+KINDS_HEADER = ["kind", "source", "destination", "undo command"]
+KINDS_ROWS = [
+    [
+        "`disable`",
+        "original path",
+        "`.disabled` path",
+        '`test ! -e "<source>" && mv -n "<destination>" "<source>"`',
+    ],
+    [
+        "`trash`",
+        "original path",
+        "path in the trash root (or `projects-archive/`)",
+        '`test ! -e "<source>" && mkdir -p "<source parent>" '
+        '&& mv -n "<destination>" "<source>"`',
+    ],
+    [
+        "`settings-edit`",
+        "settings file",
+        "backup path",
+        '`cp -p "<destination>" "<source>"`',
+    ],
+    ["`delete`", "deleted path", "`-`", "`none (regenerable)`"],
+]
 
-# Terms each rule cannot lose, however much its prose is tightened.
+# Terms each rule cannot lose, however much its prose is tightened. One bullet
+# must hold all terms of a rule, so each entry is a rule that cannot be split.
 RULE_TERMS = {
-    "soft_delete_first": ("soft delete first", "regenerable cache", "user-authored"),
+    "soft_delete_first": ("soft delete first", "`rm -rf`", "explicit user request"),
+    "regenerable_cache_holds_nothing_user_authored": (
+        "regenerable cache",
+        "no user action",
+        "nothing user-authored",
+    ),
     "plugin_caches_are_not_regenerable": (
         "stale plugin versions",
         "orphaned plugin caches",
+        " not ",
     ),
-    "rm_rf_fix_is_replaced_by_the_move": ("`fix`", "restorable", "audit-claude-config"),
-    "move_is_verified_not_assumed": ("exit 0", "destination exists", "source is gone"),
+    "rm_rf_fix_is_replaced_by_the_move": (
+        "`rm -rf`",
+        "`fix`",
+        "never",
+        "restorable",
+        "the move",
+    ),
+    "rm_rf_fix_rule_binds_audit_claude_config": ("audit-claude-config",),
+    "move_is_verified_not_assumed": (
+        "exit 0 proves nothing",
+        "destination exists",
+        "source is gone",
+    ),
     "occupied_original_is_restored_by_hand": ("non-zero", "occupied", "by hand"),
-    "skill_file_is_renamed": ("`SKILL.md.disabled`",),
-    "rule_or_hook_file_is_renamed": ("`<file>.disabled`",),
-    "hook_entry_is_removed_first": ("`settings-edit`",),
-    "trash_keeps_relative_path": ("`<trash root>/projects/x`",),
+    "skill_file_is_renamed": ("`SKILL.md` to `SKILL.md.disabled`",),
+    "rule_or_hook_file_is_renamed": ("rule", "hook", "`<file>.disabled`"),
+    "trash_keeps_relative_path": ("`projects/x`", "`<trash root>/projects/x`"),
     "external_target_keeps_absolute_path": (
+        "outside the config dir",
         "`<trash root>/external/<absolute path without the leading slash>`",
     ),
-    "never_overwrites": ("`mv -n`", "`-<HHMMSS>`", "next second"),
+    "never_overwrites": ("never overwrite", "`mv -n`", "`-<HHMMSS>`"),
+    "taken_backup_name_uses_the_next_second": ("settings backup", "next second"),
     "paths_are_quoted": ("absolute", "double-quoted"),
     "unsafe_path_characters_are_refused": (
         "newline",
@@ -53,11 +93,13 @@ RULE_TERMS = {
         "backslash",
         "manual",
     ),
-    "settings_edit_needs_a_backup": ("`cp -p`", "no backup, no edit"),
-    "journal_failure_stops_actions": ("only after", "append fails", "unwritten line"),
-    "undo_runs_newest_first": ("newest first",),
-    "secrets_are_rotated": ("rotate", "never commit the trash root"),
-    "paths_are_created_on_first_use": ("first use",),
+    "settings_edit_needs_a_backup": ("no backup, no edit",),
+    "journal_line_follows_success": ("one line per action", "only after", "succeeded"),
+    "journal_failure_stops_actions": ("append fails", "stop", "unwritten line"),
+    "undo_runs_newest_first": ("undo", "newest first"),
+    "secrets_are_rotated": ("secret", "rotate"),
+    "trash_root_is_never_committed": ("never commit the trash root",),
+    "paths_are_created_on_first_use": ("created", "first use"),
 }
 
 
@@ -79,12 +121,39 @@ def section_prose():
     return normalize("\n".join(kept))
 
 
+def section_blocks():
+    """Each bullet or paragraph of the section, lowercased, without table rows."""
+    blocks = [[]]
+    for line in section_lines():
+        text = line.strip()
+        if text.startswith("- "):
+            blocks.append([text])
+        elif not text or text.startswith("|"):
+            blocks.append([])
+        else:
+            blocks[-1].append(text)
+    return [normalize(" ".join(block)).lower() for block in blocks if block]
+
+
+def blocks_with(*terms):
+    return [
+        block
+        for block in section_blocks()
+        if all(term.lower() in block for term in terms)
+    ]
+
+
 def table_rows():
     return [
         [cell.strip() for cell in line.strip().strip("|").split("|")]
         for line in section_lines()
         if line.lstrip().startswith("|")
     ]
+
+
+def test_shared_contract_sections_are_kept_in_order():
+    lines = CONVENTIONS.read_text(encoding="utf-8").splitlines()
+    assert [line for line in lines if line.startswith("## ")] == DOCUMENT_HEADINGS
 
 
 @pytest.mark.parametrize(
@@ -104,34 +173,52 @@ def test_journal_lives_in_the_config_dir():
     assert "CLAUDE_CONFIG_DIR" in prose
 
 
-def test_trash_root_is_defined_apart_from_the_settings_backup_path():
-    prose = section_prose().replace(SETTINGS_BACKUP, "").replace(JOURNAL_LINE, "")
-    assert "`" + TRASH_ROOT + "`" in prose
-    assert "UTC" in prose
+def test_trash_root_is_named_by_the_utc_date():
+    assert blocks_with("`" + TRASH_ROOT + "`", "UTC date")
 
 
 def test_settings_backup_level_is_global_or_project():
-    prose = section_prose()
-    assert "`<level>`" in prose
-    assert "`global`" in prose
-    assert "`project`" in prose
+    assert blocks_with("`<level>`", "`global` or `project`")
 
 
-def test_kinds_table_pairs_each_kind_with_its_undo_command():
+def test_kinds_table_holds_exactly_the_four_contract_rows():
     rows = table_rows()
-    assert ["kind", "source", "destination", "undo command"] in rows
-    kinds = [row for row in rows if row[0].startswith("`")]
-    assert [(row[0], row[-1]) for row in kinds] == [
-        ("`" + kind + "`", "`" + command + "`")
-        for kind, command in UNDO_COMMANDS.items()
-    ]
-    assert [row[0] for row in kinds if row[2] == "`-`"] == ["`delete`"]
+    assert rows[:1] == [KINDS_HEADER]
+    assert set("".join(rows[1])) <= set("-:")
+    assert rows[2:] == KINDS_ROWS
 
 
 @pytest.mark.parametrize("terms", list(RULE_TERMS.values()), ids=list(RULE_TERMS))
-def test_section_states_rule(terms):
-    prose = section_prose().lower()
-    assert [term for term in terms if term.lower() not in prose] == []
+def test_one_bullet_states_the_whole_rule(terms):
+    assert blocks_with(*terms)
+
+
+def test_rules_are_not_a_word_list_in_one_bullet():
+    matches = [blocks_with(*terms) for terms in RULE_TERMS.values()]
+    for block in section_blocks():
+        assert sum(block in found for found in matches) <= len(RULE_TERMS) // 2
+
+
+def test_hook_settings_entry_is_removed_first():
+    sentences = [
+        sentence
+        for block in blocks_with("hook", "`settings-edit`")
+        for sentence in re.split(r"(?<=[.;]) ", block)
+    ]
+    entry_first = r"\bremove\b.*\bentry\b.*\bfirst\b|\bfirst,? remove\b.*\bentry\b"
+    assert [s for s in sentences if re.search(entry_first, s)]
+
+
+def test_settings_file_is_backed_up_before_the_edit():
+    copy_first = (
+        r"`cp -p`.*\bbackup\b.*\bthen edit"
+        r"|\bbefore\b.*\bedit.*`cp -p`.*\bbackup\b"
+    )
+    assert [b for b in blocks_with("confirm") if re.search(copy_first, b)]
+
+
+def test_destructive_commands_still_need_confirmation():
+    assert blocks_with("destructive commands", "only after explicit confirmation")
 
 
 @pytest.mark.parametrize(
