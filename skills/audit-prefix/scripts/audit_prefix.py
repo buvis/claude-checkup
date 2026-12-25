@@ -223,20 +223,20 @@ def main(argv: list[str] | None = None) -> int:
             "budget": args.budget,
             "mode": "skip-probe" if args.skip_probe else "probe",
         }
+        report = {
+            "audit": "prefix",
+            "tokens": tokens,
+            "budget": args.budget,
+            "previous": None if previous is None else previous["tokens"],
+            "note": SKIP_NOTE if args.skip_probe else PROBE_NOTE,
+            "columns": columns,
+            "findings": _findings(tokens, args.budget, previous),
+        }
         _append_row(args.history, row)
     except (ProbeError, OSError, ValueError) as error:
         print(f"audit-prefix: {error}", file=sys.stderr)
         return 1
 
-    report = {
-        "audit": "prefix",
-        "tokens": tokens,
-        "budget": args.budget,
-        "previous": None if previous is None else previous["tokens"],
-        "note": SKIP_NOTE if args.skip_probe else PROBE_NOTE,
-        "columns": columns,
-        "findings": _findings(tokens, args.budget, previous),
-    }
     print(json.dumps(report) if args.json_only else _render(report))
     return 0
 
