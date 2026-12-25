@@ -20,3 +20,10 @@
 - Ivan: display limits in the jq commands are 10 rows per list (5 for `raw_blocks`), 200 characters per message or command, and the 10 projects with the most errors.
 - Orchestrator: SKILL.md writes the JSON to an owner-only `mktemp` file and deletes it at the end, because the messages can hold private data. The task text named only a file below `${TMPDIR:-/tmp}`.
 - Review: the native Pat agent did the review (the external runner has no login in the sandbox). One MEDIUM and one LOW, both fixed; the re-review had no findings.
+
+## 3: rework of review cycle 1
+
+- Tess: the replacement for a lone surrogate is not pinned; a lone low surrogate is removed too; `walk_transcripts` returns paths under `root` and skips `*.jsonl` directly in it.
+- Ivan: a surrogate becomes `?`. A transcript that opens and then fails to decode still counts in `scanned.files`.
+- Orchestrator: the presentation query keeps the first and last 500 characters of a message over 1000.
+- Review: native reviewer for both tasks. One LOW left: no test puts a lone surrogate in a tool name or file path.
