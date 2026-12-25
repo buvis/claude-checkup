@@ -122,7 +122,7 @@ def _mcp_containers(config: Path, project_dir: Path, problems: list[Finding]) ->
         return
     records = {}
     for key, record in read_installed_plugins(config).items():
-        if isinstance(record, dict) and isinstance(record.get("version"), str | None):
+        if isinstance(record, dict) and isinstance(record.get("version"), (str, type(None))):
             records[key] = record
         else:
             _report_unparseable(manifest, problems)
@@ -139,13 +139,16 @@ def _drop_malformed(servers: dict, label: str, problems: list[Finding]) -> dict:
     """Report wrongly typed server fields and drop them, so the rest is still checked."""
     cleaned = {}
     for name, entry in servers.items():
-        if isinstance(entry, dict):
-            bad = [field for field, kind in (("command", str), ("args", list | None), ("env", dict | None))
-                   if field in entry and not isinstance(entry[field], kind)]
-            if bad:
-                problems.append(Finding("HIGH", f"MCP server '{name}' has malformed {', '.join(bad)}; results incomplete",
-                                        "Fix the server definition, then re-run the audit", label, audit="config"))
-                entry = {key: val for key, val in entry.items() if key not in bad}
+        if not isinstance(entry, dict):
+            problems.append(Finding("HIGH", f"MCP server '{name}' is not an object; results incomplete",
+                                    "Fix the server definition, then re-run the audit", label, audit="config"))
+            continue
+        bad = [field for field, kind in (("command", str), ("args", (list, type(None))), ("env", (dict, type(None))))
+               if field in entry and not isinstance(entry[field], kind)]
+        if bad:
+            problems.append(Finding("HIGH", f"MCP server '{name}' has malformed {', '.join(bad)}; results incomplete",
+                                    "Fix the server definition, then re-run the audit", label, audit="config"))
+            entry = {key: val for key, val in entry.items() if key not in bad}
         cleaned[name] = entry
     return cleaned
 

@@ -48,7 +48,15 @@ For each configured server, search the deferred tool list for matching `mcp__*` 
 
 Record per server:
 - Tool count (number of matching deferred tool entries)
-- Connection status: "Connected" if tool_count > 0, "Disconnected" if 0
+- Connection status, exactly one of:
+  - "Connected": tool_count > 0
+  - "Disconnected": tool_count is 0 and the server is loadable here
+  - "Not loadable here": tool_count is 0 and the server is not loadable here
+
+A server is loadable here when at least one of its Step 1 sources is. A source is loadable here when it is:
+- global,
+- the working directory's own: its settings files, its `.mcp.json`, or its own project entry in `.claude.json`, or
+- a plugin enabled for this session: its install record has scope `user` or a `projectPath` equal to the working directory, and no settings file of Step 1 sets it to `false` under `enabledPlugins`.
 
 ## Step 3: Mark usage as unknown
 
@@ -73,14 +81,16 @@ Google Calendar          global       1   Connected     unknown
 youtube_transcript       global       0   Disconnected  unknown
 ```
 
-Sort order: Connected servers first (by tool count descending), then Disconnected.
+Sort order: Connected servers first (by tool count descending), then Disconnected, then "Not loadable here".
 
 ## Step 5: Generate findings
 
 Evaluate each server and list actionable findings numbered sequentially:
 
-**Disconnected servers** (configured but no tools in deferred list):
+**Disconnected servers** (status "Disconnected" only):
 - "{name}: configured but not connected (no tools in deferred list) - check server command/config or remove"
+
+A "Not loadable here" server gets no finding: zero tools is no evidence there.
 
 **High tool count** (>20 tools):
 - "{name}: {count} tools, ~{count * 50} always-loaded tokens in deferred list - verify all needed"
@@ -88,7 +98,7 @@ Evaluate each server and list actionable findings numbered sequentially:
 **Duplicate configs** (same server name in global and project):
 - "{name}: configured in both global and {project_path} - consolidate to avoid conflicts"
 
-Only include findings that apply. If no findings, print "No issues found. All servers are connected."
+Only include findings that apply. If no findings, print "No issues found. All loadable servers are connected."
 
 ## Step 6: Judge connector justification
 
@@ -117,13 +127,13 @@ First match wins.
 
 | Condition | Verdict | Failing prong |
 |---|---|---|
-| Unused: Disconnected, and this session could have loaded it (global, plugin, or the working directory's project) | `drop` | `unused` |
+| Unused: status Disconnected | `drop` | `unused` |
 | Both prongs hold | `keep` | `-` |
 | Only `mcp-beats-cli` fails | `replace` | `mcp-beats-cli` |
 | Both fail (a substitute way exists) | `replace` | `both` |
 | Only `universal` fails (no substitute, so remove it from this scope) | `drop` | `universal` |
 
-- A server configured only for another project is never `unused`: this session cannot see its tools. Judge it on the two prongs and say so in `reason`.
+- A server with status "Not loadable here" (for example, configured only for another project) is never `unused`: this session cannot see its tools. Judge it on the two prongs and say so in `reason`.
 - `unused` comes only from the Disconnected status. `Last Used: unknown` (Step 3) is not evidence.
 - The `reason` for `unused` names the staleness: "stale: configured but no tools visible at audit time (broken, disabled, not approved or abandoned)".
 - For `universal` drops, `reason` may suggest moving a global server into the one project that needs it.
