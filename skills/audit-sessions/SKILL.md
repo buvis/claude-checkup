@@ -35,7 +35,7 @@ The output schema (top level):
 
 Categories the script emits: `tool_sequence`, `repeated_prompt`,
 `rule_violation`, `rejection_storm`, `skill_unused`, `skill_negative`,
-`token_heavy_session`, `compaction_early`.
+`token_heavy_session`, `compaction_early`, `unparseable_session`.
 
 ## Step 2: Synthesize qualitative findings
 
@@ -83,6 +83,9 @@ Per-classification multiplier (minutes saved per occurrence):
 
 Impact = `frequency × multiplier`. Sort findings by impact descending.
 
+Do not rank `scan_gap` findings by impact and do not offer remediation for
+them. They appear only in the Step 4 header.
+
 ## Step 4: Print report
 
 Use this layout (omit any category whose findings array is empty after Step 2 filtering):
@@ -94,6 +97,9 @@ SESSION INTELLIGENCE REPORT
 Sessions analyzed: {scanned.sessions_total} ({scanned.days}d, {scanned.projects} projects)
 Date range: {earliest} → {latest}
 Median session length: {scanned.median_message_count} messages
+Unparseable sessions (not analyzed): {scanned.sessions_unparseable}
+  {evidence[].snippet of the unparseable_session finding, one path per line}
+  ... and {count - len(sample)} more
 
 AUTOMATION OPPORTUNITIES (skill / agent candidates):
 
@@ -120,6 +126,10 @@ RULE VIOLATIONS:
 
 Top 3 highest-impact: {numbered, with weekly-time-saved estimate}
 ```
+
+Print the `Unparseable sessions` line and its paths only when
+`scanned.sessions_unparseable` > 0. Print the `... and N more` line only when
+`details.count` exceeds the number of `evidence[]` entries (the sample).
 
 If a section has no findings after qualitative filtering, print "None" under it.
 

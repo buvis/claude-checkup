@@ -106,6 +106,9 @@ _STOPWORDS = frozenset(
 _PATH_RE = re.compile(r"(?:/[\w.-]+)+|~[/\w.-]*|\b[\w.-]+\.[a-zA-Z]{1,5}\b")
 _NONWORD_RE = re.compile(r"[^\w\s]+")
 
+# Max paths of unparseable session files listed in the report.
+UNPARSEABLE_SAMPLE = 10
+
 
 # -----------------------------------------------------------------------------
 # Helpers
@@ -526,15 +529,33 @@ def discover_sessions(
     projects_dir: Path,
     days: int,
     min_messages: int = 10,
-) -> tuple[list[SessionData], int]:
-    """Glob all .jsonl files, parse, filter by lookback + min message count."""
+) -> tuple[list[SessionData], int, int, list[Path]]:
+    """Glob all .jsonl files, parse, filter by lookback + min message count.
+
+    Returns the sessions, the too-short count, the unparseable count and a
+    sample of the unparseable paths. The lookback does not apply to an
+    unparseable file, because it has no timestamp.
+    """
     cutoff = datetime.now(timezone.utc) - timedelta(days=days)
     qualifying: list[SessionData] = []
     skipped_short = 0
+    unparseable = 0
+    sample: list[Path] = []
 
     for jsonl in sorted(projects_dir.glob("*/*.jsonl")):
         sess = parse_session(jsonl)
         if sess is None:
+            try:
+                with jsonl.open("rb") as fh:
+                    has_content = bool(fh.read(1))
+            except (FileNotFoundError, NotADirectoryError):
+                continue
+            except OSError:
+                has_content = True  # unreadable: report it whatever its size
+            if has_content:
+                unparseable += 1
+                if len(sample) < UNPARSEABLE_SAMPLE:
+                    sample.append(jsonl)
             continue
         if sess.latest is None or sess.latest < cutoff:
             continue
@@ -542,7 +563,7 @@ def discover_sessions(
             skipped_short += 1
             continue
         qualifying.append(sess)
-    return qualifying, skipped_short
+    return qualifying, skipped_short, unparseable, sample
 
 
 def _annotate_projects(findings: list[dict], sessions: list[SessionData]) -> None:
@@ -557,7 +578,9 @@ def _annotate_projects(findings: list[dict], sessions: list[SessionData]) -> Non
 
 
 def analyze(claude_dir: Path, projects_dir: Path, days: int) -> dict:
-    sessions, skipped_short = discover_sessions(projects_dir, days)
+    sessions, skipped_short, unparseable, sample = discover_sessions(
+        projects_dir, days
+    )
     inventory = load_skill_inventory(claude_dir)
 
     findings: list[dict] = []
@@ -571,6 +594,28 @@ def analyze(claude_dir: Path, projects_dir: Path, days: int) -> dict:
     findings.extend(unused_findings)
     findings.extend(detect_skill_negative_followup(sessions))
     _annotate_projects(findings, sessions)
+    if unparseable:
+        findings.append(
+            {
+                "category": "unparseable_session",
+                "classification": "scan_gap",
+                "severity": "INFO",
+                "title": f"{unparseable} session file(s) could not be parsed; not analyzed",
+                "frequency": unparseable,
+                "sessions": [p.stem for p in sample],
+                "projects": sorted({p.parent.name for p in sample}),
+                "evidence": [
+                    {
+                        "session": p.stem,
+                        "line": 0,
+                        "snippet": str(p),
+                        "project": p.parent.name,
+                    }
+                    for p in sample
+                ],
+                "details": {"count": unparseable},
+            }
+        )
 
     counts = [s.message_count for s in sessions]
     earliest_dates = [s.earliest for s in sessions if s.earliest]
@@ -581,6 +626,7 @@ def analyze(claude_dir: Path, projects_dir: Path, days: int) -> dict:
             "days": days,
             "sessions_total": len(sessions),
             "sessions_skipped_short": skipped_short,
+            "sessions_unparseable": unparseable,
             "projects": len({s.project_path for s in sessions}),
             "date_range": {
                 "earliest": min(earliest_dates).isoformat() if earliest_dates else None,
