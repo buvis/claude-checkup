@@ -972,3 +972,13 @@
 {"id":"0417c7e3","kind":"pat","task":"5","queued_at":1798259244,"prompt_bytes":12514}
 {"id":"0417c7e3","ended_at":1798259263,"elapsed_s":19,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1798259315,"phase":"review","prd":"00026-confine-unreadable-frontmatter-values-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798259330,"phase":"review","prd":"00026-confine-unreadable-frontmatter-values-v1.md"}
+{"id":"48aab258","kind":"bob","task":"review-00026c1","queued_at":1798259384,"prompt_bytes":13629}
+{"id":"0a5d5518","kind":"carl","task":"review-00026c1","queued_at":1798259384,"prompt_bytes":6603}
+{"id":"15494eb6","kind":"carl","task":"review-00026c1","queued_at":1798260024,"detail":"retry of 0a5d5518"}
+{"id":"0a5d5518","ended_at":1798260040,"elapsed_s":656,"outcome":"error","detail":"exit 1"}
+{"id":"15494eb6","ended_at":1798260041,"elapsed_s":17,"outcome":"error","detail":"retry: exit 1"}
+{"id":"48aab258","ended_at":1798260042,"elapsed_s":658,"outcome":"ok","detail":null}
+{"id":"48aab258","ended_at":1798260106,"elapsed_s":722,"outcome":"ok","detail":null}
+{"id":"15494eb6","ended_at":1798260106,"elapsed_s":82,"outcome":"error","detail":null}
+{"kind":"handoff","site":"review","edge":"leave","at":1798260127,"phase":"review","prd":"00026-confine-unreadable-frontmatter-values-v1.md"}

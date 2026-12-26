@@ -1,0 +1,66 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_is_stray` recognizes a dash with a space but misses a dash with a tab. A column-0 `-<tab>item` after a filled key discards the block",
+    "file": "lib/frontmatter.py:192",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`PermissionError(\"denied\")` has no `strerror`, so the warning prints `could not be read: None` and loses the reason",
+    "file": "skills/audit-authoring/scripts/validate_skill.py:247",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_KEY_AND_QUOTED` duplicates the scalar quote grammar, and `_has_unquoted_tab` joins and parses every value again, also values without a tab",
+    "file": "lib/frontmatter.py:100",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "192 touched tests pass against the pre-change code, including the forbidden-character cases",
+    "file": "lib/tests/test_frontmatter.py:210",
+    "reason": "cases that hold before and after the change, kept as regression guards; the changed verdicts are in the 161 that fail"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "69 touched tests pass against the pre-change code, including the unreadable-key and colon-line cases",
+    "file": "lib/tests/test_frontmatter_confinement.py:28",
+    "reason": "cases that hold before and after the change, kept as regression guards; the changed verdicts are in the 161 that fail"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "6 timing cases pass against the pre-change code",
+    "file": "lib/tests/test_frontmatter_limits.py:26",
+    "reason": "the PRD asks to keep the timing cases"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "3 CLI cases pass against the pre-change code",
+    "file": "skills/audit-authoring/scripts/test_validate_skill.py:488",
+    "reason": "cases that hold before and after the change, kept as regression guards; the changed verdicts are in the 161 that fail"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Both resource directory control tests pass against the pre-change code",
+    "file": "skills/audit-authoring/scripts/test_validate_skill_resource_dirs.py:19",
+    "reason": "unchanged control cases"
+  }
+]
