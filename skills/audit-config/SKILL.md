@@ -13,6 +13,10 @@ risk, hook health, settings conflicts, hardcoded secrets, risky MCP. All
 deterministic work runs in `scripts/audit_config.py`; this skill runs it and
 turns its findings into a prioritized, actionable report.
 
+`audit-references` follows every config pointer (hook scripts, MCP matchers,
+Skill permissions, enabled plugins, skill dependencies). This audit also reports
+missing `.sh`/`.py` hooks, so one missing script can appear in both.
+
 ## Step 1: Run the audit
 
 ```bash

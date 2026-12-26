@@ -2,10 +2,10 @@
 
 [![GitHub license](https://img.shields.io/github/license/buvis/claude-checkup)](https://github.com/buvis/claude-checkup/blob/master/LICENSE)
 
-A health-check toolkit for [Claude Code](https://claude.ai/code). Eleven focused
+A health-check toolkit for [Claude Code](https://claude.ai/code). Twelve focused
 audit skills plus a single orchestrator that runs them all (except
-`audit-prefix`, which runs on its own because its probe costs an API call),
-prints a dashboard, and produces a prioritized remediation plan. Deterministic work runs in helper
+`audit-prefix`, whose probe costs an API call, and `audit-references`; both run
+on their own), prints a dashboard, and produces a prioritized remediation plan. Deterministic work runs in helper
 scripts (so audits are reproducible); judgment calls stay with the model.
 
 ## What it audits
@@ -15,6 +15,7 @@ scripts (so audits are reproducible); judgment calls stay with the model.
 | `audit-config` | Loose permissions, hardcoded secrets, hook health/injection, risky MCP servers, cross-level settings conflicts |
 | `audit-filesystem` | Stale/orphaned plugin caches, orphaned and dormant project configs, memory index drift and stale memories |
 | `audit-tombstones` | Retired components that are still on disk or still registered in settings |
+| `audit-references` | Dangling config pointers: hook scripts, MCP matchers, Skill permissions, enabled plugins, skill dependencies |
 | `audit-authoring` | Skill structure/frontmatter, duplicate or confusable skills, rule conflicts/redundancy/shadowing/staleness |
 | `audit-context` | Per-component token overhead, classified as always-loaded / hidden tax / on-demand |
 | `audit-prefix` | Boot prefix over its token budget, and prefix creep between runs |
@@ -23,7 +24,7 @@ scripts (so audits are reproducible); judgment calls stay with the model.
 | `audit-frictions` | Recurring tool errors, hook blocks and edit thrash in recent transcripts |
 | `audit-native-parity` | Your own hooks, wrappers and workflows that have a native Claude Code twin |
 | `audit-sessions` | Patterns, anomalies, and unused skills across past session transcripts |
-| `audit-claude-config` | **Orchestrator** — runs them all except `audit-prefix` (its probe costs an API call, so run it on its own), prints a dashboard, builds a remediation plan |
+| `audit-claude-config` | **Orchestrator** — runs them all except `audit-prefix` (its probe costs an API call) and `audit-references`, which run on their own, prints a dashboard, builds a remediation plan |
 
 ## Install
 
@@ -77,7 +78,7 @@ Each finding gets a severity, prioritized in the remediation plan:
 - Claude Code with plugin support
 - `python3` (3.9 or later) on PATH (helper scripts for `audit-config`, `audit-filesystem`,
   `audit-context`, `audit-prefix`, `audit-sessions`, `audit-authoring`, `audit-spend`,
-  `audit-frictions`, `audit-native-parity`, `audit-tombstones`)
+  `audit-frictions`, `audit-native-parity`, `audit-tombstones`, `audit-references`)
 - Optional: [warden](https://github.com/buvis/claude-warden) — if installed, the
   orchestrator also runs `/warden:review-decisions`
 
