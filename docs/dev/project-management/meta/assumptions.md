@@ -14,3 +14,14 @@
 - For task 2: `_Scan` holds no names; collect them from `_markdown_files(scan, root, synced)`, which also works for plugin roots. A yielded skill path may not exist.
 - For task 2: when the project folder is the home folder, `<project>/.claude` is `<config>` and every pointer is extracted twice. `run` must drop duplicates.
 - Backend: the local model stopped at its output limit with no edit; Claude Sonnet did the task.
+
+## 2: resolve pointers and report (references.py)
+
+- Orchestrator: a missing plugin root is an input finding and makes the MCP and skill inventories incomplete. A missing manifest is silent.
+- Orchestrator: the "another backticked bare word" reason is decided at extraction. An existing dependency path is ok before any reason counts. For the other kinds an extraction reason always means "could not verify".
+- Orchestrator: a broken symlink is a missing path. A missing dependency link that holds `%` is "could not verify"; a missing hook script that holds `%` is dangling.
+- Tess: an unparseable settings file is an unread MCP source, so no matcher is called dangling. It does not make the skill inventory incomplete.
+- Tess: an oversized `.mcp.json` or `plugin.json` gives one input finding for that path. A plugin skill resolves by folder name and by frontmatter name, plain and with the plugin prefix.
+- Ivan: a Markdown link wrapped across two lines gives no pointer. `resolve` reads `plugin.json` again for each unresolved skill permission.
+- Backend: the local model wrote the first version (about 25 minutes); Claude Sonnet fixed 8 medium review findings and one more that the orchestrator found.
+- Real config run, read-only, 2026-12-26: 96 pointers, no input findings, 1 MEDIUM dangling (the `capture-experiment` output folder under `~/bim`, a folder that the skill may create itself), 6 INFO could not verify (all skill-dependency).
