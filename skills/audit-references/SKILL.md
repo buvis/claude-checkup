@@ -21,9 +21,9 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/references.py"
 
 Pass `--project-dir <repo>` to point at a specific repo's `.claude/` (default:
 current directory). Pass `--config-dir <dir>` to audit another config dir
-(default: `$CLAUDE_CONFIG_DIR`, or `~/.claude` when that is not set). Capture stdout JSON. Per the script-failure contract in
-`reference/conventions.md`: if it exits non-zero, surface stderr and stop. Do not
-fabricate findings.
+(default: `$CLAUDE_CONFIG_DIR`, or `~/.claude` when that is not set). Capture
+stdout JSON. Per the script-failure contract in `reference/conventions.md`: if it
+exits non-zero, surface stderr and stop. Do not fabricate findings.
 
 The output is `{audit, header, scanned, findings, summary}`. `scanned` is
 `{config_dir, project_dir, pointers}`. Each finding is
