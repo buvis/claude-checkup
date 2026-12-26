@@ -64,6 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-authoring**: the skill validator now reports a `SKILL.md` it cannot read as UTF-8 as an error instead of crashing, and reads it as UTF-8 under any locale.
 - **audit-authoring**: one frontmatter value the skill validator cannot read (wrapped text, escaped quotes, quoted brackets) no longer hides problems in the other fields, and a stray line between fields is now an error.
 - **audit-authoring**: the skill validator now reports a skill directory it may not search, or a missing shared `lib/`, with a clear message instead of a traceback.
+- **audit-authoring**: one unreadable frontmatter value, such as an unclosed quote or bracket, no longer hides the other fields from the skill validator.
 
 ## [0.2.2] - 2026-08-29
 
