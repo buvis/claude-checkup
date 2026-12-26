@@ -1,10 +1,37 @@
-# Assumptions (PRD 00021-exclude-dev-files-from-plugin-payload-v1)
+## 1: Confine an unreadable frontmatter value to its own key
 
-## 1: payload builder (dev/bin/build-payload)
+- `metadata:` followed by a column-0 `-x: 1` stays DOCUMENT, as a key line outside the grammar.
+- All stray lines after an open value give `(None, [])`, including the dash items.
+- In the `open-item` row the column-0 item `- 'open` still belongs to `tags: !!seq`.
+- The changelog scope is `**audit-authoring**`, matching the existing validator entries.
+- Pat LOW, left open: `test_typed_returns_none_for_a_stray_line_after_an_open_value` duplicates the closed-value test.
 
-- Orchestrator: the design's marker-guarded clean replaces the PRD's "delete the out dir first": only an empty dir or an earlier build is ever deleted.
-- Tess: `<path>` in a `bad source` message is repo-relative. For an unreadable source subtree the `<why>` text is free (the OS error).
-- Tess: a build that fails part way exits non-zero; no exact code is pinned.
-- Ivan: `--out ""` means the current directory and goes through the normal delete guard. No test covers it.
-- Task 2 (release wiring) is not on master: see the resume note in the PRD.
-- Backend: the local model wrote the first version; Claude Sonnet fixed the one medium review finding (unreadable out dir or marker) and four low ones.
+## 2: Apply the stray rule in _is_stray
+
+- "name :x" (space before the colon, none after) is stray plain text.
+- The comment is removed before the colon check.
+- "#" without a space before it does not start a comment.
+- Pat LOW, left open: `test_typed_returns_none_for_a_stray_first_line_before_a_key` partly repeats a parametrized case.
+
+## 3: Apply the tab rule
+
+- A column-0 comment with a tab belongs to no key and is skipped (the PRD says "in a comment").
+- A tab in a quoted list item lists the key as too complex.
+- The tab rule wins over the invalid-plain-value rule: `a: b: c<TAB>d` lists `a`.
+- A stray column-0 text line with a tab still gives `(None, [])`.
+- A line that starts with a tab, outside a key's lines, gives DOCUMENT.
+- Tab also counts as a separator after `-`, `&x` and `:` (no tests).
+- Pat LOW, left open: the `_has_unquoted_tab` docstring does not say why the exemption is safe.
+
+## 4: Cover unreadable values end to end
+
+- The `name:` row uses `demo` instead of `x`, so that no other name error appears.
+- The unclosed-list case also reports the unknown field `first`.
+- The old tagged-quote case now expects the documented limit (PRD table row 4), not a whole-block warning.
+
+## 5: Survive an unlistable resource directory
+
+- "(reason)" is `OSError.strerror`, not `str(exc)`.
+- The order of the warnings between directories is not part of the contract.
+- An OSError from `is_dir()` gives the same "could not be read" warning (no test).
+- Pat LOW (4, test style only), left open.
