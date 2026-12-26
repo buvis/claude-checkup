@@ -142,5 +142,133 @@
     "issue": "Cannot statically verify the umbrella report. Run `audit-claude-config` with the seeded pidash fixture and confirm its tombstones section lists six HIGH findings and one MEDIUM finding. Repeat with unreadable settings and confirm Step 5 names the incomplete check.",
     "file": "skills/audit-claude-config/SKILL.md:25",
     "reason": "single-voice; a live audit-claude-config run was not done, the registry line and the Step 5 line are present"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`test_empty_command_has_no_non_empty_candidate` passes against the pre-change code and cannot fail in practice: an empty command yields no shell words, so `_word_candidates` and its `- {\"\"}` filter never run, and `not any({\"\"})` is also True. Delete it",
+    "file": "skills/audit-tombstones/scripts/test_tombstones_contract.py:64",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The unreadable-alias test accepts either settings filename through the shared `settings` prefix. It cannot detect attribution to the missing alias. Parameterize the expected filename and assert the complete reported path for each case.",
+    "file": "skills/audit-tombstones/scripts/test_tombstones_contract.py:168",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The new exec-form distinction lacks coverage for malformed arguments. Test `args: [5]` with a literal executable containing spaces and require HIGH plus INFO. Test a non-list `args` with the same executable and require shell parsing plus INFO.",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:179",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The `/g*/Dropbox (Personal)/pidash.py` fixture scans the host root and matching host directories. An unrelated inaccessible directory can add INFO findings. Construct the wildcard and candidate paths beneath `env.hooks` to isolate the test.",
+    "file": "skills/audit-tombstones/scripts/test_tombstones_contract.py:26",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_resolved_registrations` constructs the command-and-arguments tuple twice. Bind `texts = (command, *(args or ()))` once and reuse it for length checking and exec-form candidate generation. Keep `args is None` as the shell-form discriminator.",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:322",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "[MECH] The new nested-exec parsing case passes against the old implementation. Use a nested quoted path containing parentheses so the case exercises both nested parsing and the repaired whole-word retention.",
+    "file": "skills/audit-tombstones/scripts/test_tombstones_contract.py:101",
+    "reason": "single-voice plus the mechanical replay; the other exec-form cases fail at the base and pin the change"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Residual of the settings-dedupe finding: a first name that fails with an error other than FileNotFoundError still uses up the realpath. With `settings.json` linked to `<regular file>/../settings.local.json` (ENOTDIR), the readable `settings.local.json` and its live registration are never read (reproduced). The report still shows a \"cannot read settings.json\" INFO, so it is not green, and this matches contract item 4. If fixed, mark a target as read only after a successful read and dedupe the INFO by target",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:200",
+    "reason": "single-voice; the report is not green and the behavior is contract item 4"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The design risk line still says a quoted word \"with spaces and no operator\" is read both ways. After the rework, a quoted word with an operator is too: `bash -c \"/hooks/x.sh --exclude pidash --out /tmp/a; true\"` is now flagged for `/hooks/*pidash*` (reproduced). SKILL.md is already correct, so drop \"and no operator\"",
+    "file": "docs/dev/project-management/designs/00015-add-audit-tombstones-skill-v1-design.md:200",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "A live hook such as `bash -c \"/hooks/live.sh --exclude pidash\"` is reported HIGH \"still registered\" for `/hooks/*pidash*`, because the whole quoted command string is also matched as one path (reproduced). The how-to-proceed block then says to remove the registration. SKILL.md documents the doubtful survivor, but the report does not mark it as doubtful.",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:235",
+    "reason": "single-voice; SKILL.md states the doubtful survivor and the design accepts it"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "On disk, `*` and `?` skip dot-files, so `dir/*pidash-state*` is green while `dir/.pidash-state` exists (reproduced). Settings matching uses fnmatchcase with no hidden-file rule, so the two checks disagree. SKILL.md does not mention this.",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:272",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "A dangling registration written as `cd <dir> && python3 gone-pidash.py` is not reported against a path pattern (reproduced), although the spec calls dangling registrations the worst survivor. SKILL.md lists relative hook commands as not scanned, and the report itself does not say so.",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:246",
+    "reason": "single-voice; SKILL.md lists relative hook commands as not scanned"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Cannot statically verify the separate five-case reproduction required by task 3. Run `python3 docs/dev/tmp/repro_00015_c1.py` and confirm all five cases produce HIGH findings.",
+    "file": "N/A",
+    "reason": "single-voice; the coordinator ran the command in cycle 2 and all five cases gave HIGH"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "[MECH] Three unchanged candidate parameters pass against the base. They preserve existing behavior. The amended quoted-operator parameter fails against the base as intended.",
+    "file": "skills/audit-tombstones/scripts/test_tombstones.py:462",
+    "reason": "single-voice plus the mechanical replay; the cases guard behavior that the contract keeps, so they pass at the base by design"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "[MECH] Four remaining base-passing cases preserve empty-command handling, disk wildcard behavior, shell-form splitting and direct-alias deduplication. These controls protect behavior the amended contract explicitly retains.",
+    "file": "skills/audit-tombstones/scripts/test_tombstones_contract.py:64",
+    "reason": "single-voice plus the mechanical replay; the cases guard behavior that the contract keeps, so they pass at the base by design"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Dispatch IDs `28cc83cb` and `c3874bbb` each have two completion records with different durations. These are generated orchestration records. Correcting their producer is outside the tombstones skill rework.",
+    "file": "docs/dev/project-management/autopilot/dispatch-metrics.jsonl:834",
+    "reason": "single-voice; the autopilot metrics writer is out of scope for this PRD"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "high",
+    "issue": "`_word_candidates` still drops split pieces when a nested parse contains an operator. For `bash -c 'grep -f\"/gone/pidash\" input; true'`, the nested parser produces `-f/gone/pidash` and loses the required `/gone/pidash` candidate. The audit can report green for this dangling reference. Always include `_PIECE_SPLIT.split(word)` as required by amended step 2. Add a regression test with and without `; true`.",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:233",
+    "reason": "rework cap reached with this finding unresolved; reproduced at HEAD, and the pre-rework commit 66f1ba9 gives the same false green (docs/dev/tmp/repro_00015_c2.py)"
   }
 ]

@@ -81,6 +81,25 @@
       "file": "skills/audit-context/scripts/audit_context.py:116",
       "reason": "the approved design puts the lib/plugins.py manifest reader outside the five sites of this PRD; the config audit reports the broken manifest as HIGH",
       "prd": "00003-make-audits-fail-loud-on-unreadable-inputs-v1.md"
+    },
+    {
+      "type": "stall",
+      "site": "cap_regression",
+      "detail": "R1 a25a5fd; blame names the rework, but the pre-rework commit 66f1ba9 gives the same false green (reviews/00015-add-audit-tombstones-skill-v1-review-2.md). Blocks PRD 00017 eligibility. Fix: always include _PIECE_SPLIT.split(word) in _word_candidates, plus a regression test",
+      "op_id": "6e75f68408ff",
+      "prd": "00015-add-audit-tombstones-skill-v1.md"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "`_word_candidates` still drops split pieces when a nested parse contains an operator. For `bash -c 'grep -f\"/gone/pidash\" input; true'`, the nested parser produces `-f/gone/pidash` and loses the required `/gone/pidash` candidate. The audit can report green for this dangling reference. Always include `_PIECE_SPLIT.split(word)` as required by amended step 2. Add a regression test with and without `; true`.",
+      "severity": "high",
+      "consensus": "1/3",
+      "file": "skills/audit-tombstones/scripts/tombstones.py:233",
+      "action": "deferred to batch end",
+      "reason": "rework cap reached with this finding unresolved; reproduced at HEAD, and the pre-rework commit 66f1ba9 gives the same false green (docs/dev/tmp/repro_00015_c2.py)",
+      "prd": "00015-add-audit-tombstones-skill-v1.md",
+      "op_id": "6e75f68408ff-dd0"
     }
   ]
 }
