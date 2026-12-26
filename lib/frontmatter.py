@@ -181,4 +181,4 @@ def _is_stray(line: str) -> bool:
     """Tell whether YAML rejects this column-0 line between the keys of a mapping."""
     if line.startswith("- ") or line == "-":
         return True
-    return (_starts_text(line) or line[0].isdigit()) and ":" not in line.partition(" #")[0]
+    return (_starts_text(line) or line[0].isdigit()) and not _has_value_sign(line)
