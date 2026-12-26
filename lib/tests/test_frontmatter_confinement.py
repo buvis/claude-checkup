@@ -51,11 +51,19 @@ def test_typed_rejects_the_document_for_an_unreadable_key_after_an_open_value():
         pytest.param("name:x#y: z", id="colon-space-after-hash-without-space"),
         pytest.param("name : x", id="space-before-colon"),
         pytest.param("? name:x", id="explicit-key"),
+        pytest.param("/usr/bin: x", id="slash-key"),
+        pytest.param("$HOME: x", id="dollar-key"),
+        pytest.param("(note): x", id="parenthesis-key"),
     ],
 )
 def test_typed_rejects_the_document_for_a_colon_line_that_can_still_be_a_key(line):
     for earlier in ([], ["name: a", "tags: [a]"], ["name: a", 'first: "open']):
         assert typed_fields(_doc(*earlier, line, "last: end")) == ({}, [DOCUMENT])
+
+
+@pytest.mark.parametrize("line", ["just text", "9 lives", "name:x", "just http://x"])
+def test_typed_returns_none_for_a_stray_first_line_before_a_key(line):
+    assert typed_fields(_doc(line, "last: end")) == (None, [])
 
 
 def test_typed_returns_none_for_an_invalid_plain_value_after_an_open_value():

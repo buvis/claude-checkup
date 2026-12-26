@@ -478,6 +478,7 @@ def test_typed_rejects_the_document_for_a_first_line_outside_the_grammar(line):
         *("...", "? x", "{}", '"name": x', "name : x", "<<: *base"),
         *('"just text"', "'just text'", "-x: y"),
         *("a#b: c", "just#x: y"),
+        *("&a key: x", "!!str key: x", "~: x", "+1: x", "[a, b]"),
     ],
 )
 def test_typed_drops_keys_already_read_when_a_later_line_is_outside_the_grammar(line):
@@ -487,6 +488,7 @@ def test_typed_drops_keys_already_read_when_a_later_line_is_outside_the_grammar(
 STRAY_LINES = [
     *("just text", "just text # note: x", "9 lives", "_x", "(note)", "/usr/bin", "$HOME", "-x"),
     *("- more", "- a: b", "-", "name:x", "just http://x", "name :x", "name:x # note: y"),
+    *("name:1", "see http://x:80/y", "a:b:c", "9:30 standup", "_x:y", "-x:y", "\u010de\u0161tina text"),
 ]
 
 
