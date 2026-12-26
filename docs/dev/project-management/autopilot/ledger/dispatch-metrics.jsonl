@@ -898,3 +898,17 @@
 {"id":"9e458537","ended_at":1798253351,"elapsed_s":714,"outcome":"ok","detail":null}
 {"id":"a26d1238","ended_at":1798253351,"elapsed_s":106,"outcome":"error","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1798253423,"phase":"review","prd":"00016-add-audit-references-skill-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798253442,"phase":"review","prd":"00016-add-audit-references-skill-v1.md"}
+{"id":"b1c0e328","kind":"tess","task":"4","queued_at":1798253469,"prompt_bytes":37393}
+{"id":"b1c0e328","ended_at":1798253919,"elapsed_s":450,"outcome":"ok","detail":null}
+{"id":"a2ef8f10","kind":"ivan","task":"4","queued_at":1798253940,"prompt_bytes":14549}
+{"id":"a2ef8f10","ended_at":1798253944,"elapsed_s":4,"outcome":"killed","detail":"wrong FAILING_TESTS input, re-rendered before dispatch"}
+{"id":"84d6e98d","kind":"ivan","task":"4","queued_at":1798253946,"prompt_bytes":31120}
+{"id":"84d6e98d","ended_at":1798254318,"elapsed_s":372,"outcome":"ok","detail":null}
+{"id":"9fc319bf","kind":"deslop","task":"4","queued_at":1798254364,"prompt_bytes":1930}
+{"id":"9fc319bf","ended_at":1798254394,"elapsed_s":30,"outcome":"ok","detail":null}
+{"id":"2c50e095","kind":"pat","task":"4","queued_at":1798254406,"prompt_bytes":34905}
+{"id":"2c50e095","ended_at":1798254459,"elapsed_s":53,"outcome":"ok","detail":null}
+{"id":"76c0a09e","kind":"pat","task":"5","queued_at":1798254492,"prompt_bytes":5625}
+{"id":"76c0a09e","ended_at":1798254503,"elapsed_s":11,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"review","edge":"leave","at":1798254526,"phase":"review","prd":"00016-add-audit-references-skill-v1.md"}

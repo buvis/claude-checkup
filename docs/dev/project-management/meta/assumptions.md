@@ -33,3 +33,11 @@
 - Ivan: report lines use a plain hyphen, not the dash that `audit-config` uses. Steps of `## How to proceed` that do not apply are left out.
 - Orchestrator: README keeps the reason why `audit-prefix` runs on its own (its probe costs an API call); Ivan had dropped it.
 - An input finding can be INFO (for example `mcpServers` that is not an inline object). The report can then say "clean", but it still lists that finding first and says that the results are incomplete.
+
+## 4: cycle 1 rework
+
+- Tess: URL credential fixtures were refused by the secret scanner; the URL tests use a marker in the path or query instead.
+- Ivan: in exec form any `~` in a target makes it unverified, and `${HOME}` counts like `$HOME`.
+- Ivan: a command link through a non-directory is silent, like a dangling link. A closing fence may have text after it.
+- Orchestrator: the shared audit-config JSON reader now refuses non-regular files, which replaced Ivan's skip of the shared MCP walk.
+- Orchestrator: one older test case in `test_references.py` changed because contract rule 10 adds a pointer for it.
