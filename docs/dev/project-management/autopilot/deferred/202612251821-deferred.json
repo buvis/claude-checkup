@@ -100,6 +100,37 @@
       "reason": "rework cap reached with this finding unresolved; reproduced at HEAD, and the pre-rework commit 66f1ba9 gives the same false green (docs/dev/tmp/repro_00015_c2.py)",
       "prd": "00015-add-audit-tombstones-skill-v1.md",
       "op_id": "6e75f68408ff-dd0"
+    },
+    {
+      "type": "stall",
+      "site": "cap_regression",
+      "detail": "R1 abe05d4",
+      "op_id": "ce1b9019aa0c",
+      "prd": "00016-add-audit-references-skill-v1.md"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "The rework lets a whole exec-form shell command become a pointer target. With `command: \"bash\"` and `args: [\"-c\", \"/opt/a.sh --password=EXAMPLEVALUE ; /opt/b.sh\"]`, the report title prints the full string, inline values included (probed). This breaks the rule that `Pointer.target` never holds a raw command. It follows the letter of amendment rule 2, so narrow that rule: keep the whole element only when it has no shell syntax and no ` -` option, else use `_script_parts(word)`, and add a `-c` test.",
+      "severity": "high",
+      "consensus": "2/3",
+      "file": "skills/audit-references/scripts/hook_commands.py:125",
+      "action": "deferred to batch end",
+      "reason": "rework cap reached with this finding unresolved; reproduced at 4a0836d: the title holds the whole `bash -c` text. The cycle 1 rework (abe05d4) added exec-form reading, so it introduced this",
+      "prd": "00016-add-audit-references-skill-v1.md",
+      "op_id": "ce1b9019aa0c-dd0"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "The new CHANGELOG line (CHANGELOG.md:34) says audit-config reports a pipe or special settings file instead of hanging. This is false for settings files: `_load` still calls `path.read_text` on them before any guarded reader, so a FIFO `settings.json` still hangs audit-config (probed: timeout at 10 s, while audit-references reports it). No audit-config test runs this case. Check `stat.S_ISREG` inside the `_load` try block, raising `OSError` into the existing unreadable path, and add a time-limited audit-config FIFO test.",
+      "severity": "medium",
+      "consensus": "2/3",
+      "file": "skills/audit-config/scripts/audit_config.py:32",
+      "action": "deferred to batch end",
+      "reason": "rework cap reached with this finding unresolved; reproduced at 4a0836d: audit-config does not end within 10 s when settings.json is a FIFO. The .mcp.json case is correct. The CHANGELOG line is wrong for settings files",
+      "prd": "00016-add-audit-references-skill-v1.md",
+      "op_id": "ce1b9019aa0c-dd1"
     }
   ]
 }

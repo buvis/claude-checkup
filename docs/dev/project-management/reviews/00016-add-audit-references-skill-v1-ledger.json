@@ -174,5 +174,101 @@
     "issue": "The recorded live audit flags the `capture-experiment` output directory as dangling. Distinguishing future outputs from required inputs needs dependency semantics outside the approved path-only design.",
     "file": "docs/dev/project-management/meta/assumptions.md:26",
     "reason": "single-voice; a known limit of the approved path-only design"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "high",
+    "issue": "The rework lets a whole exec-form shell command become a pointer target. With `command: \"bash\"` and `args: [\"-c\", \"/opt/a.sh --password=EXAMPLEVALUE ; /opt/b.sh\"]`, the report title prints the full string, inline values included (probed). This breaks the rule that `Pointer.target` never holds a raw command. It follows the letter of amendment rule 2, so narrow that rule: keep the whole element only when it has no shell syntax and no ` -` option, else use `_script_parts(word)`, and add a `-c` test.",
+    "file": "skills/audit-references/scripts/hook_commands.py:125",
+    "reason": "rework cap reached with this finding unresolved; reproduced at 4a0836d: the title holds the whole `bash -c` text. The cycle 1 rework (abe05d4) added exec-form reading, so it introduced this"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "medium",
+    "issue": "The new CHANGELOG line (CHANGELOG.md:34) says audit-config reports a pipe or special settings file instead of hanging. This is false for settings files: `_load` still calls `path.read_text` on them before any guarded reader, so a FIFO `settings.json` still hangs audit-config (probed: timeout at 10 s, while audit-references reports it). No audit-config test runs this case. Check `stat.S_ISREG` inside the `_load` try block, raising `OSError` into the existing unreadable path, and add a time-limited audit-config FIFO test.",
+    "file": "skills/audit-config/scripts/audit_config.py:32",
+    "reason": "rework cap reached with this finding unresolved; reproduced at 4a0836d: audit-config does not end within 10 s when settings.json is a FIFO. The .mcp.json case is correct. The CHANGELOG line is wrong for settings files"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Dependency paths outside the fixed prefixes are silently dropped, not even \"could not verify\". Broken `templates/missing.md`, `lib/missing.py` and `hooks/missing.py` give 0 pointers and 0 findings (reproduced)",
+    "file": "skills/audit-references/scripts/references.py:43",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "A valid nested command folder (`commands/a/b/x.md`) emits HIGH \"audit input unparseable; results incomplete\" (reproduced), so the config can never be green. It also sets skills_complete false, which by code turns every dead Skill() permission into \"could not verify\"",
+    "file": "skills/audit-references/scripts/references.py:153",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "A leading redirection such as `>/tmp/output.sh true` still produces a script pointer through `_script_parts`. Apply amendment 10's leading-redirection exclusion before scanning script suffixes and test a redirection with a script suffix.",
+    "file": "skills/audit-references/scripts/hook_commands.py:106",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Exec-form findings can cite an earlier argument instead of their command. An `echo` entry with `args: [\"node\"]` before a `node` entry makes the second entry cite the first argument. Search command values after their corresponding `command` keys and add this regression.",
+    "file": "skills/audit-references/scripts/references.py:220",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "URL removal consumes an adjacent shell command in `curl https://host.invalid/i.sh&&/a/next.sh`. Preserve unquoted shell operator boundaries during URL removal and assert that `/a/next.sh` remains an INFO pointer.",
+    "file": "skills/audit-references/scripts/hook_commands.py:87",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_command_targets` and `_exec_targets` duplicate the construction of the filtered target dictionary and launch-word set. Return both from one shared helper while retaining the separate shell and exec argument rules.",
+    "file": "skills/audit-references/scripts/hook_commands.py:104",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Each Markdown command candidate incurs two `stat` calls through `is_folder` and `is_file`. Read its mode once through the existing error-handling boundary and classify that mode at both supported depths.",
+    "file": "skills/audit-references/scripts/references.py:143",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The exec-form URL cases pass against the old implementation because it ignores `args` entirely. Include a local script beside the URL and assert the exact surviving pointers as well as marker removal.",
+    "file": "skills/audit-references/scripts/test_references_rework.py:254",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Matchers that name a server but use a tool pattern (`mcp__serena__find.*`, `mcp__serena__(a or b)`) are never checked against the server list. The second is split on the inner pipe character and reported with the fragment target `mcp__serena__(a` (reproduced)",
+    "file": "skills/audit-references/scripts/references.py:226",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The replay reports 18 passing cases in the existing parametrized extraction test. These preserve earlier behavior and fall outside the changed expectation for the extensionless first program.",
+    "file": "skills/audit-references/scripts/test_references.py:128",
+    "reason": "single-voice plus the mechanical replay; the cases keep earlier behavior by design"
   }
 ]
