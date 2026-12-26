@@ -205,3 +205,150 @@ def test_typed_rejects_the_document_for_another_control_character_near_a_tab(tem
 def test_typed_rejects_the_document_for_a_tab_after_the_closing_fence():
     for value in ('"a\tb"', "a\tb"):
         assert typed_fields(f"---\nname: {value}\n---\t\nbody\n") == ({}, [DOCUMENT])
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        pytest.param(["first: [", "  Read", "]"], id="bracket"),
+        pytest.param(["first: {", "  a: 1", "}"], id="brace"),
+        pytest.param(['first: "', "  text", '"'], id="double-quote"),
+        pytest.param(["first: '", "  text", "'"], id="single-quote"),
+        pytest.param(["first:", "  [", "  Read", "]"], id="value-opened-below-the-key"),
+        pytest.param(["first: [", "]"], id="nothing-between"),
+        pytest.param(["first: [", "  [a", "]]"], id="two-closers"),
+        pytest.param(["first: [", "  Read", "],"], id="comma"),
+        pytest.param(["first: [", "  Read", "] # note"], id="comment"),
+        pytest.param(["first: {", "  a: 1", "}, # see: this"], id="comma-and-comment-with-colon"),
+    ],
+)
+def test_typed_lists_the_key_closed_at_column_zero_and_reads_on(lines):
+    _assert_typed(_doc("name: a", *lines, "context: thread"), {"name": "a", "context": "thread"}, ["first"])
+    _assert_typed(_doc(*lines), {}, ["first"])
+
+
+def test_typed_lists_every_key_closed_at_column_zero_in_file_order():
+    text = _doc("z: [", "  Read", "]", "name: b", "a: {", "  k: 1", "}", "last: end")
+    _assert_typed(text, {"name": "b", "last": "end"}, ["z", "a"])
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        pytest.param(["]"], id="no-key-above"),
+        pytest.param(["name: demo", "]"], id="after-a-plain-value"),
+        pytest.param(['name: "demo"', '"'], id="after-a-quoted-value"),
+        pytest.param(["tags:", "  - a", "}"], id="after-a-list"),
+        pytest.param(['first: "open', "name: demo", "]"], id="after-a-clean-key-below-an-open-one"),
+        pytest.param(["first: [", "  Read", "] x"], id="closer-followed-by-text"),
+        pytest.param(["first: [", "  Read", "]: x"], id="closer-used-as-a-key"),
+    ],
+)
+def test_typed_rejects_the_document_for_a_column_zero_closer_outside_the_rule(lines):
+    assert typed_fields(_doc(*lines, "context: thread")) == ({}, [DOCUMENT])
+
+
+@pytest.mark.parametrize("line", ["\t", "\t\t", "\t# note", "\t# see: this"])
+def test_typed_lists_only_the_key_above_a_tab_line(line):
+    _assert_typed(_doc("name: demo", line, "context: thread"), {"context": "thread"}, ["name"])
+    _assert_typed(_doc("before: 1", "model: opus", line), {"before": 1}, ["model"])
+
+
+@pytest.mark.parametrize("line", ["\t", "\t# note"])
+def test_typed_skips_a_tab_line_before_the_first_key(line):
+    _assert_typed(_doc(line, line, "name: demo", "context: thread"), {"name": "demo", "context": "thread"}, [])
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        pytest.param(["first: |", "  a", "\t", "  b"], id="inside-a-block-scalar"),
+        pytest.param(["first:", "  - a", "\t# note", "  - b"], id="inside-an-indented-list"),
+        pytest.param(["first:", "- a", "\t", "- b"], id="inside-a-column-zero-list"),
+        pytest.param(['first: "open', "\t"], id="below-an-open-quote"),
+    ],
+)
+def test_typed_gives_a_tab_line_to_the_key_above_it(lines):
+    _assert_typed(_doc("before: 1", *lines, "last: end"), {"before": 1, "last": "end"}, ["first"])
+
+
+def test_typed_rejects_the_document_for_a_tab_indented_key_line():
+    assert typed_fields(_doc("name: demo", "\tname: a", "context: thread")) == ({}, [DOCUMENT])
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        pytest.param("./guide:en", id="dot-slash"),
+        pytest.param(".env files", id="dot"),
+        pytest.param("+1 agreed", id="plus"),
+        pytest.param("<tag> text", id="angle-bracket"),
+        pytest.param("\u2022 item", id="bullet"),
+        pytest.param("\u2014 text", id="long-dash"),
+    ],
+)
+def test_typed_returns_none_for_stray_text_with_an_unusual_first_character(line):
+    for earlier in (["name: a"], ["name: a", 'first: "open']):
+        assert typed_fields(_doc(*earlier, line, "last: end")) == (None, [])
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        ".env: x",
+        ".env files:",
+        ".env : x",
+        "+1: agreed",
+        "<tag>: text",
+        "\u2022 item: x",
+        "\u2014 text:",
+        '"quoted text"',
+        "'quoted text'",
+        "[a text",
+        "] text",
+        "{a text",
+        "} text",
+        ", text",
+        "&a text",
+        "*a text",
+        "!a text",
+        "|a text",
+        ">a text",
+        "%a text",
+        "@a text",
+        "`a text",
+    ],
+)
+def test_typed_rejects_the_document_for_a_key_shaped_or_indicator_line(line):
+    assert typed_fields(_doc("name: a", line, "last: end")) == ({}, [DOCUMENT])
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["name:x\t# note: y", "just text\t# note:", "name:x # note: y", "name:x\t# a: b # c"],
+)
+def test_typed_ignores_a_colon_in_a_comment_after_a_tab_or_space(line):
+    assert typed_fields(_doc(line)) == (None, [])
+    assert typed_fields(_doc("name: a", line, "last: end")) == (None, [])
+
+
+@pytest.mark.parametrize("line", ["name:x: y\t# note", "name:x\ty: z", "name:x#\tnote: y"])
+def test_typed_rejects_the_document_for_a_colon_outside_a_tab_comment(line):
+    assert typed_fields(_doc("name: a", line, "last: end")) == ({}, [DOCUMENT])
+
+
+def test_typed_rejects_the_document_for_a_tab_after_a_spaced_colon():
+    assert typed_fields(_doc("name :\tx")) == ({}, [DOCUMENT])
+    assert typed_fields(_doc("before: 1", "name :\tx", "last: end")) == ({}, [DOCUMENT])
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        pytest.param(["tags: &x\t# note", "- item"], id="anchor-and-tab-comment"),
+        pytest.param(["tags:", "-\titem"], id="tab-after-the-item-dash"),
+    ],
+)
+def test_typed_lists_a_list_key_with_a_tab_and_reads_the_next_key(lines):
+    _assert_typed(_doc("name: a", *lines, "last: end"), {"name": "a", "last": "end"}, ["tags"])
+    _assert_typed(_doc(*lines, "model: opus"), {"model": "opus"}, ["tags"])
