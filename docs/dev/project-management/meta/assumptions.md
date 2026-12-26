@@ -1,26 +1,15 @@
-# Assumptions (PRD 00014-add-audit-native-parity-skill-v1)
+# Assumptions (PRD 00015-add-audit-tombstones-skill-v1)
 
-## 1: parity register and parity_report.py
+## 1: register, survivor check and report (tombstones.py)
 
-- Orchestrator: the Workflow twin is probed through `disableWorkflows`. The PRD names `enableWorkflows`, which the live schema does not have; the design doc wins.
-- Orchestrator: hook tokens are shell tokens, so a script next to `;`, `)`, `&&` or `>` is found (PRD: "each token of a hook `command`"). A `;` inside quotes is part of the file name.
-- Orchestrator: unknown register fields are register errors.
-- Tess: `decided_on` is the literal `<date of fold>`; `min_version` must be exactly X.Y.Z; non-string fields are register errors; `[]` is a valid register.
-- Tess: the "not found" INFO finding has `file` null. A directory named `*.workflow.js` and nested workflow files are not enumerated.
-- Tess: a component may contain a newline; the Markdown output flattens it to whitespace. The unreadable-settings message only has to contain the path.
-- Ivan: a `none` entry with an empty-string twin is an error; a probe key with a null value is an error.
-- Ivan: every fetch failure becomes a `ValueError` that starts with SCHEMA_URL. The order in `main` is register, settings, version, schema.
-- Ivan: a `--config` directory that does not exist counts as empty, not as an error.
-- Ivan: the artifact hint is on its own line after its tombstone.
-- Ivan (one real run, 2026-12-26, Claude Code 2.1.358, exit 0): `notify.py` and `track_cost.py` report "registered component not found in the config surface", and `dispatch.py` is unclassified. The cause is probably that `hooks/dispatch.py` launches them; nobody checked this.
-- Review: Pat read the diff without test_parity_report.py and conftest.py, which were left out for the prompt size limit. Four LOW items, none fixed: the version error does not name `claude --version`, `has_twin` is a loose name, `load_schema` tests `path is None` twice, `"native-parity"` is a repeated literal.
-- Orchestrator (not run): in text mode `print` is outside the error handling, so a lone surrogate in a hook path may raise UnicodeEncodeError.
-
-## 2: SKILL.md and the full-audit wiring
-
-- Ivan: the SKILL.md also covers script details that the task did not list: `--config`, `--json-only`, the `claude --version` call, the meaning of `available: no` and `live: -`, and the finding severities.
-- Orchestrator (not run): a live `audit-claude-config` run. "Includes a native-parity section" is checked only by the registry entry, which the dashboard loops over.
-
-## 3-4: review cycle 1 rework
-
-- Tess: the encoding error line pins only the `audit-native-parity: ` prefix and a non-empty message; an in-process strict UTF-8 wrapper counts as a real stdout.
+- Orchestrator: open design questions were answered as follows. The settings walk continues after a wrong-typed node. Matches found before a limit are kept. `<pattern>` in titles is the raw register text. A future `decided_on` is valid and shows a negative age.
+- Orchestrator: the example entry names `tracon` as the successor of pidash and 2026-07-13 as the date.
+- Tess: a relative `~name/...` pattern is malformed. One bad artifact makes the whole entry malformed, so its other artifacts are not checked.
+- Tess: the pidash fixture registers the six hooks but does not create the script files; existing files would add one MEDIUM each.
+- Ivan: `malformed tombstone #<index>` counts from 1. `./x` counts as the bare name `x`.
+- Ivan: `cannot read <path>` in the disk walk names the directory searched. Each settings file gives at most one `cannot read` finding.
+- Ivan: `args` on a `statusLine` node are checked like those of a hook. With wrong-typed `args`, the valid strings of the entry are still checked.
+- Ivan: a HIGH finding names the first matching pattern in register order.
+- Ivan: a name that the filesystem encoding cannot express counts as absent on disk.
+- Known limit, from the design contract: a quoted path with an operator character or an apostrophe (`"/Old Tools (x86)/pidash.py"`) is read as a command line, so the settings check can miss it. The disk check is not affected. Task 2 states this in SKILL.md.
+- Review: Pat read the diff without the test files (prompt size limit). Four LOW items, none fixed: limit problems print the expanded pattern instead of the raw one, and three small repetitions in `_is_registered`, `_registrations` and `_finding_line`.

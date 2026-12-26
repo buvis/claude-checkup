@@ -798,3 +798,19 @@
 {"kind":"handoff","site":"review","edge":"leave","at":1798243606,"phase":"done","prd":"00014-add-audit-native-parity-skill-v1.md"}
 {"kind":"handoff","site":"done","edge":"resume","at":1798243800,"phase":"done","prd":"00014-add-audit-native-parity-skill-v1.md"}
 {"kind":"handoff","site":"done","edge":"leave","at":1798243832,"phase":"build","prd":"00014-add-audit-native-parity-skill-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798244138,"phase":"build","prd":"00015-add-audit-tombstones-skill-v1.md"}
+{"id":"f92c3dee","kind":"tess","task":"1","queued_at":1798244237,"prompt_bytes":45747}
+{"id":"f92c3dee","ended_at":1798244612,"elapsed_s":375,"outcome":"ok","detail":null}
+{"id":"6e2f73be","kind":"devon","task":"1","queued_at":1798244631,"prompt_bytes":27657}
+{"id":"6e2f73be","ended_at":1798244860,"elapsed_s":229,"outcome":"ok","detail":null}
+{"id":"f590c8a1","kind":"tess","task":"1","queued_at":1798244873,"prompt_bytes":22115}
+{"id":"f590c8a1","ended_at":1798244963,"elapsed_s":90,"outcome":"ok","detail":null}
+{"id":"4be92667","kind":"ivan","task":"1","queued_at":1798244969,"prompt_bytes":40843}
+{"id":"4be92667","ended_at":1798245227,"elapsed_s":258,"outcome":"ok","detail":null}
+{"id":"5aafe06e","kind":"deslop","task":"1","queued_at":1798245241,"prompt_bytes":21737}
+{"id":"5aafe06e","ended_at":1798245293,"elapsed_s":52,"outcome":"ok","detail":null}
+{"id":"ae7f81d7","kind":"pat","task":"1","queued_at":1798245304,"prompt_bytes":63688}
+{"id":"ae7f81d7","ended_at":1798245311,"elapsed_s":7,"outcome":"killed","detail":"over the prompt budget, re-rendered"}
+{"id":"5e2ce9fa","kind":"pat","task":"1","queued_at":1798245315,"prompt_bytes":37102}
+{"id":"5e2ce9fa","ended_at":1798245365,"elapsed_s":50,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"build","edge":"leave","at":1798245392,"phase":"build","prd":"00015-add-audit-tombstones-skill-v1.md"}
