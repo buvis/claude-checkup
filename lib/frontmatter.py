@@ -12,7 +12,7 @@ _FENCE = re.compile(r"^---\n(.*?)\n---", re.DOTALL)
 _FENCE_END = re.compile(r" *(?:\n|\Z)")
 _FORBIDDEN = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029\ufffe\uffff]")
 _MAPPING_SIGN = re.compile(r"[:{]|^ *\?", re.MULTILINE)
-_CONTENT = re.compile(r" *[^ #]")  # not a blank line, not a comment line
+_CONTENT = re.compile(r"[ \t]*[^ \t#]")  # not a blank line, not a comment line
 _KEY_LINE = re.compile(r"([A-Za-z][A-Za-z0-9_-]*):(?:[ \t]+(.*))?")
 _KEY_AND_QUOTED = re.compile(r"""[^:]+: +(?:'(?:[^']|'')*'|"[^"]*")""")
 _INDENTED = re.compile(r" ")
@@ -24,6 +24,11 @@ _SINGLE_QUOTED = re.compile(r"'((?:[^']|'')*)'(?: +#.*)?")
 _DOUBLE_QUOTED = re.compile(r'"([^"\\]*)"(?: +#.*)?')
 _INTEGER = re.compile(r"[-+]?(?:0|[1-9][0-9]{0,17})")
 _ONLY_PROPERTIES = re.compile(r"(?:[&!][^ \t]*(?:[ \t]+|\Z))+(?:#.*)?")
+_COMMENT = re.compile(r"[ \t]#")
+_DOCUMENT_END = re.compile(r"\.\.\.(?:[ \t]|$)")
+_CLOSERS = {"[": "]", "{": "}", '"': '"', "'": "'"}
+_CLOSER_LINE = re.compile(r"""[\]}"']+,?(?: +#.*)?""")
+_INDICATORS = " \t-?:,[]{}#&*!|>'\"%@`"  # plain text does not start with these
 _KEYWORDS = {
     **dict.fromkeys(("", "~", "null", "Null", "NULL")),
     **dict.fromkeys(("yes", "Yes", "YES", "true", "True", "TRUE", "on", "On", "ON"), True),
@@ -86,7 +91,10 @@ def typed_fields(text: str) -> tuple[dict[str, str | bool | int | list[str] | No
         if not key_line:
             return (None, []) if _is_stray(lines[index]) else ({}, [DOCUMENT])
         key, start = key_line.group(1), index
-        value, index = _read_value(key_line.group(2) or "", lines, start + 1)
+        raw = key_line.group(2) or ""
+        value, index = _read_value(raw, lines, start + 1)
+        if value is _Unread.KEY and index < len(lines) and _closes(lines[index], [raw, *lines[start + 1 : index]]):
+            index += 1
         if _has_unquoted_tab(lines[start:index]):
             value = _Unread.KEY
         if value is _Unread.NOT_A_MAPPING:
@@ -95,6 +103,13 @@ def typed_fields(text: str) -> tuple[dict[str, str | bool | int | list[str] | No
             too_complex[key] = None
         values[key] = value
     return {key: value for key, value in values.items() if key not in too_complex}, list(too_complex)
+
+
+def _closes(line: str, value_lines: list[str]) -> bool:
+    """Tell whether a column-0 line closes the bracket or quote that opens the value."""
+    opening = next(filter(_CONTENT.match, value_lines), "").lstrip(" ")[:1]
+    closer = _CLOSERS.get(opening)
+    return bool(closer and line.startswith(closer) and _CLOSER_LINE.fullmatch(line.rstrip(" ")))
 
 
 def _has_unquoted_tab(key_lines: list[str]) -> bool:
@@ -125,7 +140,7 @@ def _read_block_scalar(marker: str, lines: list[str], start: int) -> tuple[objec
     """Read the body of a `|` or `>` value. Also return the next index."""
     folded, chomping = marker[0] == ">", marker[1:2]
     end = start
-    while end < len(lines) and lines[end][:1] in ("", " "):
+    while end < len(lines) and (lines[end][:1] in ("", " ") or not _CONTENT.match(lines[end]) and lines[end][0] == "\t"):
         end += 1
     body = lines[start:end]
     indents = [len(line) - len(line.lstrip(" ")) for line in body if line.strip(" ")]
@@ -183,7 +198,7 @@ def _starts_text(value: str) -> bool:
 
 def _has_value_sign(line: str) -> bool:
     """Tell whether plain text holds a `: ` or a last `:`, which YAML rejects there."""
-    text = line.partition(" #")[0]
+    text = _COMMENT.split(line, maxsplit=1)[0]
     return ": " in text or ":\t" in text or text.endswith(":")
 
 
@@ -191,4 +206,6 @@ def _is_stray(line: str) -> bool:
     """Tell whether YAML rejects this column-0 line between the keys of a mapping."""
     if line.startswith("- ") or line == "-":
         return True
-    return (_starts_text(line) or line[0].isdigit()) and not _has_value_sign(line)
+    if _DOCUMENT_END.match(line):
+        return False
+    return (_starts_text(line) or line[0] not in _INDICATORS) and not _has_value_sign(line)
