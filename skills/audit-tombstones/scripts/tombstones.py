@@ -269,8 +269,7 @@ def _examine(path: str, segment: str, problems: list[str]) -> Iterator[str | Non
     except (FileNotFoundError, NotADirectoryError):
         pass  # gone, or a file: no children
     except OSError:
-        if problems[-1:] != [problem]:
-            problems.append(problem)
+        problems.append(problem)
 
 
 def filesystem_survivors(pattern: str) -> tuple[list[str], list[str]]:
