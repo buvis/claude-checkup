@@ -260,7 +260,7 @@ def test_every_kind_has_its_severity_and_findings_follow_kind_order(tree):
             "hooks": {"PreToolUse": [{"matcher": "mcp__ghost__x", "hooks": [{"command": "/gone/h.sh"}]}]},
         }
     )
-    tree.write(tree.config / "settings.local.json", "{")
+    tree.write(tree.config / "settings.local.json", {"hooks": []})
 
     report = tree.run()
 
@@ -347,6 +347,10 @@ def test_project_dir_equal_to_home_reports_each_dangler_once(tree):
         ("- `scripts/x` via `python3 other`", "MEDIUM"),
         ("- `./scripts/x` from `other`", "MEDIUM"),
         ("- [x](scripts/x) from `other`", "MEDIUM"),
+        ("1. `scripts/x`\n2. run `other`", "MEDIUM"),
+        ("1) `scripts/x`\n2) run `other`", "MEDIUM"),
+        ("+ `scripts/x`\n+ run `other`", "MEDIUM"),
+        ("- `scripts/x` after `/clear`", "INFO"),
     ],
 )
 def test_bare_folder_path_next_to_another_word_may_belong_to_another_skill(tree, body, expected):
@@ -553,6 +557,128 @@ def test_third_level_command_folder_gives_no_dangling_permission(tree):
     tree.write(tree.config / "commands" / "a" / "b" / "c.md", "x")
 
     _assert_skill_unverified(tree.run())
+
+
+# run: installed names, lines, byte limit and odd paths
+
+
+def _plug(tree, plugin_json=None):
+    root = tree.plugin_root("plug", plugin_json)
+    tree.manifest({"plug@mk": [{"installPath": str(root)}]})
+    return root
+
+
+def test_unparseable_settings_file_blocks_a_dangling_matcher(tree):
+    tree.manifest({})
+    tree.settings(_matchers("mcp__ghost"))
+    broken = tree.write(tree.config / "settings.local.json", "{")
+
+    report = tree.run()
+
+    assert _rows(report) == [("HIGH", UNPARSEABLE), ("INFO", "could not verify mcp-matcher: ghost")]
+    assert report["findings"][0]["file"] == str(broken)
+
+
+def test_folder_without_skill_file_is_not_an_installed_skill(tree):
+    root = _plug(tree)
+    for folder in (tree.config / "skills" / "empty", root / "skills" / "hollow", root / "skills" / "synced"):
+        tree.write(folder / "notes.md", "x")
+    tree.write(tree.config / "skills" / "synced" / "acct" / "syn" / "SKILL.md", "x")
+    gone = ["empty", "hollow", "plug:hollow", "plug:synced", "synced"]
+    tree.settings(_perms("syn", *gone))
+
+    assert sorted(_rows(tree.run())) == [("LOW", f"dangling skill-permission: {n}") for n in gone]
+
+
+def test_plugin_skill_resolves_by_frontmatter_name_and_folder(tree):
+    root = _plug(tree)
+    tree.write(root / "skills" / "folder" / "SKILL.md", "---\nname: fancy\n---\n")
+    tree.settings(_perms("plug:fancy", "fancy", "plug:folder", "folder", "plug:nope"))
+
+    assert _rows(tree.run()) == [("LOW", "dangling skill-permission: plug:nope")]
+
+
+@UNPRIVILEGED
+def test_unreadable_plugin_skill_file_gives_no_dangling_permission(tree):
+    root = _plug(tree)
+    tree.write(root / "skills" / "ps" / "SKILL.md", "x").chmod(0)
+    tree.settings(_perms("absent"))
+
+    _assert_skill_unverified(tree.run())
+
+
+def test_plugin_command_in_a_folder_resolves_as_folder_colon_name(tree):
+    root = _plug(tree)
+    tree.write(root / "commands" / "git" / "commit.md", "x")
+    tree.settings(_perms("plug:git:commit", "git:commit", "plug:hg:commit"))
+
+    assert _rows(tree.run()) == [("LOW", "dangling skill-permission: plug:hg:commit")]
+
+
+@pytest.mark.parametrize(
+    "target", ["$HOME_DIR/x.sh", "$CLAUDE_CONFIG_DIRS/x.sh", "$CLAUDE_PROJECT_DIR2/x.sh"]
+)
+def test_longer_variable_name_is_not_expanded(tree, target):
+    assert _status(_env(tree), "hook-script", target) == "unverified"
+
+
+def test_dependency_line_is_the_line_that_holds_the_target(tree):
+    skill = tree.skill(
+        "## Dependencies\n"
+        "- the first line of an item\n"
+        "  continues with `scripts/gone.py`\n"
+        "\n"
+        "A paragraph starts here\n"
+        "and links [x](gone.md).\n"
+    )
+
+    found = {f["title"]: (f["file"], f["line"]) for f in tree.run()["findings"]}
+
+    assert found == {
+        "dangling skill-dependency: scripts/gone.py": (str(skill), 3),
+        "dangling skill-dependency: gone.md": (str(skill), 6),
+    }
+
+
+def test_oversized_manifest_leaves_plugin_pointers_unverified(tree, monkeypatch):
+    path = tree.write(tree.config / "plugins" / "installed_plugins.json", {"plugins": {}, "pad": "x" * 5000})
+    unverified = _plugin_pointers(tree)
+    monkeypatch.setattr(references, "MAX_FILE_BYTES", 2000)
+
+    report = tree.run()
+
+    assert _titles(report) == sorted([UNPARSEABLE, *unverified])
+    assert report["findings"][0]["file"] == str(path)
+
+
+@pytest.mark.parametrize(
+    ("name", "settings", "title"),
+    [
+        (".mcp.json", _matchers("mcp__ghost"), "mcp-matcher: ghost"),
+        (".claude-plugin/plugin.json", _perms("plug:gone"), "skill-permission: plug:gone"),
+    ],
+)
+def test_oversized_plugin_file_blocks_dangling(tree, monkeypatch, name, settings, title):
+    # valid content, so that the size is the only defect
+    path = tree.write(_plug(tree) / name, {"mcpServers": {}, "description": "x" * 5000})
+    tree.settings(settings)
+    monkeypatch.setattr(references, "MAX_FILE_BYTES", 2000)
+
+    report = tree.run()
+
+    assert _rows(report) == [("HIGH", UNPARSEABLE), ("INFO", f"could not verify {title}")]
+    assert report["findings"][0]["file"] == str(path)
+
+
+@pytest.mark.parametrize("kind", ["hook-script", "skill-dependency"])
+def test_existing_path_with_percent_is_ok(tree, tmp_path, kind):
+    path = tree.write(tmp_path / "a%20b.sh", "x")
+
+    assert _status(_env(tree), kind, str(path), base=tmp_path) == "ok"
+
+
+def test_missing_hook_script_with_percent_is_dangling(tree, tmp_path):
+    assert _status(_env(tree), "hook-script", str(tmp_path / "gone%20.sh")) == "dangling"
 
 
 # CLI
