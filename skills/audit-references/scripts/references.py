@@ -42,6 +42,7 @@ _SCRIPT_SUFFIXES = (".sh", ".bash", ".py", ".mjs", ".js", ".cjs", ".ts")
 _ASSIGNMENT = re.compile(r"[A-Za-z_]\w*=")
 _QUOTED = re.compile(r""""[^"]*"|'([^']*)'""")
 _PART_BREAK = re.compile(r"""[\s="']+""")
+_SCRIPT_BREAK = re.compile(r"""[\s="';&|<>()`]+""")
 _NAMESPACE = re.compile(r"mcp__((?:[A-Za-z0-9-]|_(?!_))+)(__\.\*|__[A-Za-z0-9_-]+)?")
 _SKILL_RULE = re.compile(r"Skill\((.+)\)")
 _SPAN = re.compile(r"`([^`]+)`")
@@ -172,15 +173,17 @@ def _split_command(command: str) -> tuple[list[str], bool]:
     return words, not _SHELL_SYNTAX.intersection(command)
 
 
-def _launch_targets(command: str, words: list[str]) -> list[tuple[str, str, str | None]]:
-    """Return (raw word, target, unverified reason) for the program a plain command launches."""
-    start = 0
+def _skip_assignments(words: list[str], start: int) -> int:
     while start < len(words) and _ASSIGNMENT.match(words[start]):
         start += 1
+    return start
+
+
+def _launch_targets(command: str, words: list[str]) -> list[tuple[str, str, str | None]]:
+    """Return (raw word, target, unverified reason) for the program a plain command launches."""
+    start = _skip_assignments(words, 0)
     if words[start:start + 1] == ["env"]:
-        start += 1
-        while start < len(words) and _ASSIGNMENT.match(words[start]):
-            start += 1
+        start = _skip_assignments(words, start + 1)
     head = words[start:start + 2]
     if not head:
         return []
@@ -208,8 +211,8 @@ def _command_targets(command: str) -> dict[str, str | None]:
     for word in words:
         if word in launch_words or _is_excluded(word):
             continue
-        for part in _PART_BREAK.split(word):
-            if part.endswith(_SCRIPT_SUFFIXES):
+        for part in _SCRIPT_BREAK.split(word):
+            if part.endswith(_SCRIPT_SUFFIXES) and not _is_excluded(part):
                 targets.setdefault(part, _UNRECOGNIZED)
     return targets
 
@@ -345,7 +348,7 @@ def _dependency_pointers(scan: _Scan, path: Path) -> list[Pointer]:
             fenced = not fenced
         elif not fenced and re.match(r"#{1,2}\s", line):
             inside = line.rstrip() == "## Dependencies"
-        elif inside:
+        elif inside and not fenced:
             pointers.extend(Pointer("skill-dependency", str(path), number, target, base=path.parent)
                             for target in _line_targets(line))
     return pointers
