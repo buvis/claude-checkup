@@ -814,3 +814,13 @@
 {"id":"5e2ce9fa","kind":"pat","task":"1","queued_at":1798245315,"prompt_bytes":37102}
 {"id":"5e2ce9fa","ended_at":1798245365,"elapsed_s":50,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1798245392,"phase":"build","prd":"00015-add-audit-tombstones-skill-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798245401,"phase":"build","prd":"00015-add-audit-tombstones-skill-v1.md"}
+{"id":"222ca1eb","kind":"tess","task":"2","queued_at":1798245434,"prompt_bytes":29438}
+{"id":"222ca1eb","ended_at":1798245469,"elapsed_s":35,"outcome":"ok","detail":null}
+{"id":"1bb9f656","kind":"ivan","task":"2","queued_at":1798245480,"prompt_bytes":16141}
+{"id":"1bb9f656","ended_at":1798245528,"elapsed_s":48,"outcome":"ok","detail":null}
+{"id":"644f6ed3","kind":"deslop","task":"2","queued_at":1798245543,"prompt_bytes":11543}
+{"id":"644f6ed3","ended_at":1798245579,"elapsed_s":36,"outcome":"ok","detail":null}
+{"id":"523c4218","kind":"pat","task":"2","queued_at":1798245593,"prompt_bytes":33924}
+{"id":"523c4218","ended_at":1798245612,"elapsed_s":19,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"build","edge":"leave","at":1798245642,"phase":"review","prd":"00015-add-audit-tombstones-skill-v1.md"}

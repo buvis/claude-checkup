@@ -13,3 +13,10 @@
 - Ivan: a name that the filesystem encoding cannot express counts as absent on disk.
 - Known limit, from the design contract: a quoted path with an operator character or an apostrophe (`"/Old Tools (x86)/pidash.py"`) is read as a command line, so the settings check can miss it. The disk check is not affected. Task 2 states this in SKILL.md.
 - Review: Pat read the diff without the test files (prompt size limit). Four LOW items, none fixed: limit problems print the expanded pattern instead of the raw one, and three small repetitions in `_is_registered`, `_registrations` and `_finding_line`.
+
+## 2: SKILL.md, full audit wiring, README, CHANGELOG
+
+- Tess: the Step 5 line says "check is incomplete" in those words; the test pins them.
+- Ivan: the trigger phrases are "audit tombstones", "retired components" and "leftover hooks".
+- Ivan: the orchestrator registry line reads "retired components still on disk or registered".
+- Review: one LOW item, not fixed: SKILL.md names `references/tombstones.example.json` without `${CLAUDE_SKILL_DIR}`. The sibling skill `audit-native-parity` names its register the same way.
