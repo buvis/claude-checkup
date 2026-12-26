@@ -125,7 +125,7 @@ def test_bare_program_name_is_not_a_pointer(tree, command):
     [
         ("cd /tmp && python3 /a/x.py", ["/a/x.py"]),
         ("/a/one.sh ; /a/two.bash", ["/a/one.sh", "/a/two.bash"]),
-        ("/a/bin/tool | /a/f.js", ["/a/f.js"]),
+        ("/a/bin/tool | /a/f.js", ["/a/bin/tool", "/a/f.js"]),
         ("cat < /a/in.sh > /a/out.py", ["/a/in.sh", "/a/out.py"]),
         ("( /a/sub.cjs )", ["/a/sub.cjs"]),
         ("echo `date` /a/t.ts", ["/a/t.ts"]),
