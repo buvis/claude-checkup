@@ -22,13 +22,14 @@ plan. Findings, severities, and the consent boundary follow
 2. `audit-config` — settings.json: permissions, hooks, secrets, MCP risk, conflicts
 3. `audit-context` — token-budget overhead
 4. `audit-filesystem` — plugin caches, project orphans, memory hygiene
-5. `audit-authoring` — skill + rule quality
-6. `audit-mcp-health` — MCP servers vs live tools
-7. `/warden:review-decisions` — run only if the warden plugin is installed
-8. `audit-spend` - measured token spend from transcripts
-9. `audit-frictions` - recurring tool errors and hook blocks from transcripts
-10. `audit-native-parity` - bespoke components with a native twin
-11. `audit-sessions` — transcript patterns (skipped in `fast` mode)
+5. `audit-tombstones` - retired components still on disk or registered
+6. `audit-authoring` — skill + rule quality
+7. `audit-mcp-health` — MCP servers vs live tools
+8. `/warden:review-decisions` — run only if the warden plugin is installed
+9. `audit-spend` - measured token spend from transcripts
+10. `audit-frictions` - recurring tool errors and hook blocks from transcripts
+11. `audit-native-parity` - bespoke components with a native twin
+12. `audit-sessions` — transcript patterns (skipped in `fast` mode)
 
 ## Step 1: Run each audit
 
@@ -98,6 +99,8 @@ Apply every line that matches. An absent field counts as empty (in `fast` mode
 - If `audit-frictions` `scanned.unparseable_lines` is greater than 0, or
   `scanned.unreadable_files` is not empty: say that the friction counts are
   incomplete and give the counts.
+- If `audit-tombstones` reports a `tombstone check incomplete` finding: say
+  that the tombstone check is incomplete and name each such finding.
 - If any audit has status FAIL: say which audit failed and that its inputs
   were not read.
 - Only if none of the lines above matches: "Setup is clean — consider scheduling periodic audits with `/schedule`."

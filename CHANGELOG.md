@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-native-parity**: see which of your own hooks, wrappers and workflows have a native Claude Code twin, each with a verdict and a keep, stop-extending or fold recommendation; unregistered ones are listed as unclassified, and nothing is changed.
 - **audit-claude-config**: the full audit now also runs audit-native-parity.
 - **audit-tombstones**: see which components you retired are still on disk or still registered in Claude Code settings, oldest retirement first, each with its age and successor; a check that could not finish is reported, and nothing is changed.
+- **audit-claude-config**: the full audit now also runs audit-tombstones.
 
 ### Changed
 
