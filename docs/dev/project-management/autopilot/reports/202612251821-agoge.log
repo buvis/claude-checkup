@@ -1,0 +1,30 @@
+
+Partly done. The agoge run on claude-checkup (`master`, `a18e2ef`) has a saved report, but it is mostly blind because the disk filled up while the five lanes ran.
+
+**Result:** 22 findings (4 HIGH, 9 MEDIUM, 9 LOW). Only 2 were observed by running the product:
+
+- Two tests fail on Python 3.10, which CI runs. I did not check CI itself.
+- On an empty setup, `audit-native-parity` tells you to stop extending tools you don't have.
+
+The other 20 come from reading code, so treat them as leads. No earlier finding from 2026-12-25 was re-run. Performance was not measured, and no security probe ran.
+
+**Checks:** the target was unchanged by the lanes apart from the two report files. Trudy was authorized by `--authorized autoclaude-drain`. No tests were authored and no PRDs were created.
+
+**Disk:** 118 MB is free of 1.9 TB. This run's scratch folders hold about 430 MB, so they are not the main cause. I deleted nothing.
+
+Files, not committed:
+- `docs/dev/project-management/audit-results/agoge-2026-12-26.md` and `.json`
+- `docs/dev/project-management/meta/agoge-profile.md` (refreshed)
+
+Decided: no re-run of the lanes now. Why: with 118 MB free they would fail again. Undo: run agoge after freeing space.
+
+**Call to action**
+
+Required (you):
+1. Free disk space. The `agoge-*` folders in `/var/folders/m6/1mnc9pdn28d5vdxy4hxyr1m40000gn/T/` are safe to delete, but are not enough on their own.
+2. Run `/agoge:run-agoge /Users/bob/git/src/github.com/buvis/claude-checkup --authorized autoclaude-drain` again.
+3. Before you push, decide whether the agoge reports belong in the public repository, because they describe unfixed security defects.
+
+Follow-up:
+- Walk the findings with `/run-agoge --resume` on the new report. They are recorded in `agoge-2026-12-26.md`, and the 2026-12-25 report is also still unwalked.
+Error: Claude Code could not save all of the output sent to a file and all of this session's transcript under /Users/bob/.claude because the disk is full (ENOSPC). If you resume this session, part of the conversation may be missing. Free up space on that disk before the next run.
