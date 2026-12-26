@@ -1,6 +1,6 @@
 # Project Capsule: claude-checkup
 
-Generated: 2026-12-25
+Generated: 2026-12-26
 
 ## Key Invariants
 
@@ -27,7 +27,7 @@ Generated: 2026-12-25
 - [x] 00012-add-audit-frictions-skill-v1 (2 cycles, full lane)
 - [x] 00014-add-audit-native-parity-skill-v1 (2 cycles, full lane; no live audit-claude-config run)
 - hold: 00015-add-audit-tombstones-skill-v1 (stalled at review cycle 2, cap_regression, 1 high open; code is on master)
-- [ ] 00016-add-audit-references-skill-v1 (in progress, full lane; hand-repaired design reused)
+- [ ] 00016-add-audit-references-skill-v1 (in progress, full lane; hand-repaired design reused; build complete, 3 of 3 tasks, suite 2360 passed; next is review cycle 1)
 - [ ] backlog: 00017 (waits for 00015), 00018, 00020, 00021, 00026
 
 Observations: the 3.9 CI leg has not run yet (push pending). `render report` needs an `issue` field on every deferred record. 00005 custody can now be resolved (attended only). The codex probe was unhealthy (nested sandbox).
@@ -72,8 +72,9 @@ Observations: codex was usage-limited at Phase 8 (exit 4) for PRD 00002 — doub
 
 ## Related context
 
-- `reviews/00013-add-audit-prefix-skill-v1-review-2.md:19 — 0.0161` and `-review-1.md:18 — 0.0159`: reviews of the last "add a new audit skill" PRD with the same wiring.
-- Portfolio: no hits outside this repo. Topic: "Add audit-frictions Skill". Portfolio index is partly stale (prd stale=13, code stale=196, memory stale=23; 2026-12-25).
+- `prds/done/00014-add-audit-native-parity-skill-v1.md:5 — 0.0164`: sibling PRD from the same setup review.
+- `reviews/00013-add-audit-prefix-skill-v1-review-2.md:19 — 0.0164`, `-review-1.md:18 — 0.0161`, `reviews/00011-add-audit-spend-skill-v1-review-2.md:18 — 0.0159`: reviews of earlier "add a new audit skill" PRDs with the same wiring.
+- Portfolio: no hits outside this repo. Topic: "Add audit-references Skill". Portfolio index is partly stale (prd stale=13, code stale=197, memory stale=24; 2026-12-26).
 
 ## GitHub State
 

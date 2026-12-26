@@ -882,3 +882,9 @@
 {"id":"7bbb12da","kind":"pat","task":"2","queued_at":1798252275,"prompt_bytes":23303}
 {"id":"7bbb12da","ended_at":1798252302,"elapsed_s":27,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1798252328,"phase":"build","prd":"00016-add-audit-references-skill-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798252337,"phase":"build","prd":"00016-add-audit-references-skill-v1.md"}
+{"id":"85cbf513","kind":"ivan","task":"3","queued_at":1798252443,"prompt_bytes":8526}
+{"id":"85cbf513","ended_at":1798252478,"elapsed_s":35,"outcome":"ok","detail":null}
+{"id":"41d7a92f","kind":"deslop","task":"3","queued_at":1798252500,"prompt_bytes":10626}
+{"id":"41d7a92f","ended_at":1798252550,"elapsed_s":50,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"build","edge":"leave","at":1798252581,"phase":"review","prd":"00016-add-audit-references-skill-v1.md"}

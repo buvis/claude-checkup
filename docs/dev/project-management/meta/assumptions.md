@@ -25,3 +25,11 @@
 - Ivan: a Markdown link wrapped across two lines gives no pointer. `resolve` reads `plugin.json` again for each unresolved skill permission.
 - Backend: the local model wrote the first version (about 25 minutes); Claude Sonnet fixed 8 medium review findings and one more that the orchestrator found.
 - Real config run, read-only, 2026-12-26: 96 pointers, no input findings, 1 MEDIUM dangling (the `capture-experiment` output folder under `~/bim`, a folder that the skill may create itself), 6 INFO could not verify (all skill-dependency).
+
+## 3: SKILL.md, cross-link and docs
+
+- Ivan: the trigger phrases are "audit references" and "find dangling references".
+- Ivan: SKILL.md gives `~/.claude` as the default of `--config-dir` and does not mention that the script also honors `CLAUDE_CONFIG_DIR`.
+- Ivan: report lines use a plain hyphen, not the dash that `audit-config` uses. Steps of `## How to proceed` that do not apply are left out.
+- Orchestrator: README keeps the reason why `audit-prefix` runs on its own (its probe costs an API call); Ivan had dropped it.
+- An input finding can be INFO (for example `mcpServers` that is not an inline object). The report can then say "clean", but it still lists that finding first and says that the results are incomplete.
