@@ -324,11 +324,12 @@ CASES = [
         ["context must be 'fork', got 'thread'"],
         [too_complex("metadata")],
     ),
-    # The quote closes on the context line, so that line is text, not a key.
+    # Documented limit: each line is read alone, so the closing line is a key.
     case(
-        "complex_tagged_quote_swallows_context_line",
+        "complex_tagged_quote_keeps_context_error",
         skill_text('context: thread"', description='!!str "first'),
-        warnings=[too_complex("<whole block>")],
+        ["context must be 'fork', got 'thread\"'"],
+        [too_complex("description")],
     ),
     case(
         "stray_text_line_after_keys",
@@ -416,6 +417,39 @@ def run_cli(path: Path) -> subprocess.CompletedProcess[str]:
             "[ERROR] context must be 'fork', got 'thread'\n"
             "\n[FAIL] 1 error(s), 1 warning(s)\n",
             id="errors",
+        ),
+        # A value the parser cannot read does not hide the context error.
+        pytest.param(
+            skill_text("metadata:\n  title: the users' guide\ncontext: thread"),
+            1,
+            f"[WARN] {too_complex('metadata')}\n"
+            "[ERROR] context must be 'fork', got 'thread'\n"
+            "\n[FAIL] 1 error(s), 1 warning(s)\n",
+            id="nested_apostrophe_keeps_context_error",
+        ),
+        pytest.param(
+            skill_text("allowed-tools: [Bash(git:*), Read]\ncontext: thread"),
+            1,
+            f"[WARN] {too_complex('allowed-tools')}\n"
+            "[ERROR] context must be 'fork', got 'thread'\n"
+            "\n[FAIL] 1 error(s), 1 warning(s)\n",
+            id="closed_flow_list_keeps_context_error",
+        ),
+        pytest.param(
+            skill_text("first: [a, b\ncontext: thread"),
+            1,
+            f"[WARN] {too_complex('first')}\n"
+            f"[ERROR] Unknown frontmatter field(s): first. Allowed: {ALLOWED}\n"
+            "[ERROR] context must be 'fork', got 'thread'\n"
+            "\n[FAIL] 2 error(s), 1 warning(s)\n",
+            id="unclosed_flow_list_keeps_context_error",
+        ),
+        pytest.param(
+            skill_text("name:x", name=None),
+            1,
+            "[ERROR] Frontmatter must be a YAML dictionary\n"
+            "\n[FAIL] 1 error(s), 0 warning(s)\n",
+            id="glued_colon_is_not_a_key",
         ),
     ],
 )
