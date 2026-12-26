@@ -142,5 +142,85 @@
     "issue": "Cannot statically verify: the umbrella audit produces a native-parity dashboard section. The assumptions record confirms the live run was omitted.",
     "file": "docs/dev/project-management/meta/assumptions.md:22",
     "reason": "single-voice; a live audit-claude-config run was not done, the registry line is present"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`setting` and `env` probes test the latest published schema, not the installed Claude Code, and 4 of the 5 seed entries have no `min_version`. An old install still gets `available: yes` and stop-extending under a header naming its installed version, against the spec's \"in the installed Claude Code\". SKILL.md:46-49 discloses this, but the report output does not",
+    "file": "skills/audit-native-parity/scripts/parity_report.py:202",
+    "reason": "single-voice; SKILL.md states the limit since cycle 1 and the design accepts the latest-release schema"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "F1 Both valid Unicode cases pass against the previous revision. They protect existing behavior but do not pin the new recommendation formatting.",
+    "file": "skills/audit-native-parity/scripts/test_parity_report_output.py:355",
+    "reason": "single-voice plus the mechanical replay; the two cases guard output that already worked, so they pass at the base by design"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "F2 `run_utf8` duplicates the existing `run` fixture's CLI arguments, fixture files and fake Claude setup. Reuse `run` with a scoped strict UTF-8 stdout wrapper.",
+    "file": "skills/audit-native-parity/scripts/test_parity_report_output.py:322",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "F3 Two adjacent tests repeat the missing-component setup and expected recommendations for `notify.py` and `fanout.workflow.js`. Extend the first test with the additional twins and keep rows, then assert one complete findings list.",
+    "file": "skills/audit-native-parity/scripts/test_parity_report_output.py:156",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The rework took this test file from about 374 to 447 lines, past the 400-line split point that task 1 set. Move the stdout-encoding and exit-code sections into their own `test_parity_*.py` file, with the shared fixtures and constants in `conftest.py`. This finding is new and separate from the settled one about `test_parity_report.py`.",
+    "file": "skills/audit-native-parity/scripts/test_parity_report_output.py:318",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "A not-live row becomes an INFO finding whose fix still says \"fold it into ...; record the tombstone\" or \"add no new features\". The house format says INFO never implies a fix (reference/conventions.md:30), and the umbrella remediation plan prints this as a Fix line",
+    "file": "skills/audit-native-parity/scripts/parity_report.py:248",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "A mistyped or nonexistent `--config` dir (or `CLAUDE_CONFIG_DIR`) exits 0 with every script component `live: no` and nothing unclassified, because every missing input is silently skipped. The report does not show which dir was read",
+    "file": "skills/audit-native-parity/scripts/parity_report.py:182",
+    "reason": "single-voice; re-raise of cycle 1 finding R15, already settled"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The PRD names no flags or probe fields, but the implementation adds `--config`, `--register`, `--schema`, `--json-only` and the register fields `setting`, `env`, `min_version` (literal B7 breach; they are documented and serve detection and tests, so no change is needed unless the rule is meant strictly)",
+    "file": "skills/audit-native-parity/scripts/parity_report.py:313",
+    "reason": "single-voice; re-raise of cycle 1 finding R19, the flags and fields are in the approved design contract"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "F4 The revised availability explanation says schema checks always use the latest release. `--schema` accepts any local snapshot, including an older one.",
+    "file": "skills/audit-native-parity/SKILL.md:46",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "F5 Dispatch IDs `568e9fd0` and `19037c57` each have two completion records with conflicting elapsed times in both metrics files. This makes their recorded durations ambiguous.",
+    "file": "docs/dev/project-management/autopilot/dispatch-metrics.jsonl:776",
+    "reason": "single-voice; the autopilot metrics writer is out of scope for this PRD"
   }
 ]
