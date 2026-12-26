@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-claude-config**: the full audit now also runs audit-native-parity.
 - **audit-tombstones**: see which components you retired are still on disk or still registered in Claude Code settings, oldest retirement first, each with its age and successor; a check that could not finish is reported, and nothing is changed.
 - **audit-claude-config**: the full audit now also runs audit-tombstones.
+- **audit-references**: see which hook scripts, MCP matchers, `Skill()` permissions, enabled plugins and skill dependencies in your Claude Code config point at something that no longer exists; a pointer it cannot check is listed as "could not verify", and nothing is changed.
 
 ### Changed
 
