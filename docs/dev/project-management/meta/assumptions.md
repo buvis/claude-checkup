@@ -35,3 +35,18 @@
 - The order of the warnings between directories is not part of the contract.
 - An OSError from `is_dir()` gives the same "could not be read" warning (no test).
 - Pat LOW (4, test style only), left open.
+
+## 6: Close five confinement gaps (rework cycle 1)
+
+- A closer line is any line of `]`, `}`, quotes, spaces and commas, with an optional comment; it need not match the opener.
+- A key that is too complex only because of a tab also takes a following closer line (no test).
+- `...` at column 0 still rejects the document.
+
+## 7: Link into an unreadable directory (rework cycle 1)
+
+- Outside `scripts/`, `references/` and `assets/`, a target that cannot be checked is silent (Pat LOW).
+- Also repaired task 5's listing test, which failed on Python 3.9 and 3.10 (CI versions).
+
+## 8: Tab test placement (rework cycle 1)
+
+- Block scalar tests moved to `lib/tests/test_frontmatter_block_scalars.py`.

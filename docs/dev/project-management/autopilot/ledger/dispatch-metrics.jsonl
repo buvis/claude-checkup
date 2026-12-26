@@ -982,3 +982,25 @@
 {"id":"48aab258","ended_at":1798260106,"elapsed_s":722,"outcome":"ok","detail":null}
 {"id":"15494eb6","ended_at":1798260106,"elapsed_s":82,"outcome":"error","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1798260127,"phase":"review","prd":"00026-confine-unreadable-frontmatter-values-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798260144,"phase":"review","prd":"00026-confine-unreadable-frontmatter-values-v1.md"}
+{"id":"7df35480","kind":"tess","task":"6","queued_at":1798260168,"prompt_bytes":26489}
+{"id":"7df35480","ended_at":1798260258,"elapsed_s":90,"outcome":"ok","detail":null}
+{"id":"150c525d","kind":"ivan","task":"6","queued_at":1798260271,"prompt_bytes":27735}
+{"id":"150c525d","ended_at":1798260340,"elapsed_s":69,"outcome":"ok","detail":null}
+{"id":"db58a84c","kind":"pat","task":"6","queued_at":1798260358,"prompt_bytes":17885}
+{"id":"9a206f9d","kind":"ivan","task":"6","queued_at":1798260400,"prompt_bytes":14204}
+{"id":"9a206f9d","ended_at":1798260444,"elapsed_s":44,"outcome":"ok","detail":null}
+{"id":"97d68a46","kind":"pat","task":"6","queued_at":1798260451,"prompt_bytes":6331}
+{"id":"21c68e2a","kind":"ivan","task":"6","queued_at":1798260479,"prompt_bytes":13329}
+{"id":"21c68e2a","ended_at":1798260499,"elapsed_s":20,"outcome":"ok","detail":null}
+{"id":"75b84566","kind":"pat","task":"6","queued_at":1798260503,"prompt_bytes":3163}
+{"id":"a6110e7f","kind":"pat","task":"7","queued_at":1798260587,"prompt_bytes":8927}
+{"id":"cfb29621","kind":"ivan","task":"8","queued_at":1798260624,"prompt_bytes":5488}
+{"id":"cfb29621","ended_at":1798260650,"elapsed_s":26,"outcome":"ok","detail":null}
+{"id":"1b9e354a","kind":"pat","task":"8","queued_at":1798260660,"prompt_bytes":24451}
+{"id":"db58a84c","ended_at":1798260727,"elapsed_s":null,"outcome":"ok","detail":"closed-by: artifact"}
+{"id":"97d68a46","ended_at":1798260727,"elapsed_s":null,"outcome":"ok","detail":"closed-by: artifact"}
+{"id":"75b84566","ended_at":1798260727,"elapsed_s":null,"outcome":"ok","detail":"closed-by: artifact"}
+{"id":"a6110e7f","ended_at":1798260727,"elapsed_s":null,"outcome":"ok","detail":"closed-by: artifact"}
+{"id":"1b9e354a","ended_at":1798260727,"elapsed_s":null,"outcome":"ok","detail":"closed-by: artifact"}
+{"kind":"handoff","site":"review","edge":"leave","at":1798260727,"phase":"review","prd":"00026-confine-unreadable-frontmatter-values-v1.md"}
