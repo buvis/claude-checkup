@@ -850,3 +850,20 @@
 {"id":"5591620c","kind":"carl","task":"review-00015-c2","queued_at":1798247442,"detail":"retry of 4de199d7"}
 {"id":"5591620c","ended_at":1798247456,"elapsed_s":14,"outcome":"error","detail":"retry: exit 1"}
 {"kind":"handoff","site":"review","edge":"leave","at":1798247534,"phase":"build","prd":"00015-add-audit-tombstones-skill-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798247543,"phase":"build","prd":"00016-add-audit-references-skill-v1.md"}
+{"id":"f70b1491","kind":"tess","task":"1","queued_at":1798247648,"prompt_bytes":29331}
+{"id":"f70b1491","ended_at":1798247844,"elapsed_s":196,"outcome":"ok","detail":null}
+{"id":"c9eb4fff","kind":"ivan","task":"1","queued_at":1798247876,"prompt_bytes":33271}
+{"id":"c9eb4fff","ended_at":1798248381,"elapsed_s":505,"outcome":"error","detail":"qwen stopReason length, no edit"}
+{"id":"c9eb4fff","ended_at":1798248521,"elapsed_s":645,"outcome":"ok","detail":null}
+{"id":"21ad0e9c","kind":"deslop","task":"1","queued_at":1798248543,"prompt_bytes":17884}
+{"id":"21ad0e9c","ended_at":1798248563,"elapsed_s":20,"outcome":"ok","detail":null}
+{"id":"ab58a332","kind":"pat","task":"1","queued_at":1798248571,"prompt_bytes":52234}
+{"id":"ab58a332","ended_at":1798248575,"elapsed_s":4,"outcome":"killed","detail":"prompt over budget, trimmed and re-rendered"}
+{"id":"23da97dd","kind":"pat","task":"1","queued_at":1798248578,"prompt_bytes":49281}
+{"id":"23da97dd","ended_at":1798248638,"elapsed_s":60,"outcome":"ok","detail":null}
+{"id":"ffe114db","kind":"ivan","task":"1","queued_at":1798248651,"prompt_bytes":13858}
+{"id":"ffe114db","ended_at":1798248677,"elapsed_s":26,"outcome":"ok","detail":null}
+{"id":"6e5e5850","kind":"pat","task":"1","queued_at":1798248683,"prompt_bytes":6767}
+{"id":"6e5e5850","ended_at":1798248695,"elapsed_s":12,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"build","edge":"leave","at":1798248725,"phase":"build","prd":"00016-add-audit-references-skill-v1.md"}

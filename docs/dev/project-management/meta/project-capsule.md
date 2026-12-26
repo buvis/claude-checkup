@@ -26,8 +26,9 @@ Generated: 2026-12-25
 - [x] 00011-add-audit-spend-skill-v1 (2 cycles, full lane)
 - [x] 00012-add-audit-frictions-skill-v1 (2 cycles, full lane)
 - [x] 00014-add-audit-native-parity-skill-v1 (2 cycles, full lane; no live audit-claude-config run)
-- [ ] 00015-add-audit-tombstones-skill-v1 (in progress, full lane; hand-repaired design reused)
-- [ ] backlog: 00016, 00017, 00018, 00020, 00021, 00026
+- hold: 00015-add-audit-tombstones-skill-v1 (stalled at review cycle 2, cap_regression, 1 high open; code is on master)
+- [ ] 00016-add-audit-references-skill-v1 (in progress, full lane; hand-repaired design reused)
+- [ ] backlog: 00017 (waits for 00015), 00018, 00020, 00021, 00026
 
 Observations: the 3.9 CI leg has not run yet (push pending). `render report` needs an `issue` field on every deferred record. 00005 custody can now be resolved (attended only). The codex probe was unhealthy (nested sandbox).
 
