@@ -3,7 +3,7 @@
 from time import perf_counter
 
 import pytest
-from frontmatter import DOCUMENT, typed_fields
+from frontmatter import typed_fields
 from test_frontmatter import _doc
 
 # Large enough that one quadratic scan takes well over the 2 second limit.
@@ -20,7 +20,7 @@ REPEATS = 300_000
         pytest.param([f"name: [{GAP}]"], ({"last": "end"}, ["name"]), id="flow-value"),
         pytest.param([f'name: "{GAP}"'], ({"name": GAP, "last": "end"}, []), id="quoted"),
         pytest.param(["name: [" + "'a', " * REPEATS + "b]"], ({"last": "end"}, ["name"]), id="closed-flow-of-quotes"),
-        pytest.param(["name: [" + ', "a' * REPEATS], ({}, [DOCUMENT]), id="unclosed-flow-of-quotes"),
+        pytest.param(["name: [" + ', "a' * REPEATS], ({"last": "end"}, ["name"]), id="unclosed-flow-of-quotes"),
     ],
 )
 def test_typed_reads_long_values_in_linear_time(lines, expected):
