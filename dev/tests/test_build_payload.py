@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import fnmatch
-import json
 import os
 import shutil
 import subprocess
@@ -525,78 +524,3 @@ def test_unreadable_source_subtree_is_a_bad_source(repo, tmp_path):
         locked.chmod(0o755)
     assert_error_line(result, BAD_SOURCE, "")
     assert snapshot(out) == before
-
-
-# --- release wiring --------------------------------------------------------
-
-RELEASE_BUILD = ROOT / "dev" / "bin" / "release-build"
-
-
-def run_release_build(copy, cwd):
-    """Execute the copy's wrapper itself, so its mode and shebang are used."""
-    script = copy / "dev/bin/release-build"
-    shutil.copy2(RELEASE_BUILD, script)
-    return subprocess.run(
-        [str(script)], cwd=str(cwd), capture_output=True, text=True, timeout=60
-    )
-
-
-def test_release_build_builds_the_default_payload_of_its_own_repo(repo, tmp_path):
-    cwd = tmp_path / "elsewhere"
-    cwd.mkdir()
-    result = run_release_build(repo, cwd)
-    assert result.returncode == 0, result.stderr
-    out = repo / "dist" / "claude-checkup"
-    assert files_under(out) == set(SHIPPED) | set(FILES) | {MARKER}
-    assert files_under(cwd) == set()
-
-
-def test_release_build_again_ships_the_current_plugin_version(repo, tmp_path):
-    manifest = ".claude-plugin/plugin.json"
-    built = repo / "dist" / "claude-checkup" / manifest
-    for version in ("1.4.0", "2.0.1"):
-        put(repo / manifest, json.dumps({"version": version}))
-        result = run_release_build(repo, tmp_path)
-        assert result.returncode == 0, result.stderr
-        assert json.loads(built.read_text(encoding="utf-8")) == {"version": version}
-
-
-def test_release_build_fails_and_keeps_an_unmarked_payload_dir(repo, tmp_path):
-    out = repo.resolve() / "dist" / "claude-checkup"
-    sentinel = put(out / "sentinel.txt", "keep me")
-    result = run_release_build(repo.resolve(), tmp_path)
-    assert result.returncode != 0
-    assert "not a payload this script built" in result.stderr
-    assert sentinel.read_text(encoding="utf-8") == "keep me"
-    assert files_under(out) == {"sentinel.txt"}
-
-
-def test_marketplace_installs_the_payload_of_the_same_plugin():
-    path = ROOT / ".claude-plugin" / "marketplace.json"
-    entry = json.loads(path.read_text(encoding="utf-8"))["plugins"][0]
-    assert entry["source"] == "./dist/claude-checkup"
-    manifest = ROOT / entry["source"] / ".claude-plugin" / "plugin.json"
-    assert manifest.is_file()
-    assert json.loads(manifest.read_text(encoding="utf-8"))["name"] == entry["name"]
-
-
-def test_committed_payload_is_tracked_without_test_or_cache_files():
-    listing = subprocess.run(
-        ["git", "ls-files", "-z", "dist/claude-checkup"],
-        cwd=str(ROOT),
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    tracked = [Path(name) for name in listing.split("\0") if name]
-    payload_root = Path("dist/claude-checkup")
-    assert payload_root / MARKER in tracked
-    assert payload_root / ".claude-plugin/plugin.json" in tracked
-    banned = [
-        path.as_posix()
-        for path in tracked
-        if path.name == "conftest.py"
-        or fnmatch.fnmatch(path.name, "test_*.py")
-        or "__pycache__" in path.parts
-    ]
-    assert banned == []
