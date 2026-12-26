@@ -26,8 +26,7 @@ _INTEGER = re.compile(r"[-+]?(?:0|[1-9][0-9]{0,17})")
 _ONLY_PROPERTIES = re.compile(r"(?:[&!][^ \t]*(?:[ \t]+|\Z))+(?:#.*)?")
 _COMMENT = re.compile(r"[ \t]#")
 _DOCUMENT_END = re.compile(r"\.\.\.(?:[ \t]|$)")
-_CLOSERS = {"[": "]", "{": "}", '"': '"', "'": "'"}
-_CLOSER_LINE = re.compile(r"""[\]}"']+,?(?: +#.*)?""")
+_CLOSER_LINE = re.compile(r"""[\]}"']+,?(?:[ \t]+#.*)?""")
 _INDICATORS = " \t-?:,[]{}#&*!|>'\"%@`"  # plain text does not start with these
 _KEYWORDS = {
     **dict.fromkeys(("", "~", "null", "Null", "NULL")),
@@ -93,10 +92,10 @@ def typed_fields(text: str) -> tuple[dict[str, str | bool | int | list[str] | No
         key, start = key_line.group(1), index
         raw = key_line.group(2) or ""
         value, index = _read_value(raw, lines, start + 1)
-        if value is _Unread.KEY and index < len(lines) and _closes(lines[index], [raw, *lines[start + 1 : index]]):
-            index += 1
         if _has_unquoted_tab(lines[start:index]):
             value = _Unread.KEY
+        if value is _Unread.KEY:
+            index = _skip_closers(lines, index)
         if value is _Unread.NOT_A_MAPPING:
             return None, []
         if value is _Unread.KEY:
@@ -105,11 +104,16 @@ def typed_fields(text: str) -> tuple[dict[str, str | bool | int | list[str] | No
     return {key: value for key, value in values.items() if key not in too_complex}, list(too_complex)
 
 
-def _closes(line: str, value_lines: list[str]) -> bool:
-    """Tell whether a column-0 line closes the bracket or quote that opens the value."""
-    opening = next(filter(_CONTENT.match, value_lines), "").lstrip(" ")[:1]
-    closer = _CLOSERS.get(opening)
-    return bool(closer and line.startswith(closer) and _CLOSER_LINE.fullmatch(line.rstrip(" ")))
+def _skip_closers(lines: list[str], index: int) -> int:
+    """Return the index after the last column-0 closer line that continues the value ending at `index`."""
+    end = index
+    while end < len(lines):
+        if _CLOSER_LINE.fullmatch(lines[end].rstrip(" \t")):
+            index = end + 1
+        elif _INDENTED.match(lines[end]) is None and _CONTENT.match(lines[end]):
+            break
+        end += 1
+    return index
 
 
 def _has_unquoted_tab(key_lines: list[str]) -> bool:
@@ -140,7 +144,7 @@ def _read_block_scalar(marker: str, lines: list[str], start: int) -> tuple[objec
     """Read the body of a `|` or `>` value. Also return the next index."""
     folded, chomping = marker[0] == ">", marker[1:2]
     end = start
-    while end < len(lines) and (lines[end][:1] in ("", " ") or not _CONTENT.match(lines[end]) and lines[end][0] == "\t"):
+    while end < len(lines) and (lines[end][:1] in ("", " ") or (not _CONTENT.match(lines[end]) and lines[end][0] == "\t")):
         end += 1
     body = lines[start:end]
     indents = [len(line) - len(line.lstrip(" ")) for line in body if line.strip(" ")]

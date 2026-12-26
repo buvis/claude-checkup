@@ -220,6 +220,12 @@ def test_typed_rejects_the_document_for_a_tab_after_the_closing_fence():
         pytest.param(["first: [", "  Read", "],"], id="comma"),
         pytest.param(["first: [", "  Read", "] # note"], id="comment"),
         pytest.param(["first: {", "  a: 1", "}, # see: this"], id="comma-and-comment-with-colon"),
+        pytest.param(["first: [", "  Read", "]\t# note"], id="tab-before-comment"),
+        pytest.param(["first: [", "  Read", "]\t"], id="trailing-tab"),
+        pytest.param(["first: {", "  a: [", "    1", "]", "}"], id="nested-flow-in-a-map"),
+        pytest.param(["first: [", "  [", "]", "]"], id="nested-flow-sequence"),
+        pytest.param(["first: {", "  a: [", "    1", "]}"], id="two-kinds-on-one-line"),
+        pytest.param(["first: {", "  a: [", "    1", "]", "  , b: 2", "# note", "}"], id="lines-between-closers"),
     ],
 )
 def test_typed_lists_the_key_closed_at_column_zero_and_reads_on(lines):
