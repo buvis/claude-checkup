@@ -429,6 +429,24 @@ def test_unreadable_assets_dir_yields_one_warning(
     )
 
 
+def test_link_into_unreadable_references_dir_is_not_broken(tmp_path: Path) -> None:
+    skill = make_skill(tmp_path, skill_text(body="See [a](references/a.md)."))
+    references = skill / "references"
+    references.mkdir()
+    (references / "a.md").write_text("x")
+    references.chmod(0)
+    try:
+        if os.access(references, os.R_OK):
+            pytest.skip("this user can read a mode-000 directory")
+
+        assert validate_skill(skill) == (
+            [],
+            ["references/ could not be read: Permission denied"],
+        )
+    finally:
+        references.chmod(0o700)
+
+
 def run_cli(path: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(SCRIPT), str(path)],
