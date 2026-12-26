@@ -92,6 +92,12 @@ def test_shared_rule_reports_unreadable_inputs_and_ignores_missing_ones(pattern)
             r"\bincomplete\b",
             r"\bgive the counts\b",
         ),
+        (
+            r"`audit-tombstones`",
+            r"`tombstone check incomplete`",
+            r"\bcheck is incomplete\b",
+            r"\bname each\b",
+        ),
     ],
     ids=[
         "high_finding",
@@ -100,6 +106,7 @@ def test_shared_rule_reports_unreadable_inputs_and_ignores_missing_ones(pattern)
         "sessions_unparseable",
         "spend",
         "frictions",
+        "tombstones",
     ],
 )
 def test_step_5_condition_is_stated_above_the_clean_verdict(patterns):
