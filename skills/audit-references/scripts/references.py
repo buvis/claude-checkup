@@ -64,6 +64,15 @@ class Pointer:
     prefix: bool = False  # mcp-matcher only: target came from a bare `mcp__<ns>` part
 
 
+def _read_text(path: Path) -> str:
+    """Text of a file; ValueError when it is over MAX_FILE_BYTES or not UTF-8."""
+    with path.open("rb") as handle:
+        data = handle.read(MAX_FILE_BYTES + 1)
+    if len(data) > MAX_FILE_BYTES:
+        raise ValueError("file too large")
+    return data.decode("utf-8")
+
+
 class _Scan:
     """One run's shared read budget, completeness flag and input findings."""
 
@@ -111,15 +120,11 @@ class _Scan:
 
     def read(self, path: Path, skills: bool = False) -> str | None:
         try:
-            with path.open("rb") as handle:
-                data = handle.read(MAX_FILE_BYTES + 1)
-            if len(data) <= MAX_FILE_BYTES:
-                return data.decode("utf-8")
+            return _read_text(path)
         except (FileNotFoundError, NotADirectoryError):
             return None
-        except (OSError, UnicodeDecodeError):
-            pass
-        self.report(path, skills)
+        except (OSError, ValueError):
+            self.report(path, skills)
         return None
 
 
@@ -333,12 +338,13 @@ def _settings_pointers(scan: _Scan, path: Path) -> list[Pointer]:
     return settings.pointers
 
 
+def _is_path_span(span: str) -> bool:
+    """True for a path pointer; a lone `/word` is a command, not a path."""
+    return span.startswith(_PATH_PREFIXES) and (not span.startswith("/") or span.count("/") > 1)
+
+
 def _line_targets(line: str) -> list[str]:
-    spans = [
-        span for span in _SPAN.findall(line)
-        if span.startswith(_PATH_PREFIXES) and not re.search(r"\s", span)
-        and (not span.startswith("/") or span.count("/") > 1)
-    ]
+    spans = [span for span in _SPAN.findall(line) if _is_path_span(span) and not re.search(r"\s", span)]
     links = [link.split("#")[0] for link in _LINK.findall(line) if not _URL.match(link)]
     return [target for target in dict.fromkeys(spans + links) if target and not _is_excluded(target, True)]
 
@@ -357,20 +363,20 @@ def _section_lines(scan: _Scan, path: Path) -> list[tuple[int, str]]:
     return section
 
 
-def _items(section: list[tuple[int, str]]) -> list[tuple[int, list[str]]]:
-    """Group section lines into list items (with continuation lines) and paragraphs."""
-    items: list[tuple[int, list[str]]] = []
-    current: list[str] | None = None
+def _items(section: list[tuple[int, str]]) -> list[list[tuple[int, str]]]:
+    """Group numbered section lines into list items (with continuation lines) and paragraphs."""
+    items: list[list[tuple[int, str]]] = []
+    current: list[tuple[int, str]] | None = None
     for number, line in section:
-        if re.match(r"\s*[-*]\s+", line):
-            current = [line]
-            items.append((number, current))
+        if re.match(r"\s*([-*+]|\d+[.)])\s+", line):
+            current = [(number, line)]
+            items.append(current)
         elif line.strip():
             if current is None:
-                current = [line]
-                items.append((number, current))
+                current = [(number, line)]
+                items.append(current)
             else:
-                current.append(line)
+                current.append((number, line))
         else:
             current = None
     return items
@@ -378,14 +384,14 @@ def _items(section: list[tuple[int, str]]) -> list[tuple[int, list[str]]]:
 
 def _dependency_pointers(scan: _Scan, path: Path) -> list[Pointer]:
     pointers: list[Pointer] = []
-    for start, item in _items(_section_lines(scan, path)):
-        body = "\n".join(item)
-        spans = _SPAN.findall(body)
+    for item in _items(_section_lines(scan, path)):
+        spans = _SPAN.findall("\n".join(line for _, line in item))
         bare = {span for span in spans if span.startswith(_BARE_FOLDERS)}
-        word = any(not span.startswith(_PATH_PREFIXES) and not re.search(r"\s", span) for span in spans)
-        for target in _line_targets(body):
-            reason = _BARE_REASON if word and target in bare else None
-            pointers.append(Pointer("skill-dependency", str(path), start, target, reason, base=path.parent))
+        word = any(not _is_path_span(span) and not re.search(r"\s", span) for span in spans)
+        for number, line in item:
+            for target in _line_targets(line):
+                reason = _BARE_REASON if word and target in bare else None
+                pointers.append(Pointer("skill-dependency", str(path), number, target, reason, base=path.parent))
     return pointers
 
 
@@ -411,7 +417,9 @@ BUILTIN_SKILLS = frozenset(
     "init review security-review code-review simplify update-config keybindings-help loop schedule "
     "claude-api dataviz fewer-permission-prompts run".split()
 )
-_UNCHECKABLE = "$*?[{%<"
+_UNCHECKABLE = "$*?[{<"
+_VARIABLE = re.compile(r"\$(?:\{(HOME|CLAUDE_CONFIG_DIR|CLAUDE_PROJECT_DIR)\}"
+                       r"|(HOME|CLAUDE_CONFIG_DIR|CLAUDE_PROJECT_DIR)(?!\w))")
 _SEVERITY = {"hook-script": "HIGH", "mcp-matcher": "MEDIUM", "skill-permission": "LOW",
              "enabled-plugin": "MEDIUM", "skill-dependency": "MEDIUM"}
 _DANGLING_FIX = {
@@ -442,9 +450,8 @@ def _expand_path(pointer: Pointer, env: Env) -> tuple[Path | None, str | None]:
             return None, "no skill folder to expand ${CLAUDE_SKILL_DIR}"
         target = target.replace("${CLAUDE_SKILL_DIR}", str(pointer.base))
     home = os.path.expanduser("~")
-    target = target.replace("${HOME}", home).replace("$HOME", home)
-    for name, value in (("CLAUDE_CONFIG_DIR", env.config), ("CLAUDE_PROJECT_DIR", env.project_dir)):
-        target = target.replace(f"${{{name}}}", str(value)).replace(f"${name}", str(value))
+    values = {"HOME": home, "CLAUDE_CONFIG_DIR": str(env.config), "CLAUDE_PROJECT_DIR": str(env.project_dir)}
+    target = _VARIABLE.sub(lambda found: values[found[1] or found[2]], target)
     if target.startswith("~/"):
         target = home + target[1:]
     if target.startswith("~"):
@@ -476,6 +483,8 @@ def _resolve_path(pointer: Pointer, env: Env) -> tuple[str, str]:
     except (FileNotFoundError, NotADirectoryError):
         if pointer.unverified:
             return "unverified", pointer.unverified
+        if pointer.kind == "skill-dependency" and "%" in pointer.target:
+            return "unverified", "the path may hold an escape"
         return "dangling", _DANGLING_FIX[pointer.kind]
     except (OSError, ValueError):
         return "unverified", "the path cannot be checked"
@@ -509,7 +518,7 @@ def _declares_paths(env: Env, plugin: str) -> bool:
             continue
         for root in roots:
             try:
-                data = json.loads((root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+                data = json.loads(_read_text(root / ".claude-plugin" / "plugin.json"))
             except FileNotFoundError:
                 continue
             except (OSError, ValueError, RecursionError):
@@ -570,10 +579,10 @@ def _read_manifest(scan: _Scan, config: Path) -> dict[str, tuple[Path, ...]] | N
     """{plugin key: install roots}; None when missing (silent) or invalid (one finding)."""
     path = config / "plugins" / "installed_plugins.json"
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(_read_text(path))
     except FileNotFoundError:
         return None
-    except (OSError, UnicodeDecodeError, ValueError, RecursionError):
+    except (OSError, ValueError, RecursionError):
         scan.report(path)
         return None
     if not isinstance(data, dict) or not isinstance(data.get("plugins"), dict):
@@ -609,8 +618,7 @@ def _root_ok(scan: _Scan, root: Path) -> bool:
             return True
     except OSError:
         pass
-    scan.report(root)
-    scan.skills_complete = False
+    scan.report(root, skills=True)
     return False
 
 
@@ -620,10 +628,10 @@ def _plugin_servers(scan: _Scan, root: Path, plugin: str) -> tuple[set[str], boo
     complete = True
     for path, wrapped in ((root / ".mcp.json", True), (root / ".claude-plugin" / "plugin.json", False)):
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
+            data = json.loads(_read_text(path))
         except (FileNotFoundError, NotADirectoryError):
             continue
-        except (OSError, UnicodeDecodeError, ValueError, RecursionError):
+        except (OSError, ValueError, RecursionError):
             scan.report(path)
             complete = False
             continue
@@ -645,41 +653,32 @@ def _plugin_servers(scan: _Scan, root: Path, plugin: str) -> tuple[set[str], boo
     return names, complete
 
 
-def _relabel(scan: _Scan) -> None:
-    """Drop findings iter_mcp_sources duplicated and give every finding this audit's label."""
-    seen: set[tuple[str, str | None]] = set()
-    kept: list[Finding] = []
-    for finding in scan.problems:
-        key = (finding.title, finding.file)
-        if key in seen:
-            continue
-        seen.add(key)
-        kept.append(finding if finding.audit == "references" else replace(finding, audit="references"))
-    scan.problems[:] = kept
-
-
 def _mcp_names(scan: _Scan, config: Path, project_dir: Path,
                plugins: dict[str, tuple[Path, ...]] | None) -> tuple[set[str], bool]:
     from checks_security import iter_mcp_sources
 
     names: set[str] = set()
     complete = True
-    before = {(finding.title, finding.file) for finding in scan.problems}
+    reported: list[Finding] = []
     try:
-        for label, servers in iter_mcp_sources(config, project_dir, scan.problems):
+        for label, servers in iter_mcp_sources(config, project_dir, reported):
             if not label.startswith("plugin:"):
                 names.update(_normalize(name) for name in servers)
     except OSError:
         scan.report(config / "plugins" / "cache")
-    if any((finding.title, finding.file) not in before for finding in scan.problems):
         complete = False
+    complete = complete and not reported
     for key, roots in (plugins or {}).items():
         plugin = key.partition("@")[0]
         for root in roots:
             found, ok = _plugin_servers(scan, root, plugin)
             names.update(found)
             complete = complete and ok
-    _relabel(scan)
+    seen = {(finding.title, finding.file) for finding in scan.problems}
+    for finding in reported:
+        if (finding.title, finding.file) not in seen:
+            seen.add((finding.title, finding.file))
+            scan.problems.append(replace(finding, audit="references"))
     return names, complete
 
 
@@ -689,28 +688,28 @@ def _skill_names(scan: _Scan, config: Path, project_dir: Path,
 
     names: set[str] = set()
 
-    def local(kind: str, path: Path) -> None:
+    def add(plugin: str, kind: str, path: Path) -> None:
         if kind == "command":
-            names.add(path.stem)
+            own = [path.stem]
             if path.parent.parent.name == "commands":
-                names.add(f"{path.parent.name}:{path.stem}")
+                own.append(f"{path.parent.name}:{path.stem}")
         else:
-            names.add(path.parent.name)
-            name = fields(scan.read(path, skills=True) or "").get("name")
-            if name:
-                names.add(name)
+            text = scan.read(path, skills=True)
+            if text is None:
+                return
+            own = [path.parent.name, fields(text).get("name")]
+        for name in filter(None, own):
+            names.add(name)
+            if plugin:
+                names.add(f"{plugin}:{name}")
 
     for root, synced in ((config, True), (project_dir / ".claude", False)):
         for kind, path in _markdown_files(scan, root, synced):
-            local(kind, path)
+            add("", kind, path)
     for key, roots in (plugins or {}).items():
-        plugin = key.partition("@")[0]
-        names.add(f"{plugin}:*")
         for root in roots:
             for kind, path in _markdown_files(scan, root, False):
-                name = path.parent.name if kind == "skill" else path.stem
-                names.add(name)
-                names.add(f"{plugin}:{name}")
+                add(key.partition("@")[0], kind, path)
     return names
 
 
@@ -721,16 +720,6 @@ def _inventory(scan: _Scan, config: Path, project_dir: Path) -> Env:
     skills = _skill_names(scan, config, project_dir, plugins)
     return Env(config, project_dir, frozenset(names), plugins is not None and mcp_ok and all(checked),
                plugins, frozenset(skills), scan.skills_complete)
-
-
-def _dedup(pointers: list[Pointer]) -> list[Pointer]:
-    seen: set[Pointer] = set()
-    unique: list[Pointer] = []
-    for pointer in pointers:
-        if pointer not in seen:
-            seen.add(pointer)
-            unique.append(pointer)
-    return unique
 
 
 def _pointer_finding(pointer: Pointer, status: str, reason: str) -> Finding:
@@ -747,7 +736,7 @@ def run(config: Path, project_dir: Path) -> dict:
 
     problems: list[Finding] = []
     scan = _Scan(problems)
-    pointers = _dedup(_extract(scan, config, project_dir))
+    pointers = list(dict.fromkeys(_extract(scan, config, project_dir)))
     env = _inventory(scan, config, project_dir)
     findings = list(problems)
     for kind in KINDS:
