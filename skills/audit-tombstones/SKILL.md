@@ -69,10 +69,9 @@ Do not read green as more than it is. These are not scanned:
 
 Two limits of the settings check:
 
-- A quoted path that holds an operator character or an apostrophe (for example a
-  name with parentheses) is read as a command line. The settings check can miss
-  it, but the disk check still finds the file.
-- A quoted word with spaces and no operator is read both as one path and as a
-  nested command. A doubtful survivor can appear. It is shown, never hidden.
+- In a settings command, a wildcard does not match a path segment that holds one
+  of `();<>|&`. Write such a segment out in full in the artifact.
+- A quoted word with spaces is read both as one path and as a nested command. A
+  doubtful survivor can appear. It is shown, never hidden.
 
 Ask before any change.

@@ -141,8 +141,10 @@ def load_register(path: Path) -> tuple[list[Tombstone], list[Finding]]:
 # --- settings ---------------------------------------------------------------
 
 
-def _registrations(settings: object) -> Iterator[tuple[str, tuple[str, ...]] | None]:
-    """(event, (command, *args)) per registration; None for each wrong-typed node."""
+def _registrations(
+        settings: object,
+) -> Iterator[tuple[str, str, tuple[str, ...] | None] | None]:
+    """(event, command, args) per registration; None for each wrong-typed node."""
     if not isinstance(settings, dict):
         yield None
         return
@@ -173,25 +175,29 @@ def _registrations(settings: object) -> Iterator[tuple[str, tuple[str, ...]] | N
             if len(strings) < len(texts):
                 yield None
             if isinstance(node["command"], str):
-                yield event, strings
+                # Exec form is an `args` list, also empty; None means shell form.
+                is_exec = isinstance(node.get("args"), list)
+                yield event, strings[0], strings[1:] if is_exec else None
 
 
 def settings_commands(
         config: Path, project_dir: Path,
-) -> tuple[list[tuple[str, str, tuple[str, ...]]], list[Finding]]:
-    """(settings file, event, (command, *args)) per registration, and unreadable files."""
-    paths = {}
-    for folder in (config, project_dir / ".claude"):
-        for name in ("settings.json", "settings.local.json"):
-            paths.setdefault(os.path.realpath(folder / name), folder / name)
-    commands, findings = [], []
-    for path in paths.values():
+) -> tuple[list[tuple[str, str, str, tuple[str, ...] | None]], list[Finding]]:
+    """(settings file, event, command, args) per registration, and unreadable files."""
+    paths = [folder / name for folder in (config, project_dir / ".claude")
+             for name in ("settings.json", "settings.local.json")]
+    commands, findings, read = [], [], set()
+    for path in paths:
+        target = os.path.realpath(path)
+        if target in read:
+            continue
         try:
             found = list(_registrations(json.loads(path.read_bytes().decode("utf-8"))))
         except FileNotFoundError:
-            continue
+            continue  # not read: another name may still reach the target
         except (OSError, ValueError, RecursionError):
             found = [None]
+        read.add(target)
         if None in found:
             findings.append(_incomplete(f"cannot read {path}"))
         commands += [(str(path), *item) for item in found if item is not None]
@@ -224,10 +230,9 @@ def _word_candidates(word: str, source: str | None, depth: int) -> set[str]:
     nested, is_command_line = set(), False
     if depth < MAX_NESTING and word != source and _MAYBE_SHELL.search(word):
         nested, is_command_line = _text_candidates(word, depth + 1)
-    if is_command_line:
-        return nested
+    pieces = [] if is_command_line else _PIECE_SPLIT.split(word)
     values = {word[match.end():] for match in re.finditer("=", word)}
-    return ({word, *_PIECE_SPLIT.split(word)} | values | nested) - {""}
+    return ({word, *pieces} | values | nested) - {""}
 
 
 def command_candidates(command: str) -> set[str]:
@@ -239,7 +244,8 @@ def path_matches(pattern: str, path: str) -> bool:
     """True when `pattern` matches `path` or one of its ancestors, segment by segment."""
     wanted, actual = pattern.split("/"), path.split("/")
     return len(actual) >= len(wanted) and all(
-        want == have or fnmatchcase(have, want) for want, have in zip(wanted, actual))
+        want == have or (not _OPERATOR.search(have) and fnmatchcase(have, want))
+        for want, have in zip(wanted, actual))
 
 
 # --- disk -------------------------------------------------------------------
@@ -272,8 +278,13 @@ def _examine(path: str, segment: str, problems: list[str]) -> Iterator[str | Non
         problems.append(problem)
 
 
-def filesystem_survivors(pattern: str) -> tuple[list[str], list[str]]:
-    """Paths on disk that match an absolute pattern, and what stopped the search."""
+def filesystem_survivors(
+        pattern: str, shown: str | None = None,
+) -> tuple[list[str], list[str]]:
+    """Paths on disk that match an absolute pattern, and what stopped the search.
+
+    A limit problem names `shown`, the pattern as the register writes it.
+    """
     problems: list[str] = []
     frontier = ["/"]
     segments = [segment for segment in pattern.split("/") if segment]
@@ -285,12 +296,13 @@ def filesystem_survivors(pattern: str) -> tuple[list[str], list[str]]:
             for child in _examine(path, segment, problems):
                 examined += 1
                 if examined > MAX_ENTRIES:
-                    problems.append(f"search budget exhausted: {pattern}")
+                    problems.append(f"search budget exhausted: {shown or pattern}")
                     return list(found) if is_last else [], problems
                 if child is None or child in found:
                     continue
                 if is_last and len(found) == MAX_MATCHES:
-                    problems.append(f"more than {MAX_MATCHES} matches: {pattern}")
+                    problems.append(
+                        f"more than {MAX_MATCHES} matches: {shown or pattern}")
                     return list(found), problems
                 found[child] = None
         frontier = list(found)
@@ -301,16 +313,19 @@ def filesystem_survivors(pattern: str) -> tuple[list[str], list[str]]:
 
 
 def _resolved_registrations(
-        commands: list[tuple[str, str, tuple[str, ...]]], dirs: dict[str, str],
+        commands: list[tuple[str, str, str, tuple[str, ...] | None]],
+        dirs: dict[str, str],
 ) -> tuple[list[tuple[str, str, set[str]]], list[Finding]]:
     """(settings file, event, resolved candidates) per registration."""
     registrations, findings = [], []
-    for file, event, texts in commands:
-        if any(len(text) > MAX_COMMAND for text in texts):
+    for file, event, command, args in commands:
+        if any(len(text) > MAX_COMMAND for text in (command, *(args or ()))):
             findings.append(_incomplete(f"command too long in {file} ({event})"))
-        command, *args = (text[:MAX_COMMAND] for text in texts)
-        candidates = command_candidates(command).union(
-            *(_word_candidates(arg, None, 0) for arg in args))
+        if args is None:
+            candidates = command_candidates(command[:MAX_COMMAND])
+        else:
+            candidates = set().union(*(_word_candidates(text[:MAX_COMMAND], None, 0)
+                                       for text in (command, *args)))
         registrations.append((file, event, {_resolve(text, dirs) for text in candidates}))
     return registrations, findings
 
@@ -339,9 +354,9 @@ def _survivors(
                     fix, file))
                 break
     paths, problems = set(), []
-    for _, pattern in patterns:
+    for raw, pattern in patterns:
         if "/" in pattern:
-            matches, stopped = filesystem_survivors(pattern)
+            matches, stopped = filesystem_survivors(pattern, raw)
             paths.update(matches)
             problems += stopped
     findings += [_finding("MEDIUM", f"{title}, still on disk", fix, path)
