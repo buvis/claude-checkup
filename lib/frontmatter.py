@@ -26,7 +26,7 @@ _INTEGER = re.compile(r"[-+]?(?:0|[1-9][0-9]{0,17})")
 _ONLY_PROPERTIES = re.compile(r"(?:[&!][^ \t]*(?:[ \t]+|\Z))+(?:#.*)?")
 _COMMENT = re.compile(r"[ \t]#")
 _DOCUMENT_END = re.compile(r"\.\.\.(?:[ \t]|$)")
-_CLOSER_LINE = re.compile(r"""[\]}"']+,?(?:[ \t]+#.*)?""")
+_CLOSER_LINE = re.compile(r"""[\]}"'](?:[ \t]*[\]}"',])*(?:[ \t]+#.*)?""")
 _INDICATORS = " \t-?:,[]{}#&*!|>'\"%@`"  # plain text does not start with these
 _KEYWORDS = {
     **dict.fromkeys(("", "~", "null", "Null", "NULL")),

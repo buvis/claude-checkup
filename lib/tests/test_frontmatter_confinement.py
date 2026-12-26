@@ -225,6 +225,8 @@ def test_typed_rejects_the_document_for_a_tab_after_the_closing_fence():
         pytest.param(["first: {", "  a: [", "    1", "]", "}"], id="nested-flow-in-a-map"),
         pytest.param(["first: [", "  [", "]", "]"], id="nested-flow-sequence"),
         pytest.param(["first: {", "  a: [", "    1", "]}"], id="two-kinds-on-one-line"),
+        pytest.param(["first: {", "  a: [", "    1", "] }"], id="space-between-closers"),
+        pytest.param(["first: [", "  [", "    1", "], ]"], id="comma-between-closers"),
         pytest.param(["first: {", "  a: [", "    1", "]", "  , b: 2", "# note", "}"], id="lines-between-closers"),
     ],
 )
