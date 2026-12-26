@@ -1,0 +1,178 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "high",
+    "issue": "A missing hook script in a compound command is never checked on disk. `node /gone/heal.mjs 2>/dev/null` followed by an or-operator and `true` yields only INFO \"could not verify\", and a quoted pipe character in an argument does the same, so SKILL.md then prints \"clean\".",
+    "file": "skills/audit-references/scripts/references.py:216",
+    "reason": "contradicts the approved design: compound hook commands are never confirmed dangling, and the PRD asks for could not verify. SKILL.md prints the count of unverified pointers next to clean"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_read_text` decodes bytes without newline translation, so `frontmatter.fields` (which needs `---\\n`) reads nothing from a CRLF SKILL.md. An installed `Skill(<frontmatter name>)` is then reported `dangling skill-permission` (probed). Normalize `\\r\\n` to `\\n` after decoding and add a CRLF test.",
+    "file": "skills/audit-references/scripts/references.py:73",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Wrong-typed nested nodes (hook group, hook entry, `command`, `matcher`, permission rule, a group's `hooks`) each add an input finding, but no test covers any of them. The wrong-type test only covers the top-level `hooks`, `permissions`, `allow` and `enabledPlugins` shapes.",
+    "file": "skills/audit-references/scripts/test_references.py:309",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "If any one installed plugin declares `skills` or `commands` paths, every dead bare-name `Skill()` permission becomes \"could not verify\". This includes `Skill(superpowers:*)` for an uninstalled plugin, because `:*` is stripped before the namespace test. Both are the PRD's named dead permissions. No plugin on this machine triggers it today.",
+    "file": "skills/audit-references/scripts/references.py:550",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "A `## Dependencies` path is extracted only if it is a link or a backticked span with a listed prefix. Broken backticked paths such as `hooks/x.py`, `lib/x.py`, `rules/x.md` or `docs/x.md`, and any unticked path, are silently never checked.",
+    "file": "skills/audit-references/scripts/references.py:343",
+    "reason": "single-voice; the approved design lists the span prefixes"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "A missing `scripts/`, `references/` or `assets/` path is downgraded to INFO when the same list item has any other backticked word. For example \"`scripts/run.py` needs `python3`\" never reports dangling, even when the path is the skill's own.",
+    "file": "skills/audit-references/scripts/references.py:393",
+    "reason": "single-voice; the approved design sets this rule because the path may belong to another skill"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`$CLAUDE_PROJECT_DIR` in a global-settings hook is expanded to the current `--project-dir`. A valid per-project hook is then reported as HIGH dangling in any repo that lacks the file. The PRD says env interpolation that cannot be verified must be \"could not verify\".",
+    "file": "skills/audit-references/scripts/references.py:453",
+    "reason": "single-voice; the approved design expands CLAUDE_PROJECT_DIR to the audited project"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The \"configured server\" set includes servers of installed but disabled plugins, and servers scoped to unrelated projects in `.claude.json` `projects[...]`. A matcher for a server that is not live in this config therefore resolves ok.",
+    "file": "skills/audit-references/scripts/references.py:664",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "A plugin.json whose `mcpServers` is a string path is never followed and marks the MCP inventory incomplete. While such a plugin is installed, every absent-server matcher (the serena case) is only INFO.",
+    "file": "skills/audit-references/scripts/references.py:645",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The hook resolver accepts a directory at a script path because any successful `os.stat` returns `ok`. Require a regular file for hook scripts while retaining directory support for dependencies.",
+    "file": "skills/audit-references/scripts/references.py:482",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`walk_plugins` silently drops non-boolean values such as `\"plug@mk\": 1`. Validate each value with `typed` and extend the existing numeric-value test to assert the input finding.",
+    "file": "skills/audit-references/scripts/references.py:313",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The fallback script parser reports both `old.py` and `new.py` for `--map=old.py=new.py`. Split shell segments first and retain only the text after each segment's last `=`.",
+    "file": "skills/audit-references/scripts/references.py:222",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The Markdown link pattern truncates `[guide](docs/api(v2).md)` to `docs/api(v2`, producing a false dangling dependency. Preserve balanced parentheses or classify unsupported destinations as unverified.",
+    "file": "skills/audit-references/scripts/references.py:346",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`resolve` ignores extraction reasons on skill permissions and enabled plugins. Move the non-dependency `unverified` guard into `resolve`, remove the duplicate hook and matcher guards, and test all five kinds.",
+    "file": "skills/audit-references/scripts/references.py:563",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Extraction and inventory enumerate local directories independently and charge both walks against the shared budget. Collect local names and dependencies in one pass and avoid scanning the same config root twice when the project is home.",
+    "file": "skills/audit-references/scripts/references.py:398",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Each unresolved bare permission scans plugin keys repeatedly and rereads plugin manifests. Collect custom-path declarations during inventory construction and reuse them throughout the run.",
+    "file": "skills/audit-references/scripts/references.py:514",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The malformed-server test omits the installed-plugin manifest, so the matcher remains unverified even if malformed-source handling breaks. Add `tree.manifest({})` and demonstrate that a valid source permits a dangling verdict.",
+    "file": "skills/audit-references/scripts/test_references_resolve.py:501",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`uv run /gone/a.py` and `python3 -u /gone/a.py` report a missing script only as INFO, not dangling. The `-u` form also emits a bogus `python3` hook-script pointer.",
+    "file": "skills/audit-references/scripts/references.py:192",
+    "reason": "single-voice; the approved design gives unverified for both forms"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Single-quote detection compares substrings across the entire command. `python3 \"$HOME/gone.py\" '$HOME'` incorrectly suppresses the missing script. Associate quote information with the actual launch word.",
+    "file": "skills/audit-references/scripts/references.py:198",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The `_deps` helper is duplicated verbatim in both new test files. Move it to conftest.py.",
+    "file": "skills/audit-references/scripts/test_references_resolve.py:57",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Cannot statically verify: create-skill validator acceptance. Run `python3 skills/audit-authoring/scripts/validate_skill.py --help`, then validate `skills/audit-references` with the documented folder argument and confirm zero errors.",
+    "file": "skills/audit-references/SKILL.md:1",
+    "reason": "single-voice; validate_skill.py ran in cycle 1 and passed"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The recorded live audit flags the `capture-experiment` output directory as dangling. Distinguishing future outputs from required inputs needs dependency semantics outside the approved path-only design.",
+    "file": "docs/dev/project-management/meta/assumptions.md:26",
+    "reason": "single-voice; a known limit of the approved path-only design"
+  }
+]

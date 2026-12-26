@@ -186,6 +186,24 @@ above INFO; end with `## How to proceed` (repair or remove each dangling
 pointer at `file:line`, check "could not verify" entries by hand, re-run).
 Never edits. Has `## Dependencies`.
 
+### Cycle 1 review amendments
+
+These rules win over the text above.
+
+1. Module split. `references.py` has 776 lines and the limit is 800. Move the hook-command code (`_PART_BREAK`, `_SCRIPT_BREAK`, `_ASSIGNMENT`, `_QUOTED`, `_SHELL_SYNTAX`, `_INTERPRETERS`, `_SCRIPT_SUFFIXES`, the reason strings it uses, `_is_excluded`, `_split_command`, `_skip_assignments`, `_launch_targets`, `_command_targets`) to the new file `hook_commands.py` beside it. `references.py` imports what it needs from there. `MAX_ENTRIES`, `MAX_FILE_BYTES`, `_read_text` and `_Scan` stay in `references.py`, because the tests patch them there.
+2. Exec form. A hook entry whose `args` is a list, also an empty one, runs without a shell. `command` is one literal word and is never split. `[command, *args]` then follows the launch rules of a plain command (program word with `/`; interpreter plus a first argument; `env`), and characters such as `;`, `|` and spaces are literal. Each other `args` element that ends in a script suffix gives one `unverified` pointer: the whole element when it starts with `/`, `~/` or `$`, else the script parts as in the shell form. No shell expands `~` or `$HOME` here, so a target that holds one of them is `unverified`. A non-list `args` gives an input finding and the command is read as shell form. A non-string element gives an input finding and is skipped. All pointers of the entry use the line of its `command`.
+3. `mcpServers` in `plugin.json`. Key absent: nothing to read. Object: its server names. String or list: a legal form that this audit does not follow, so the inventory is incomplete and there is no input finding. Any other value, `null` included: input finding on that file, incomplete. In `.mcp.json` only an object is legal; any other value of `mcpServers` gives an input finding, incomplete. A server record that is not an object gives an input finding on that file, incomplete, and the other records still count.
+4. Manifest. An install root (from `installPath` or from `version`) that holds a NUL character is invalid: one input finding, `plugins = None`.
+5. Reads. `_read_text` reads regular files only (links are followed). Any other file type raises `ValueError` before the file is opened, so the caller reports it. A missing file stays silent.
+6. Commands. `commands/*.md` and `commands/*/*.md` count only when they resolve to a regular file. A dangling link is silent and is not an installed name. An `OSError` other than not-found is reported and sets `skills_complete = False`.
+7. `_declares_paths` returns True for a `plugin.json` whose top level is not an object.
+8. `run` makes `config` and `project_dir` absolute (`Path.absolute()`) before anything else, so `scanned` shows absolute paths.
+9. The `~/.claude` to `config` mapping does not apply to a target that contains `CLAUDE_CONFIG_DIR`, `CLAUDE_PROJECT_DIR` or `CLAUDE_SKILL_DIR`. All other targets keep the mapping.
+10. Shell syntax. When a shell-form command is not plain, its first program word (after assignments and `env`), cut at the first of ``; & | < > ( ) ` `` and without quotes, gives one `unverified` pointer when it contains `/`, is not excluded and is not already a pointer. Nothing is taken from a word that starts with `<` or `>`. Only the first program of the command is covered. Compound commands are still never confirmed dangling.
+11. `env` is recognized by its basename, so `/usr/bin/env python3 /gone/x.py` checks `/gone/x.py`. `/usr/bin/env` stays a pointer of its own, as a program word with `/`.
+12. Fences. A fence opens with three or more backticks or tildes and closes with the same character, at least as many.
+13. URLs. Before a word is split into script parts, every `scheme://...` run up to whitespace, a quote or one of ``; | < > ( ) ` `` is removed. A URL is never a target, so its credentials are never printed.
+
 ## Data flow
 
 settings and skill files -> `extract_pointers` (exclusion) -> `resolve` against
