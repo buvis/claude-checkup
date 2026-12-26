@@ -47,11 +47,13 @@ parses with `date.fromisoformat`; `successor` is a string (may be empty);
 **Path matching** is by segment, the same rule on disk and in commands: split
 both on `/`; the pattern matches a path when the path has at least as many
 segments and each pattern segment equals the path segment or `fnmatch.fnmatchcase`s
-it (so an ancestor match counts and `*` never crosses `/`). Matching has no
+it (so an ancestor match counts and `*` never crosses `/`). In commands, a path
+segment that holds one of `();<>|&` matches only an equal pattern segment, so a
+wildcard never spans an operator (changed at the cycle 1 review gate). Matching has no
 whitespace rule: a path with spaces (`/hooks/old pidash.sh`) matches
 `/hooks/*pidash*`. What keeps a command line such as
 `/hooks/x.sh --exclude pidash` from matching is the candidate set below, which
-never holds a command line as one path.
+never holds the text of a shell-form `command` as one path.
 
 **Functions:**
 ```python
@@ -69,7 +71,7 @@ class Tombstone:
 class RegisterError(Exception): ...
 
 def load_register(path: Path) -> tuple[list[Tombstone], list[Finding]]  # raises RegisterError
-def settings_commands(config: Path, project_dir: Path) -> tuple[list[tuple[str, str, tuple[str, ...]]], list[Finding]]  # (settings file, event, (command, *args))
+def settings_commands(config: Path, project_dir: Path) -> tuple[list[tuple[str, str, str, tuple[str, ...] | None]], list[Finding]]  # (settings file, event, command, args; None = shell form)
 def filesystem_survivors(pattern: str) -> tuple[list[str], list[str]]  # (matches, problems)
 def command_candidates(command: str) -> set[str]
 def path_matches(pattern: str, path: str) -> bool
@@ -105,7 +107,7 @@ counts). Each problem becomes an `INFO` finding
 
 **Settings.** Files: `<config>/settings.json`, `<config>/settings.local.json`,
 `<project>/.claude/settings.json`, `<project>/.claude/settings.local.json` (each
-resolved path once). Registrations: every `hooks.<event>[].hooks[]` entry (and a
+resolved path read once; a missing name does not use up its resolved path). Registrations: every `hooks.<event>[].hooks[]` entry (and a
 flat entry with `type`) as `command` plus each `args` string, and
 `statusLine.command` with event `statusLine`. A missing file is silent. A file
 that cannot be read or parsed, is not an object, or holds a wrong-typed node on
@@ -125,15 +127,17 @@ never joined), as a SET so no split hides a survivor:
    and every piece of every word split on ``[\s=;&|()<>"'`]+``;
 3. a word that differs from the string it came from and contains whitespace, a
    quote or one of the operator characters may be a nested shell string
-   (`bash -c '...'`): apply 1-3 to it, at most 3 levels deep. When its own parse holds an operator, the word itself
-   leaves the candidate set and only what its parse gave stays: a string with
-   an unquoted operator is a command line, never one path;
-4. the top-level string: a `command` is never a candidate itself, because the
-   shell splits it. An `args` element is one argument, so it is handled as a
-   word of step 3: a candidate whole unless its parse holds an operator.
+   (`bash -c '...'`): apply 1-3 to it, at most 3 levels deep. The word itself always
+   stays a candidate (changed at the cycle 1 review gate: dropping a word with an
+   operator or an apostrophe gave a false green for a dangling registration);
+4. the top-level string: a shell-form `command` is never a candidate itself,
+   because the shell splits it. An `args` element is one argument, so it is
+   handled as a word of step 3. With an `args` list, also an empty one, no shell
+   reads `command` (exec form), so it is handled as an `args` element too.
 
-So `/hooks/x.sh;MODE=pidash` gives `/hooks/x.sh`, `MODE=pidash` and `pidash`,
-never the whole text, as a `command`, as a quoted word and as an `args` element.
+So `/hooks/x.sh;MODE=pidash` gives `/hooks/x.sh`, `MODE=pidash` and `pidash`. As a
+quoted word or an `args` element it also gives the whole text, which no wildcard
+matches because of the `;`.
 Each candidate is expanded and normpath'ed before matching.
 
 A `command` or `args` string longer than `MAX_COMMAND` is cut to `MAX_COMMAND`

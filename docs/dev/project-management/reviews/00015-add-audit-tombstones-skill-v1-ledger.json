@@ -1,0 +1,146 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "[MECH] Six parameter cases pass against the base revision. All six exercise existing Step 5 conditions. The new tombstones case fails against the base as intended. Rewriting the existing cases is outside this PRD.",
+    "file": "lib/tests/test_skipped_input_contract.py:112",
+    "reason": "single-voice; the six cases are older parameters of the same test and pass at the base by design"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_registrations` tests `isinstance(group, dict)` twice and uses a `None` sentinel for `nested`; simpler: `if not isinstance(group, dict): yield None; continue`, then handle `\"type\"` and `group.get(\"hooks\", [])`",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:159",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_is_registered` repeats the same `any(path_matches(...))` in both branches; simpler: set `names` to `candidates` when `\"/\" in pattern`, else to their basenames, then return one `any(path_matches(pattern, n) for n in names)`",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:318",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Test helper `_counts` detects and parses two summary formats (\"1 HIGH\" or \"HIGH: 1\"), but the script emits only \"<n> <severity>\"; one `re.findall(r\"(\\d+) (CRITICAL/HIGH/MEDIUM/LOW/INFO)\", summary)` on the upper-cased line replaces the branching",
+    "file": "skills/audit-tombstones/scripts/test_tombstones.py:85",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "An entry whose artifacts are all bare names is never checked on disk, yet the report says \"green, 1 tracked, no survivors\" with the file present, and gives no incomplete notice. `./pidash.py` (a relative path) and `pidash/` also pass validation and silently become bare names, because normpath strips the slash before the relative-path test (reproduced for the bare name and `./`)",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:343",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The survivor list does not identify which registration survives. A HIGH line carries only the event, the artifact pattern and the settings file, so the pidash case prints six identical lines (the test at skills/audit-tombstones/scripts/test_tombstones.py:650 asserts this). With the script already deleted, the operator cannot tell which hooks to remove. The matched path could be shown without printing the command",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:338",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The disk walk examines entry 10,001 before enforcing the 10,000-entry budget. It also reports no exhaustion when the search ends exactly at the limit. Process the permitted entry, retain its match, then stop at `MAX_ENTRIES`. Test the exact probe count and boundary.",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:285",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Pattern validation substitutes `/dir` for every variable. `x/$HOME/../../old` becomes a valid bare name during validation but becomes the relative path `x/old` when HOME is `/Users/bob`. The disk walk then searches `/x/old`. Validate the normalized pattern against the actual directories before scanning.",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:89",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The disk walk silently treats `UnicodeEncodeError` as absence. A register path containing an unpaired surrogate can therefore produce green without a completed check. Report an incomplete check or reject the malformed artifact explicitly. Add a regression test.",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:256",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Both JSON readers accept nonstandard `NaN` and `Infinity` constants. A register containing `[NaN]` returns a malformed-entry report and exit 0 instead of the required invalid-JSON failure. Reject nonstandard constants through `parse_constant` in both readers and test their respective error outcomes.",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:120",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`statusLine` shares the hook argument reader even though the contract specifies only `statusLine.command`. An unrelated `statusLine.args` value can produce a false HIGH or INFO. Restrict argument processing to hook entries and test the distinction.",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:149",
+    "reason": "single-voice; the Claude Code type docs give statusLine the same command and args shape, so args is read on purpose"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The report test checks three isolated words. It passes if the instructions reverse the removal order or tell the operator never to ask. Assert the required order, reversal condition and consent instruction.",
+    "file": "skills/audit-tombstones/scripts/test_tombstones.py:565",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_finding_line` calls `location(finding)` twice for every nonempty location. Store the result once before formatting the optional suffix.",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:357",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_entry_error` combines `next`, `filter` and `map` to find the first invalid artifact. Replace the nested iterator expression with a loop that returns the first error.",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:113",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "No test pins the `MAX_NESTING` depth bound (no case reaches depth 3) or the `UnicodeEncodeError` \"name counts as absent\" branch at line 256",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:225",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Adds CLI flags `--config-dir` and `--project-dir`; the spec names only `--register`",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:395",
+    "reason": "single-voice; both flags are in the approved design contract"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Cannot statically verify both skill-validator results. Run `python3 skills/audit-authoring/scripts/validate_skill.py skills/audit-tombstones` and repeat for `skills/audit-claude-config`. Require both exits to be zero.",
+    "file": "skills/audit-tombstones/SKILL.md:1",
+    "reason": "single-voice; both validator runs were done in cycle 1 and passed"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Cannot statically verify the umbrella report. Run `audit-claude-config` with the seeded pidash fixture and confirm its tombstones section lists six HIGH findings and one MEDIUM finding. Repeat with unreadable settings and confirm Step 5 names the incomplete check.",
+    "file": "skills/audit-claude-config/SKILL.md:25",
+    "reason": "single-voice; a live audit-claude-config run was not done, the registry line and the Step 5 line are present"
+  }
+]
