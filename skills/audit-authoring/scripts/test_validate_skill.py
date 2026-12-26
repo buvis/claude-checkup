@@ -391,6 +391,61 @@ def test_empty_scripts_dir_is_warned(tmp_path: Path) -> None:
     )
 
 
+RESOURCE_DIRS = ("scripts", "references", "assets")
+DENIED = PermissionError(13, "Permission denied")
+BROKEN = OSError(5, "Input/output error")
+
+
+def fail_listing(monkeypatch: pytest.MonkeyPatch, failures: dict[str, OSError]) -> None:
+    """Make listing a directory with a given name raise; list all others for real."""
+    # Every pathlib and os listing goes through one of these two.
+    for function in ("listdir", "scandir"):
+
+        def listing(path=".", *args, real=getattr(os, function)):
+            if isinstance(path, (str, os.PathLike)) and Path(path).name in failures:
+                raise failures[Path(path).name]
+            return real(path, *args)
+
+        monkeypatch.setattr(os, function, listing)
+
+
+def test_unreadable_assets_dir_yields_one_warning(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    skill = make_skill(tmp_path, skill_text())
+    for dirname in ("assets", "assets-old"):
+        (skill / dirname).mkdir()
+        (skill / dirname / "logo.txt").write_text("x")
+    # assets-old is no resource directory, so its failure is not reported.
+    fail_listing(monkeypatch, {"assets": DENIED, "assets-old": DENIED})
+
+    assert validate_skill(skill) == (
+        [],
+        ["assets/ could not be read: Permission denied"],
+    )
+
+
+@pytest.mark.parametrize("failure", [DENIED, BROKEN], ids=["denied", "io_error"])
+@pytest.mark.parametrize("unreadable", RESOURCE_DIRS)
+def test_unreadable_dir_does_not_stop_the_check_of_the_others(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, unreadable: str, failure: OSError
+) -> None:
+    skill = make_skill(tmp_path, skill_text())
+    for dirname in RESOURCE_DIRS:
+        (skill / dirname).mkdir()
+    fail_listing(monkeypatch, {unreadable: failure})
+
+    errors, warnings = validate_skill(skill)
+
+    expected = [
+        f"{dirname}/ is empty - add content or remove it"
+        for dirname in RESOURCE_DIRS
+        if dirname != unreadable
+    ]
+    expected.append(f"{unreadable}/ could not be read: {failure.strerror}")
+    assert (errors, sorted(warnings)) == ([], sorted(expected))
+
+
 def run_cli(path: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(SCRIPT), str(path)],
@@ -464,6 +519,42 @@ def test_cli_reports_findings_and_exit_code(
         code,
         f"Validating skill: demo\n\n{report}",
     )
+
+
+UNREADABLE_ASSETS_PROBE = """
+import os
+import runpy
+import sys
+
+def deny(path=".", *args):
+    raise PermissionError(13, "Permission denied", str(path))
+
+sys.argv = sys.argv[1:]
+sys.path.insert(0, os.path.dirname(sys.argv[0]))
+os.listdir = os.scandir = deny
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+
+
+@pytest.mark.parametrize(
+    ("extra", "code"), [("", 0), ("context: thread", 1)], ids=["valid", "errors"]
+)
+def test_unreadable_dir_does_not_change_the_exit_code(
+    tmp_path: Path, extra: str, code: int
+) -> None:
+    skill = make_skill(tmp_path, skill_text(extra))
+    (skill / "assets").mkdir()
+
+    result = subprocess.run(
+        [sys.executable, "-c", UNREADABLE_ASSETS_PROBE, str(SCRIPT), str(skill)],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+    warning = "[WARN] assets/ could not be read: Permission denied"
+    assert warning in result.stdout.splitlines(), result.stderr
+    assert result.returncode == code
 
 
 def test_cli_rejects_missing_path(tmp_path: Path) -> None:
