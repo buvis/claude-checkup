@@ -42,6 +42,20 @@ class Tree:
         root = root or self.config / "skills"
         return self.write(root / name / "SKILL.md", text)
 
+    def manifest(self, plugins):
+        return self.write(self.config / "plugins" / "installed_plugins.json", {"plugins": plugins})
+
+    def plugin_root(self, name, plugin_json=None, version="1.0"):
+        """Create an install root in the plugin cache (marketplace `mk`) and return it."""
+        root = self.config / "plugins" / "cache" / "mk" / name / version
+        self.write(root / ".claude-plugin" / "plugin.json", {"name": name, **(plugin_json or {})})
+        return root
+
+    def run(self):
+        import references
+
+        return references.run(self.config, self.project)
+
     def extract(self):
         import references
 
