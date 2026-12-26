@@ -32,8 +32,7 @@ The output is `{audit, header, scanned, findings, summary}`. `scanned` is
 
 ## Step 2: Present findings
 
-Print `header` first, before anything else. It says what this audit does not
-check.
+Print `header` first, before anything else.
 
 Keep the findings in the order the script returns them, in these groups:
 
@@ -57,7 +56,7 @@ the `summary` counts.
 
 When no finding is above INFO, print "References audit: clean." If INFO findings
 exist, also print how many pointers could not be verified, so that clean never
-hides them. An input finding is above INFO, so the result is then not clean.
+hides them.
 
 ## How to proceed
 
@@ -68,7 +67,7 @@ End the report with a `## How to proceed` section, as the last thing you print:
 - Re-run the audit.
 
 Leave out the steps that do not apply. If there are input findings, tell the user
-to repair those inputs before the re-run. Do not edit any file yourself.
+to repair those inputs before the re-run.
 
 ## Dependencies
 
