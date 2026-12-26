@@ -67,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-authoring**: one unreadable frontmatter value, such as an unclosed quote or bracket, no longer hides the other fields from the skill validator.
 - **audit-authoring**: a frontmatter line such as `name:x` (no space after the colon) is now reported as "not a YAML dictionary" instead of skipping all field checks.
 - **audit-authoring**: a tab in a frontmatter value no longer makes the skill validator skip every field check.
+- **audit-authoring**: the skill validator now warns about a `scripts/`, `references/` or `assets/` directory it cannot list instead of crashing.
 
 ## [0.2.2] - 2026-08-29
 

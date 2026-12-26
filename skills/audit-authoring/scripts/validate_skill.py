@@ -240,8 +240,11 @@ def _check_references(content: str, skill_path: Path, errors: list[str]) -> None
 def _check_resource_dirs(skill_path: Path, warnings: list[str]) -> None:
     for resource_dir in ("scripts", "references", "assets"):
         dir_path = skill_path / resource_dir
-        if dir_path.is_dir() and not any(dir_path.iterdir()):
-            warnings.append(f"{resource_dir}/ is empty - add content or remove it")
+        try:
+            if dir_path.is_dir() and not any(dir_path.iterdir()):
+                warnings.append(f"{resource_dir}/ is empty - add content or remove it")
+        except OSError as exc:
+            warnings.append(f"{resource_dir}/ could not be read: {exc.strerror}")
 
 
 def validate_skill(skill_path: Path) -> tuple[list[str], list[str]]:
