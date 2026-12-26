@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+import stat
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -76,6 +77,8 @@ def _report_unparseable(path: Path, problems: list[Finding]) -> None:
 
 def _read_object(path: Path, problems: list[Finding]) -> dict | None:
     try:
+        if not stat.S_ISREG(path.stat().st_mode):
+            raise ValueError("not a regular file")  # opening a FIFO would block
         data = json.loads(path.read_text(encoding="utf-8"))
     except (FileNotFoundError, NotADirectoryError):
         return None

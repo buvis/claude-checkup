@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **audit-config**: a settings or MCP file that is a pipe or another special file is now reported as unreadable instead of hanging the audit.
 - **audit-filesystem**: the fix for an orphan project config is now a move into `projects-archive/` or the dated trash folder instead of `rm -rf`.
 - **audit-filesystem**: memories are now flagged when they cite a missing path, with the citing line quoted; age alone is INFO at most and only in active projects. Elided paths ending in `...` are skipped.
 - **audit-filesystem**: an active project with a stale `sessions-index.json` is no longer reported dormant.

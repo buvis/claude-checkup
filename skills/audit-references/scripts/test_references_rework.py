@@ -381,10 +381,10 @@ def _cli(tree):
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs POSIX FIFOs")
 @pytest.mark.parametrize("linked", [False, True])
 @pytest.mark.parametrize(
-    "name", ["skills/demo/SKILL.md", "settings.local.json", "plugins/installed_plugins.json"]
+    "name", ["skills/demo/SKILL.md", "settings.local.json", "plugins/installed_plugins.json", "../../repo/.mcp.json"]
 )
 def test_fifo_input_is_reported_without_blocking(tree, tmp_path, name, linked):
-    path = tree.config / name
+    path = Path(os.path.normpath(tree.config / name))
     path.parent.mkdir(parents=True, exist_ok=True)
     if linked:
         os.mkfifo(tmp_path / "pipe")

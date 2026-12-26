@@ -7,13 +7,14 @@ import json
 import os
 import posixpath
 import re
-import shlex
 import stat
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+from hook_commands import _command_targets, _exec_targets, _is_excluded
 
 # Bootstrap the shared lib and the audit-config modules onto sys.path before they
 # are imported (inside the functions below). Fail loud if either is missing.
@@ -32,17 +33,8 @@ HEADER = "Config surface only. dev/local citations and project-memory claims are
 MAX_ENTRIES = 20000
 MAX_FILE_BYTES = 5 * 1024 * 1024
 
-_UNRECOGNIZED = "compound command or unrecognized launcher"
-_UNEXPANDED = "single-quoted variable is not expanded"
 _PATTERN = "matcher is a pattern, not a server name"
 
-_SHELL_SYNTAX = frozenset(";&|<>()`\n\\")
-_INTERPRETERS = frozenset(("python", "python3", "node", "bun", "bash", "sh", "zsh"))
-_SCRIPT_SUFFIXES = (".sh", ".bash", ".py", ".mjs", ".js", ".cjs", ".ts")
-_ASSIGNMENT = re.compile(r"[A-Za-z_]\w*=")
-_QUOTED = re.compile(r""""[^"]*"|'([^']*)'""")
-_PART_BREAK = re.compile(r"""[\s="']+""")
-_SCRIPT_BREAK = re.compile(r"""[\s="';&|<>()`]+""")
 _NAMESPACE = re.compile(r"mcp__((?:[A-Za-z0-9-]|_(?!_))+)(__\.\*|__[A-Za-z0-9_-]+)?")
 _SKILL_RULE = re.compile(r"Skill\((.+)\)")
 _SPAN = re.compile(r"`([^`]+)`")
@@ -65,7 +57,9 @@ class Pointer:
 
 
 def _read_text(path: Path) -> str:
-    """Text of a file; ValueError when it is over MAX_FILE_BYTES or not UTF-8."""
+    """Text of a regular file; ValueError for another type, over MAX_FILE_BYTES or not UTF-8."""
+    if not stat.S_ISREG(path.stat().st_mode):
+        raise ValueError("not a regular file")  # opening a FIFO would block
     with path.open("rb") as handle:
         data = handle.read(MAX_FILE_BYTES + 1)
     if len(data) > MAX_FILE_BYTES:
@@ -110,9 +104,15 @@ class _Scan:
         return sorted(found)
 
     def is_folder(self, path: Path) -> bool:
+        return self._is_type(path, stat.S_ISDIR)
+
+    def is_file(self, path: Path) -> bool:
+        return self._is_type(path, stat.S_ISREG)
+
+    def _is_type(self, path: Path, check: Callable[[int], bool]) -> bool:
         try:
-            return stat.S_ISDIR(path.stat().st_mode)
-        except FileNotFoundError:
+            return check(path.stat().st_mode)
+        except (FileNotFoundError, NotADirectoryError):
             return False
         except OSError:
             self.report(path, skills=True)
@@ -143,7 +143,7 @@ def _markdown_files(scan: _Scan, root: Path, synced: bool) -> Iterator[tuple[str
     for child in scan.list_folder(root / "commands"):
         if scan.is_folder(child):
             yield from _namespaced_commands(scan, child)
-        elif child.suffix == ".md":
+        elif child.suffix == ".md" and scan.is_file(child):
             yield "command", child
 
 
@@ -151,78 +151,8 @@ def _namespaced_commands(scan: _Scan, namespace: Path) -> Iterator[tuple[str, Pa
     for child in scan.list_folder(namespace):
         if scan.is_folder(child):
             scan.report(child, skills=True)
-        elif child.suffix == ".md":
+        elif child.suffix == ".md" and scan.is_file(child):
             yield "command", child
-
-
-def _is_excluded(raw: str, dependency: bool = False) -> bool:
-    home = os.path.expanduser("~")
-    for part in filter(None, _PART_BREAK.split(raw)):
-        expanded = re.sub(r"^(\$HOME(?!\w)|\$\{HOME\})", lambda _: home, os.path.expanduser(part))
-        path = posixpath.normpath(expanded)
-        names = path.split("/")
-        if ("dev", "local") in zip(names, names[1:]):
-            return True
-        if any(a == "projects" and b == "memory" for a, b in zip(names, names[2:])):
-            return True
-        if names[-1] == "MEMORY.md":
-            return True
-        if dependency and not path.startswith("/") and names[0] == "memory":
-            return True
-    return False
-
-
-def _split_command(command: str) -> tuple[list[str], bool]:
-    """Return (words, plain); only a plain command's words can be checked."""
-    try:
-        words = shlex.split(command)
-    except ValueError:
-        return command.split(), False
-    return words, not _SHELL_SYNTAX.intersection(command)
-
-
-def _skip_assignments(words: list[str], start: int) -> int:
-    while start < len(words) and _ASSIGNMENT.match(words[start]):
-        start += 1
-    return start
-
-
-def _launch_targets(command: str, words: list[str]) -> list[tuple[str, str, str | None]]:
-    """Return (raw word, target, unverified reason) for the program a plain command launches."""
-    start = _skip_assignments(words, 0)
-    if words[start:start + 1] == ["env"]:
-        start = _skip_assignments(words, start + 1)
-    head = words[start:start + 2]
-    if not head:
-        return []
-    literal = [span for span in _QUOTED.findall(command) if "$" in span]
-
-    def path_target(word: str) -> tuple[str, str, str | None]:
-        return word, word, _UNEXPANDED if any(span in word for span in literal) else None
-
-    found = [path_target(head[0])] if "/" in head[0] else []
-    program = posixpath.basename(head[0])
-    if program in _INTERPRETERS and len(head) > 1:
-        if head[1].startswith("-"):
-            found.append((head[0], program, _UNRECOGNIZED))
-        elif "/" in head[1]:
-            found.append(path_target(head[1]))
-    return found
-
-
-def _command_targets(command: str) -> dict[str, str | None]:
-    """Map each script target in a hook command to its unverified reason."""
-    words, plain = _split_command(command)
-    launched = _launch_targets(command, words) if plain else []
-    targets = {target: reason for raw, target, reason in launched if not _is_excluded(raw)}
-    launch_words = {target for _, target, _ in launched}
-    for word in words:
-        if word in launch_words or _is_excluded(word):
-            continue
-        for part in _SCRIPT_BREAK.split(word):
-            if part.endswith(_SCRIPT_SUFFIXES) and not _is_excluded(part):
-                targets.setdefault(part, _UNRECOGNIZED)
-    return targets
 
 
 class _Settings:
@@ -275,14 +205,21 @@ class _Settings:
         if not self.typed(entries, list):
             return
         for entry in entries:
-            if not self.typed(entry, dict):
-                continue
-            command = entry.get("command", "")
-            if not self.typed(command, str):
-                continue
-            line = self.line_of("hooks", command)
-            for target, reason in _command_targets(command).items():
-                self.add("hook-script", line, target, reason)
+            if self.typed(entry, dict):
+                self.walk_entry(entry)
+
+    def walk_entry(self, entry: dict) -> None:
+        command = entry.get("command", "")
+        if not self.typed(command, str):
+            return
+        args = entry.get("args")
+        if "args" in entry and self.typed(args, list):
+            targets = _exec_targets(command, [arg for arg in args if self.typed(arg, str)])
+        else:
+            targets = _command_targets(command)
+        line = self.line_of("hooks", command)
+        for target, reason in targets.items():
+            self.add("hook-script", line, target, reason)
 
     def add_matcher(self, matcher: str) -> None:
         line = self.line_of("hooks", matcher)
@@ -352,13 +289,17 @@ def _line_targets(line: str) -> list[str]:
 def _section_lines(scan: _Scan, path: Path) -> list[tuple[int, str]]:
     """Numbered lines of the ## Dependencies section, outside fenced code."""
     section: list[tuple[int, str]] = []
-    inside = fenced = False
+    inside = False
+    fence = ""  # the opening run of the fenced block we are in
     for number, line in enumerate((scan.read(path, skills=True) or "").split("\n"), 1):
-        if line.lstrip().startswith("```"):
-            fenced = not fenced
-        elif not fenced and re.match(r"#{1,2}\s", line):
+        run = re.match(r"\s*(`{3,}|~{3,})", line)
+        if run and not fence:
+            fence = run[1]
+        elif run and run[1].startswith(fence):
+            fence = ""
+        elif not fence and re.match(r"#{1,2}\s", line):
             inside = line.rstrip() == "## Dependencies"
-        elif inside and not fenced:
+        elif inside and not fence:
             section.append((number, line))
     return section
 
@@ -457,9 +398,10 @@ def _expand_path(pointer: Pointer, env: Env) -> tuple[Path | None, str | None]:
     if target.startswith("~"):
         return None, "another user's home cannot be checked"
     claude = posixpath.join(home, ".claude")
-    if target == claude:
+    own_dir = any(name in pointer.target for name in ("CLAUDE_CONFIG_DIR", "CLAUDE_PROJECT_DIR", "CLAUDE_SKILL_DIR"))
+    if not own_dir and target == claude:
         target = str(env.config)
-    elif target.startswith(claude + "/"):
+    elif not own_dir and target.startswith(claude + "/"):
         target = str(env.config / target[len(claude) + 1:])
     if any(char in target for char in _UNCHECKABLE):
         return None, "the path holds a variable, a pattern or an escape"
@@ -523,7 +465,7 @@ def _declares_paths(env: Env, plugin: str) -> bool:
                 continue
             except (OSError, ValueError, RecursionError):
                 return True
-            if isinstance(data, dict) and ("skills" in data or "commands" in data):
+            if not isinstance(data, dict) or "skills" in data or "commands" in data:
                 return True
     return False
 
@@ -575,6 +517,16 @@ def _normalize(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9_-]", "_", name)
 
 
+def _install_root(config: Path, key: str, entry: dict) -> Path | None:
+    install = entry.get("installPath")
+    if isinstance(install, str) and install:
+        return Path(install)
+    if isinstance(entry.get("version"), str):
+        name, _, market = key.partition("@")
+        return config / "plugins" / "cache" / market / name / entry["version"]
+    return None
+
+
 def _read_manifest(scan: _Scan, config: Path) -> dict[str, tuple[Path, ...]] | None:
     """{plugin key: install roots}; None when missing (silent) or invalid (one finding)."""
     path = config / "plugins" / "installed_plugins.json"
@@ -599,15 +551,11 @@ def _read_manifest(scan: _Scan, config: Path) -> dict[str, tuple[Path, ...]] | N
             return None
         found: list[Path] = []
         for entry in entries:
-            install = entry.get("installPath")
-            if isinstance(install, str) and install:
-                found.append(Path(install))
-            elif isinstance(entry.get("version"), str):
-                name, _, market = key.partition("@")
-                found.append(config / "plugins" / "cache" / market / name / entry["version"])
-            else:
+            root = _install_root(config, key, entry)
+            if root is None or "\0" in str(root):
                 scan.report(path)
                 return None
+            found.append(root)
         roots[key] = tuple(found)
     return roots
 
@@ -639,14 +587,19 @@ def _plugin_servers(scan: _Scan, root: Path, plugin: str) -> tuple[set[str], boo
             scan.report(path)
             complete = False
             continue
-        servers = data.get("mcpServers", data) if wrapped else data.get("mcpServers")
-        if servers is None:
+        if not wrapped and "mcpServers" not in data:
+            continue
+        servers = data.get("mcpServers", data)
+        if not wrapped and isinstance(servers, (str, list)):
+            complete = False  # a legal form that this audit does not follow
             continue
         if not isinstance(servers, dict):
+            scan.report(path)
             complete = False
             continue
         for name, server in servers.items():
             if not isinstance(server, dict):
+                scan.report(path)
                 complete = False
                 continue
             names.add(_normalize(f"plugin_{plugin}_{name}"))
@@ -734,6 +687,7 @@ def _pointer_finding(pointer: Pointer, status: str, reason: str) -> Finding:
 def run(config: Path, project_dir: Path) -> dict:
     from findings import SEVERITIES, to_dict
 
+    config, project_dir = config.absolute(), project_dir.absolute()
     problems: list[Finding] = []
     scan = _Scan(problems)
     pointers = list(dict.fromkeys(_extract(scan, config, project_dir)))
