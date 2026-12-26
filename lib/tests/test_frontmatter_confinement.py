@@ -80,6 +80,8 @@ def test_typed_returns_none_for_an_invalid_plain_value_after_an_open_value():
         pytest.param("'it''s\tb'", "it's\tb", id="after-a-doubled-single-quote"),
         pytest.param('"it\'s #\tb: c"', "it's #\tb: c", id="after-punctuation-in-double-quotes"),
         pytest.param('"a\tb" # note', "a\tb", id="before-a-tab-free-comment"),
+        pytest.param('"a\tb" # say "x"', "a\tb", id="before-double-quotes-in-a-comment"),
+        pytest.param("'c\td' # it's 'x'", "c\td", id="before-single-quotes-in-a-comment"),
     ],
 )
 def test_typed_reads_a_tab_in_a_one_line_quoted_value_as_content(raw, expected):
@@ -95,6 +97,9 @@ def test_typed_reads_a_tab_in_a_one_line_quoted_value_as_content(raw, expected):
         pytest.param(['first:\t"value"'], "value", id="between-colon-and-quoted-value"),
         pytest.param(["first: \tvalue"], "value", id="after-colon-and-space"),
         pytest.param(["first: a\t"], "a", id="after-a-plain-value"),
+        pytest.param(["first: 5\t"], 5, id="after-an-integer"),
+        pytest.param(["first: true\t"], True, id="after-a-boolean"),
+        pytest.param(["first:\t", "- a"], ["a"], id="key-line-above-a-column-zero-list"),
         pytest.param(['first: "a"\t'], "a", id="after-a-double-quoted-value"),
         pytest.param(["first: 'a'\t# note"], "a", id="between-single-quoted-value-and-comment"),
         pytest.param(["first: a # no\tte"], "a", id="comment-after-a-plain-value"),
@@ -127,6 +132,10 @@ def test_typed_lists_only_the_key_with_a_tab_outside_quotes(lines, tab_free):
         pytest.param(["first: 'one", "  two\tthree'"], id="last-line-of-a-multi-line-quote"),
         pytest.param(['first: ["a\tb"]'], id="quotes-in-a-flow-sequence"),
         pytest.param(['first: "a\tb'], id="open-quote"),
+        pytest.param(['first: "a\tb" c "d"'], id="text-between-two-quoted-parts"),
+        pytest.param(["first: 'a\tb'c'"], id="undoubled-single-quote"),
+        pytest.param(['first: "a\tb\\n"'], id="backslash-escape-after-the-tab"),
+        pytest.param(['first: "a\tb"', "  c"], id="tab-free-line-below"),
     ],
 )
 def test_typed_lists_only_the_key_when_quotes_around_a_tab_do_not_make_it_readable(lines):
@@ -136,6 +145,11 @@ def test_typed_lists_only_the_key_when_quotes_around_a_tab_do_not_make_it_readab
 def test_typed_lists_every_key_with_an_unreadable_tab_in_file_order():
     text = _doc("z: a\tb", 'm: "c\td"', "y: |", "  e\tf", "n: 'g\th'", "a:\ti")
     _assert_typed(text, {"m": "c\td", "n": "g\th"}, ["z", "y", "a"])
+
+
+def test_typed_keeps_a_key_with_a_tab_listed_when_a_repeat_is_readable():
+    for lines in (["z: a\tb", "z: b"], ["z: b", "z: a\tb"]):
+        _assert_typed(_doc(*lines), {}, ["z"])
 
 
 def test_typed_lists_the_only_key_when_a_tab_separates_it_from_its_value():
@@ -165,10 +179,11 @@ def test_typed_rejects_the_document_for_a_tab_in_a_line_outside_the_grammar(line
         assert typed_fields(_doc(*earlier, line, "last: end")) == ({}, [DOCUMENT])
 
 
-def test_typed_never_reads_a_key_from_a_line_that_starts_with_a_tab():
+def test_typed_reports_a_line_that_starts_with_a_tab_and_reads_no_key_from_it():
     for earlier in ([], ["first: x"]):
-        values, _ = typed_fields(_doc(*earlier, "\tname: a", "last: end"))
+        values, too_complex = typed_fields(_doc(*earlier, "\tname: a", "last: end"))
         assert "name" not in (values or {})
+        assert values is None or too_complex
 
 
 @pytest.mark.parametrize("char", ["\r", "\x00", "\x0b", "\x1b", "\x7f", "\x85", "\u2028", "\uffff"], ids=ascii)
