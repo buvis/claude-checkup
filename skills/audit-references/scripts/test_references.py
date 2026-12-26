@@ -138,6 +138,10 @@ def test_bare_program_name_is_not_a_pointer(tree, command):
         ("python3 local.py", ["local.py"]),
         ("tool --cfg=k=/a/c.mjs", ["/a/c.mjs"]),
         ("tool /a/notes.shx /a/data.json /a/real.sh", ["/a/real.sh"]),
+        ("python3 /a/x.py; true", ["/a/x.py"]),
+        ("(/a/sub.cjs)", ["/a/sub.cjs"]),
+        ("/a/x.sh&&/a/y.sh||`/a/z.sh`", ["/a/x.sh", "/a/y.sh", "/a/z.sh"]),
+        ("true </a/in.sh>/a/out.py", ["/a/in.sh", "/a/out.py"]),
     ],
 )
 def test_unrecognized_shape_gives_only_unverified_pointers(tree, command, targets):
@@ -383,6 +387,14 @@ def test_other_prose_is_not_a_dependency(tree, line):
     assert tree.extract() == ([], [])
 
 
+def test_fenced_example_inside_the_section_is_not_a_dependency(tree):
+    tree.skill(_deps("`scripts/real.py`") + "\n```md\n[x](path/to/file.md) `scripts/example.py`\n```\n[y](after.md)\n")
+
+    pointers, _ = tree.extract()
+
+    assert sorted(p.target for p in pointers) == ["after.md", "scripts/real.py"]
+
+
 def test_skill_without_a_dependencies_section_gives_nothing(tree):
     tree.skill("## Usage\n`scripts/a.py`\n")
     tree.skill("", name="empty")
@@ -492,6 +504,8 @@ def test_third_level_command_folder_adds_one_input_finding(tree, scope):
         "tool projects/x/memory/a.py",
         "tool '--note dev/local/x /a/y.sh'",
         "true && /a/dev/local/x.sh",
+        "(dev/local/x.sh)",
+        "true;projects/x/memory/a.sh",
     ],
 )
 def test_excluded_hook_path_is_never_enumerated(tree, command):
