@@ -461,7 +461,6 @@ def test_typed_reads_key_lines(lines, expected):
         pytest.param("{}", id="empty-flow-mapping-root"),
         pytest.param("  name: x", id="indented-root"),
         pytest.param("name : x", id="space-before-colon"),
-        pytest.param("name:x", id="no-space-after-colon"),
         pytest.param("9name: x", id="digit-key"),
         pytest.param("_name: x", id="underscore-key"),
         pytest.param("na.me: x", id="dotted-key"),
@@ -477,7 +476,7 @@ def test_typed_rejects_the_document_for_a_first_line_outside_the_grammar(line):
     "line",
     [
         *("...", "? x", "{}", '"name": x', "name : x", "<<: *base"),
-        *("name:x", "just http://x", '"just text"', "'just text'", "-x: y"),
+        *('"just text"', "'just text'", "-x: y"),
         *("a#b: c", "just#x: y"),
     ],
 )
@@ -487,7 +486,7 @@ def test_typed_drops_keys_already_read_when_a_later_line_is_outside_the_grammar(
 
 STRAY_LINES = [
     *("just text", "just text # note: x", "9 lives", "_x", "(note)", "/usr/bin", "$HOME", "-x"),
-    *("- more", "- a: b", "-"),
+    *("- more", "- a: b", "-", "name:x", "just http://x", "name :x", "name:x # note: y"),
 ]
 
 
@@ -527,6 +526,10 @@ def test_typed_rejects_the_document_for_a_second_opening_fence():
         pytest.param(["# note", "", "- a: 1"], id="sequence-after-comment"),
         pytest.param(["just text"], id="text"),
         pytest.param(["just text", "more text"], id="text-lines"),
+        pytest.param(["name:x"], id="no-space-after-colon"),
+        pytest.param(["# note", "name:x", "last: [a]"], id="no-space-after-colon-before-a-key"),
+        pytest.param(["name: alpha", "tags: [a]", "name:x"], id="no-space-after-colon-after-two-keys"),
+        pytest.param(["name: alpha", "tags: [a]", "just http://x"], id="url-in-text-after-two-keys"),
         pytest.param(["name: a: b"], id="colon-space-in-value"),
         pytest.param(["name: use when:"], id="value-ends-in-colon"),
         pytest.param(["name: a: b # note"], id="colon-space-before-comment"),

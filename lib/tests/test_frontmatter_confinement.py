@@ -42,5 +42,21 @@ def test_typed_rejects_the_document_for_an_unreadable_key_after_an_open_value():
     assert typed_fields(_doc("name: a", 'first: "open', '"k": x', "last: end")) == ({}, [DOCUMENT])
 
 
+@pytest.mark.parametrize(
+    "line",
+    [
+        pytest.param("name:x: y", id="colon-space-after-inner-colon"),
+        pytest.param("just http://x:", id="final-colon-after-url"),
+        pytest.param("name:x: # note", id="final-colon-before-comment"),
+        pytest.param("name:x#y: z", id="colon-space-after-hash-without-space"),
+        pytest.param("name : x", id="space-before-colon"),
+        pytest.param("? name:x", id="explicit-key"),
+    ],
+)
+def test_typed_rejects_the_document_for_a_colon_line_that_can_still_be_a_key(line):
+    for earlier in ([], ["name: a", "tags: [a]"], ["name: a", 'first: "open']):
+        assert typed_fields(_doc(*earlier, line, "last: end")) == ({}, [DOCUMENT])
+
+
 def test_typed_returns_none_for_an_invalid_plain_value_after_an_open_value():
     assert typed_fields(_doc("name: a", 'first: "open', "model: b: c", "last: end")) == (None, [])
