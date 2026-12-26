@@ -20,3 +20,11 @@
 - Ivan: the trigger phrases are "audit tombstones", "retired components" and "leftover hooks".
 - Ivan: the orchestrator registry line reads "retired components still on disk or registered".
 - Review: one LOW item, not fixed: SKILL.md names `references/tombstones.example.json` without `${CLAUDE_SKILL_DIR}`. The sibling skill `audit-native-parity` names its register the same way.
+
+## 3: [D1] review findings in tombstones.py
+
+- Supersedes the "Known limit" line of task 1 and the raw-pattern note of its review: both are fixed.
+- Tess: a `settings.json` link to `missing/../settings.local.json` produces no finding of its own.
+- Ivan: a word that parses as a command line keeps the whole word, the `=` remainders and the nested candidates, not the split pieces.
+- Ivan: a non-list `args` is treated as shell form and still gives the `cannot read` INFO.
+- Review: one LOW item, not fixed: `shown or pattern` is repeated in two limit messages.
