@@ -27,7 +27,7 @@ the audit is FAIL.
 
 ## The register
 
-The register is yours. The plugin ships only
+The plugin ships only
 `references/tombstones.example.json` and never reads it as the register. To
 start, copy the example to `~/.local/state/claude-checkup/tombstones.json` and
 edit it. Creating or editing the live register is a change, so ask the user
