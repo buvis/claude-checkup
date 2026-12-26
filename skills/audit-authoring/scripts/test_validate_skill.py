@@ -396,7 +396,13 @@ DENIED = PermissionError(13, "Permission denied")
 
 def fail_listing(monkeypatch: pytest.MonkeyPatch, failures: dict[str, OSError]) -> None:
     """Make listing a directory with a given name raise; list all others for real."""
-    # Every pathlib and os listing goes through one of these two.
+    # Python 3.10 and older bind pathlib's listing early, so patch iterdir too.
+    def iterdir(self: Path, real=Path.iterdir):
+        if self.name in failures:
+            raise failures[self.name]
+        return real(self)
+
+    monkeypatch.setattr(Path, "iterdir", iterdir)
     for function in ("listdir", "scandir"):
 
         def listing(path=".", *args, real=getattr(os, function)):
