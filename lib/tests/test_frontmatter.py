@@ -199,7 +199,7 @@ def test_typed_rejects_the_document_when_text_follows_the_closing_fence(ending):
 @pytest.mark.parametrize(
     "char",
     [
-        *("\t", "\r", "\x00", "\x01", "\x08", "\x0b", "\x0c", "\x1b", "\x1c", "\x7f", "\x80", "\x85", "\x9f"),
+        *("\r", "\x00", "\x01", "\x08", "\x0b", "\x0c", "\x1b", "\x1c", "\x7f", "\x80", "\x85", "\x9f"),
         *("\u2028", "\u2029", "\ufffe", "\uffff"),
     ],
     ids=ascii,
