@@ -62,5 +62,133 @@
     "issue": "Both resource directory control tests pass against the pre-change code",
     "file": "skills/audit-authoring/scripts/test_validate_skill_resource_dirs.py:19",
     "reason": "unchanged control cases"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "high",
+    "issue": "F4 `_check_references` silently ignores every `OSError` outside `MISSING_ERRNOS`. A listable `references/` containing an inaccessible subdirectory can now produce an unconditional success despite an unchecked link. The resource-directory check cannot detect that failure.",
+    "file": "skills/audit-authoring/scripts/validate_skill.py:240",
+    "reason": "rework cap reached with this finding unresolved; reproduced at HEAD (exit 0, `[OK] Skill is valid!`); the rework introduced the silent pass"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "high",
+    "issue": "F2 Prior R4 remains incomplete. Plain lines such as `-1`, `--flag`, `?query` and `:text` return `DOCUMENT` between keys. The first character alone does not determine whether it is a YAML indicator.",
+    "file": "lib/frontmatter.py:215",
+    "reason": "rework cap reached with this finding unresolved; reproduced at HEAD; the same result at the base and before the rework"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "medium",
+    "issue": "A tab-indented line (tab-indented nested map, wrapped value, list item or block-scalar line) returns `({}, [DOCUMENT])`, so every field check is skipped and a bad `context` in the same file passes with exit 0. Reproduced with `name: x` / `metadata:` / `<TAB>author: y` / `context: thread`. Such a line cannot be a top-level key, and PyYAML rejects these blocks. This breaks \"DOCUMENT is returned only when the block cannot be delimited or a top-level key cannot be read\" and \"A tab no longer discards the block\". The tab-indented-key case is pinned at lib/tests/test_frontmatter_confinement.py:231",
+    "file": "lib/frontmatter.py:215",
+    "reason": "rework cap reached with this finding unresolved; reproduced at HEAD; the same result at the base and before the rework"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "high",
+    "issue": "F1 Prior R2 remains incomplete. `allowed-tools: [\\n  [Read\\n]\\n  ]\\ncontext: thread` returns `DOCUMENT`. `_skip_closers` scans past the indented outer closer but returns its index, hiding the context error.",
+    "file": "lib/frontmatter.py:116",
+    "reason": "rework cap reached with this finding unresolved; reproduced at HEAD; the same result at the base and before the rework"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The new error classification in `_check_references` is only tested for ENOENT and EACCES. No test reaches the `ValueError` branch (`[n](a<NUL>b)`) or the ENOTDIR, ELOOP and ENAMETOOLONG entries of `MISSING_ERRNOS`, so removing any of them leaves the tests green. Add a parametrized case with a NUL link, a 400-character name, `SKILL.md/x` and a symlink loop",
+    "file": "skills/audit-authoring/scripts/validate_skill.py:242",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "A column-0 line that cannot be a key (starts with a quote or bracket, has no colon) returns DOCUMENT because of a value. `allowed-tools: [` / `\"Read\",` / `\"Bash\"` / `]` / `context: thread` gives `({}, [''])`, so the context error is hidden and the exit code is 0, although PyYAML reads the block. `allowed-tools:` / `[Read, Bash]` does the same. The spec keeps DOCUMENT only for lines that may still be a YAML key. The behavior is pinned at lib/tests/test_frontmatter_confinement.py:278",
+    "file": "lib/frontmatter.py:215",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "F3 Prior R3 misses a tab-only line after a column-zero comment following a block scalar. `description: \\|\\n  text\\n# note\\n\\t\\ncontext: thread` leaves `description` readable because the scalar stops at the comment and the outer loop skips the tab.",
+    "file": "lib/frontmatter.py:147",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "F5 The new unreadable-reference regression test skips under root and assumes the operating system returns an English permission message. This leaves the regression untested under privileged CI and makes the assertion locale-dependent.",
+    "file": "skills/audit-authoring/scripts/test_validate_skill.py:432",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "F6 The documented behavior that a key made complex solely by a tab consumes a following closer lacks a regression test.",
+    "file": "lib/tests/test_frontmatter_confinement.py:181",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "F7 `typed_fields` checks `_Unread.KEY` twice around the mapping-error branch. Both operations belong to the same verdict.",
+    "file": "lib/frontmatter.py:97",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "F8 `fail_listing` now intercepts `Path.iterdir` directly, making the additional `os.listdir` and `os.scandir` patches redundant for the production listing path.",
+    "file": "skills/audit-authoring/scripts/test_validate_skill.py:405",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "F9 The new tab-indented-key test repeats the exact verdict already covered by the strengthened test at line 132. Both exercise a readable key followed by a tab-indented key and another readable key.",
+    "file": "lib/tests/test_frontmatter_confinement.py:231",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "30 touched test(s) pass against the pre-change code: test_typed_reads_a_tab_in_a_one_line_quoted_value_as_content +24 more",
+    "file": "lib/tests/test_frontmatter.py",
+    "reason": "cases that hold before and after the rework: moved tests and regression guards; 39 touched tests fail at the base and pin the change"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "61 touched test(s) pass against the pre-change code: test_typed_consumes_the_body_of_an_unreadable_block_marker, test_typed_reads_block_scalars_before_another_key +55 more",
+    "file": "lib/tests/test_frontmatter_block_scalars.py",
+    "reason": "cases that hold before and after the rework: moved tests and regression guards; 39 touched tests fail at the base and pin the change"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "38 touched test(s) pass against the pre-change code: test_typed_reports_a_line_that_starts_with_a_tab_and_reads_no_key_from_it, test_typed_rejects_the_document_for_a_column_zero_closer_outside_the_rule +32 more",
+    "file": "lib/tests/test_frontmatter_confinement.py",
+    "reason": "cases that hold before and after the rework: moved tests and regression guards; 39 touched tests fail at the base and pin the change"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The spec asks for the CHANGELOG entry in the same commit as each fix. Fix commits 2004096 and d736403 change lib/frontmatter.py without touching CHANGELOG.md. The existing unreleased entry does cover the behavior",
+    "file": "CHANGELOG.md:70",
+    "reason": "single-voice"
   }
 ]

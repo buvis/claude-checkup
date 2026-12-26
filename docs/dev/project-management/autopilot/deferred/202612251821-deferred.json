@@ -138,6 +138,61 @@
       "detail": "task 2 blocked: warden refused chmod 755 and the first run of dev/bin/release-build; task 1 is on master, task 2 is on branch feature/payload-release-wiring; warrant request 0c5e70a6aea8cf98c7bcf257585606e9 got no answer in 20 min; see the resume note in the PRD",
       "op_id": "27cceb92243a",
       "prd": "00021-exclude-dev-files-from-plugin-payload-v1.md"
+    },
+    {
+      "type": "stall",
+      "site": "cap_regression",
+      "detail": "R1 879421d; R2 13f09ab; R4 2004096",
+      "op_id": "952c8f977a7c",
+      "prd": "00026-confine-unreadable-frontmatter-values-v1.md"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "F4 `_check_references` silently ignores every `OSError` outside `MISSING_ERRNOS`. A listable `references/` containing an inaccessible subdirectory can now produce an unconditional success despite an unchecked link. The resource-directory check cannot detect that failure.",
+      "severity": "high",
+      "consensus": "3/3",
+      "file": "skills/audit-authoring/scripts/validate_skill.py:240",
+      "action": "deferred to batch end",
+      "reason": "rework cap reached with this finding unresolved; reproduced at HEAD (exit 0, `[OK] Skill is valid!`); the rework introduced the silent pass",
+      "prd": "00026-confine-unreadable-frontmatter-values-v1.md",
+      "op_id": "952c8f977a7c-dd0"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "F2 Prior R4 remains incomplete. Plain lines such as `-1`, `--flag`, `?query` and `:text` return `DOCUMENT` between keys. The first character alone does not determine whether it is a YAML indicator.",
+      "severity": "high",
+      "consensus": "2/3",
+      "file": "lib/frontmatter.py:215",
+      "action": "deferred to batch end",
+      "reason": "rework cap reached with this finding unresolved; reproduced at HEAD; the same result at the base and before the rework",
+      "prd": "00026-confine-unreadable-frontmatter-values-v1.md",
+      "op_id": "952c8f977a7c-dd1"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "A tab-indented line (tab-indented nested map, wrapped value, list item or block-scalar line) returns `({}, [DOCUMENT])`, so every field check is skipped and a bad `context` in the same file passes with exit 0. Reproduced with `name: x` / `metadata:` / `<TAB>author: y` / `context: thread`. Such a line cannot be a top-level key, and PyYAML rejects these blocks. This breaks \"DOCUMENT is returned only when the block cannot be delimited or a top-level key cannot be read\" and \"A tab no longer discards the block\". The tab-indented-key case is pinned at lib/tests/test_frontmatter_confinement.py:231",
+      "severity": "medium",
+      "consensus": "2/3",
+      "file": "lib/frontmatter.py:215",
+      "action": "deferred to batch end",
+      "reason": "rework cap reached with this finding unresolved; reproduced at HEAD; the same result at the base and before the rework",
+      "prd": "00026-confine-unreadable-frontmatter-values-v1.md",
+      "op_id": "952c8f977a7c-dd2"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "F1 Prior R2 remains incomplete. `allowed-tools: [\\n  [Read\\n]\\n  ]\\ncontext: thread` returns `DOCUMENT`. `_skip_closers` scans past the indented outer closer but returns its index, hiding the context error.",
+      "severity": "high",
+      "consensus": "1/3",
+      "file": "lib/frontmatter.py:116",
+      "action": "deferred to batch end",
+      "reason": "rework cap reached with this finding unresolved; reproduced at HEAD; the same result at the base and before the rework",
+      "prd": "00026-confine-unreadable-frontmatter-values-v1.md",
+      "op_id": "952c8f977a7c-dd3"
     }
   ]
 }
