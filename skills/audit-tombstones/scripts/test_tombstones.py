@@ -451,8 +451,9 @@ def test_only_a_path_and_never_a_command_line_matches_a_glob(env, hook, flagged)
 @pytest.mark.parametrize("command, present, absent", [
     ("/hooks/x.sh;MODE=pidash", {"/hooks/x.sh", "MODE=pidash", "pidash"},
      "/hooks/x.sh;MODE=pidash"),
-    ('bash -c "/a/y.sh;MODE=lantern"', {"bash", "/a/y.sh", "MODE=lantern", "lantern"},
-     "/a/y.sh;MODE=lantern"),
+    ('bash -c "/a/y.sh;MODE=lantern"',
+     {"bash", "/a/y.sh;MODE=lantern", "/a/y.sh", "MODE=lantern", "lantern"},
+     'bash -c "/a/y.sh;MODE=lantern"'),
     ('bash "/hooks/old pidash.sh"', {"bash", "/hooks/old pidash.sh"},
      'bash "/hooks/old pidash.sh"'),
     ('run --opt="/a b/c=d"', {"run", "--opt=/a b/c=d", "/a b/c=d", "d"},
@@ -495,9 +496,9 @@ def test_settings_commands_reads_every_registration_of_each_file_once(env):
     commands, findings = tombstones.settings_commands(env.cfg, env.project)
 
     assert sorted(commands) == sorted([
-        (str(main), "Stop", ("one", "a", "b")), (str(main), "Stop", ("two",)),
-        (str(main), "Start", ("flat",)), (str(main), "statusLine", ("bar",)),
-        (str(local), "End", ("three",))])
+        (str(main), "Stop", "one", ("a", "b")), (str(main), "Stop", "two", None),
+        (str(main), "Start", "flat", None), (str(main), "statusLine", "bar", None),
+        (str(local), "End", "three", None)])
     assert findings == []
 
 
