@@ -18,7 +18,7 @@ Generated: 2026-12-26
 
 ## Active Work
 
-### Batch 202612251821 (in progress)
+### Batch 202612251821 (complete; 7 done, 4 stalled)
 - [x] 00023-fix-python-39-crash-and-false-mcp-disconnects-v1 (1 cycle, fast-track)
 - [x] 00001-add-safe-delete-remediation-to-claude-checkup-v1 (2 cycles, full lane; 3 medium findings deferred)
 - [x] 00003-make-audits-fail-loud-on-unreadable-inputs-v1 (2 cycles, full lane; 2 high findings deferred to hold stubs 00027, 00028)
@@ -29,8 +29,8 @@ Generated: 2026-12-26
 - hold: 00015-add-audit-tombstones-skill-v1 (stalled at review cycle 2, cap_regression, 1 high open; code is on master)
 - hold: 00016-add-audit-references-skill-v1 (stalled at review cycle 2, cap_regression, R1 abe05d4; stubs 00031, 00032; code is on master)
 - hold: 00021-exclude-dev-files-from-plugin-payload-v1 (stalled, sub_skill_fail: warden refused chmod and the first release-build run; builder is on master, wiring is on branch feature/payload-release-wiring; no PRD-level review ran; see the resume note in the PRD)
-- [ ] wip: 00026-confine-unreadable-frontmatter-values-v1 (full lane, design skipped)
-- [ ] backlog: 00017 (waits for 00015), 00018 and 00020 (wait for 00026)
+- hold: 00026-confine-unreadable-frontmatter-values-v1 (stalled at review cycle 2, cap_regression, 3 high open; stubs 00033 to 00036; code is on master; 00008 stays in hold/ until 00026 is done)
+- [ ] backlog: 00017 (waits for 00015), 00018 and 00020 (wait for 00026); none is eligible, so the batch drained
 
 Observations: the 3.9 CI leg has not run yet (push pending). `render report` needs an `issue` field on every deferred record. 00005 custody can now be resolved (attended only). The codex probe was unhealthy (nested sandbox).
 
