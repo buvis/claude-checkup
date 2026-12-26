@@ -10,19 +10,20 @@ DOCUMENT = ""  # listed by typed_fields when the whole block is too complex
 
 _FENCE = re.compile(r"^---\n(.*?)\n---", re.DOTALL)
 _FENCE_END = re.compile(r" *(?:\n|\Z)")
-_FORBIDDEN = re.compile("[\x00-\x09\x0b-\x1f\x7f-\x9f\u2028\u2029\ufffe\uffff]")
+_FORBIDDEN = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029\ufffe\uffff]")
 _MAPPING_SIGN = re.compile(r"[:{]|^ *\?", re.MULTILINE)
 _CONTENT = re.compile(r" *[^ #]")  # not a blank line, not a comment line
-_KEY_LINE = re.compile(r"([A-Za-z][A-Za-z0-9_-]*):(?: +(.*))?")
+_KEY_LINE = re.compile(r"([A-Za-z][A-Za-z0-9_-]*):(?:[ \t]+(.*))?")
+_KEY_AND_QUOTED = re.compile(r"""[^:]+: +(?:'(?:[^']|'')*'|"[^"]*")""")
 _INDENTED = re.compile(r" ")
-_INDENTED_OR_ITEM = re.compile(r" |-(?: |$)")
+_INDENTED_OR_ITEM = re.compile(r" |-(?:[ \t]|$)")
 _ITEM = re.compile(r"( *)- +(.+)")
 _BLOCK_MARKER = re.compile(r"[|>][+-]?(?: +#.*)?")
 _FOLD = re.compile(r"(?<=[^\n])\n(\n*)(?=[^\n])")
 _SINGLE_QUOTED = re.compile(r"'((?:[^']|'')*)'(?: +#.*)?")
 _DOUBLE_QUOTED = re.compile(r'"([^"\\]*)"(?: +#.*)?')
 _INTEGER = re.compile(r"[-+]?(?:0|[1-9][0-9]{0,17})")
-_ONLY_PROPERTIES = re.compile(r"(?:[&!][^ ]*(?: +|\Z))+(?:#.*)?")
+_ONLY_PROPERTIES = re.compile(r"(?:[&!][^ \t]*(?:[ \t]+|\Z))+(?:#.*)?")
 _KEYWORDS = {
     **dict.fromkeys(("", "~", "null", "Null", "NULL")),
     **dict.fromkeys(("yes", "Yes", "YES", "true", "True", "TRUE", "on", "On", "ON"), True),
@@ -84,14 +85,23 @@ def typed_fields(text: str) -> tuple[dict[str, str | bool | int | list[str] | No
         key_line = _KEY_LINE.fullmatch(lines[index].rstrip(" "))
         if not key_line:
             return (None, []) if _is_stray(lines[index]) else ({}, [DOCUMENT])
-        key = key_line.group(1)
-        value, index = _read_value(key_line.group(2) or "", lines, index + 1)
+        key, start = key_line.group(1), index
+        value, index = _read_value(key_line.group(2) or "", lines, start + 1)
+        if _has_unquoted_tab(lines[start:index]):
+            value = _Unread.KEY
         if value is _Unread.NOT_A_MAPPING:
             return None, []
         if value is _Unread.KEY:
             too_complex[key] = None
         values[key] = value
     return {key: value for key, value in values.items() if key not in too_complex}, list(too_complex)
+
+
+def _has_unquoted_tab(key_lines: list[str]) -> bool:
+    """Tell whether a key holds a tab outside its quoted value. Column-0 comments are not part of it."""
+    text = "\n".join(line for line in key_lines if not line.startswith("#"))
+    quoted = _KEY_AND_QUOTED.match(text)
+    return "\t" in text[quoted.end() if quoted else 0 :]
 
 
 def _read_value(raw: str, lines: list[str], start: int) -> tuple[object, int]:
@@ -174,7 +184,7 @@ def _starts_text(value: str) -> bool:
 def _has_value_sign(line: str) -> bool:
     """Tell whether plain text holds a `: ` or a last `:`, which YAML rejects there."""
     text = line.partition(" #")[0]
-    return ": " in text or text.endswith(":")
+    return ": " in text or ":\t" in text or text.endswith(":")
 
 
 def _is_stray(line: str) -> bool:
