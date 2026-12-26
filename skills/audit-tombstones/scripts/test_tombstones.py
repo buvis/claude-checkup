@@ -82,6 +82,18 @@ def _medium(path) -> str:
             f"({path}) — remove it (successor: tracon)")
 
 
+def _counts(summary: str) -> dict[str, int]:
+    """Non-zero count per severity, written either "1 HIGH" or "HIGH: 1"."""
+    label = "(CRITICAL|HIGH|MEDIUM|LOW|INFO)"
+    before_label = summary[:re.search(label, summary).start()]
+    if re.search(r"\d[\s*\[]*$", before_label):
+        pairs = [(name, n) for n, name in
+                 re.findall(rf"(\d+)[\s*\[]*{label}", summary)]
+    else:
+        pairs = re.findall(rf"{label}[\s*\]:=(]*(\d+)", summary)
+    return {name: int(n) for name, n in pairs if int(n)}
+
+
 def _report_for(env, pattern: str, *hooks: dict) -> str:
     """Report for one pidash entry with one pattern against the given Stop hooks."""
     _register(env, _entry(pattern))
@@ -158,6 +170,9 @@ def test_valid_entries_load_in_order_with_raw_artifacts(env):
     _entry("/etc", decided_on="2026-7-13"),
     _entry("/etc", decided_on="20260713"),
     _entry("/etc", decided_on="2026-02-30"),
+    {**_entry("/etc"), "decided_on": 20260713},
+    {**_entry("/etc"), "decided_on": None},
+    {"name": "pidash", "successor": "", "artifacts": ["/etc"]},
 ])
 def test_malformed_entry_is_reported_and_later_entries_still_run(env, bad):
     [survivor] = _touch(env.hooks, "old.py")
@@ -248,19 +263,23 @@ def test_disk_walk_matches_by_segment(env, pattern, expected):
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root ignores directory modes")
-def test_unreadable_directory_is_info_and_never_green(env):
-    locked = env.hooks / "locked"
+@pytest.mark.parametrize("name", ["old.py", "*.py"])
+def test_unreadable_directory_is_info_and_never_green(env, name):
+    locked, readable = env.hooks / "locked", env.hooks / "open"
     locked.mkdir()
-    _register(env, _entry(locked / "*.py"))
+    readable.mkdir()
+    [survivor] = _touch(readable, "old.py")
+    _register(env, _entry(env.hooks / "*" / name))
     locked.chmod(0o000)
     try:
         report = _run(env)
     finally:
         locked.chmod(0o700)
 
-    assert _lines(report)
-    assert all(line.startswith(f"{INCOMPLETE}cannot read {locked}")
-               for line in _lines(report))
+    first, *rest = _lines(report)
+    assert first == _medium(survivor)
+    assert rest
+    assert all(line.startswith(f"{INCOMPLETE}cannot read {locked}") for line in rest)
     assert "tombstones: green" not in report
 
 
@@ -299,6 +318,7 @@ def test_matches_past_one_hundred_are_dropped_with_a_problem(env, files, over):
     b'{"hooks": {"Stop": [{"hooks": "x"}]}}',
     b'{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": 5}]}]}}',
     b'{"hooks": {"Stop": [{"hooks": [{"command": "x", "args": "y"}]}]}}',
+    b'{"hooks": {"Stop": [{"hooks": [{"command": "x", "args": [5]}]}]}}',
     b'{"statusLine": {"command": ["x"]}}',
     pytest.param(None, id="symlink loop"),
 ])
@@ -370,6 +390,9 @@ def test_command_is_examined_up_to_4096_characters_and_a_longer_one_is_info(
      _hook("$CLAUDE_CONFIG_DIR/old.sh")),
     ("${CLAUDE_CONFIG_DIR}/old.sh", _hook("$CLAUDE_CONFIG_DIR/old.sh"),
      _hook("$CLAUDE_PROJECT_DIR/old.sh")),
+    ("$CLAUDE_PROJECT_DIR/old.sh", _hook('"$CLAUDE_PROJECT_DIR"/old.sh'),
+     _hook('"$CLAUDE_PROJECT_DIR"/older.sh')),
+    ("pidash*", _hook("pidash-notify --now"), _hook("notify --now")),
 ])
 def test_dangling_registration_is_high_and_a_near_miss_is_green(
         env, pattern, hook, near_miss):
@@ -527,14 +550,17 @@ def test_oldest_death_comes_first_across_severities_then_incomplete_checks(env):
         ("MEDIUM", "malformed"), ("INFO", "tombstone")]
 
 
-def test_report_has_heading_summary_and_steps_that_ask_before_a_change(env):
-    _touch(env.hooks, "pidash1", "pidash2")
-    report = _report_for(env, f"{env.hooks}/pidash*", _hook(f"{env.hooks}/pidash1"))
+@pytest.mark.parametrize("high, medium", [(1, 2), (3, 1)])
+def test_report_has_heading_summary_and_steps_that_ask_before_a_change(
+        env, high, medium):
+    _touch(env.hooks, *[f"pidash{n}" for n in range(medium)])
+    report = _report_for(env, f"{env.hooks}/pidash*",
+                         *[_hook(f"{env.hooks}/pidash0")] * high)
 
     body, steps = report.split("## How to proceed")
     [summary] = [line for line in body.splitlines() if line.startswith("Summary:")]
     assert report.startswith("# Tombstones\n")
-    assert {"1", "2"} <= set(re.findall(r"\d+", summary))
+    assert _counts(summary.upper()) == {"HIGH": high, "MEDIUM": medium}
     assert body.index(summary) > body.index(_lines(report)[-1])
     for phrase in ("settings", "register entry", "ask"):
         assert phrase in steps
@@ -555,13 +581,33 @@ def test_main_reads_config_and_project_dirs_from_flags_or_environment(
         monkeypatch.chdir(env.project)
         monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(env.cfg))
 
+    before = date.today()
     code = tombstones.main(args)
+    after = date.today()
 
     out, err = capsys.readouterr()
     [line] = _lines(out)
     assert (code, err) == (0, "")
-    assert line.startswith("- [HIGH] pidash: dead since 2026-07-13 (")
+    assert line.startswith(tuple(
+        f"- [HIGH] pidash: dead since 2026-07-13 ({(day - date(2026, 7, 13)).days} days)"
+        for day in (before, after)))
     assert f"({settings})" in line
+
+
+def test_main_without_flags_reads_the_register_under_home(env, monkeypatch, capsys):
+    [survivor] = _touch(env.hooks, "old.py")
+    register = env.home / ".local/state/claude-checkup/tombstones.json"
+    register.parent.mkdir(parents=True)
+    register.write_text(json.dumps([_entry(survivor)]))
+    monkeypatch.chdir(env.project)
+
+    code = tombstones.main([])
+
+    out, err = capsys.readouterr()
+    [line] = _lines(out)
+    assert (code, err) == (0, "")
+    assert line.startswith("- [MEDIUM] pidash: dead since 2026-07-13 (")
+    assert f"({survivor})" in line
 
 
 def test_text_that_stdout_cannot_encode_does_not_crash_the_script(env):
