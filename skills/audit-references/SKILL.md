@@ -21,7 +21,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/references.py"
 
 Pass `--project-dir <repo>` to point at a specific repo's `.claude/` (default:
 current directory). Pass `--config-dir <dir>` to audit another config dir
-(default: `~/.claude`). Capture stdout JSON. Per the script-failure contract in
+(default: `$CLAUDE_CONFIG_DIR`, or `~/.claude` when that is not set). Capture stdout JSON. Per the script-failure contract in
 `reference/conventions.md`: if it exits non-zero, surface stderr and stop. Do not
 fabricate findings.
 
@@ -71,7 +71,8 @@ to repair those inputs before the re-run.
 
 ## Dependencies
 
-- `scripts/references.py`, which also loads the shared modules in the plugin's
-  lib folder and the audit-config scripts folder.
+- `scripts/references.py` and `scripts/hook_commands.py`. The first also loads
+  the shared modules in the plugin's lib folder and the audit-config scripts
+  folder.
 - [Audit conventions](../../reference/conventions.md): finding schema and
   script-failure contract.
