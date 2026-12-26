@@ -131,6 +131,13 @@
       "reason": "rework cap reached with this finding unresolved; reproduced at 4a0836d: audit-config does not end within 10 s when settings.json is a FIFO. The .mcp.json case is correct. The CHANGELOG line is wrong for settings files",
       "prd": "00016-add-audit-references-skill-v1.md",
       "op_id": "ce1b9019aa0c-dd1"
+    },
+    {
+      "type": "stall",
+      "site": "sub_skill_fail",
+      "detail": "task 2 blocked: warden refused chmod 755 and the first run of dev/bin/release-build; task 1 is on master, task 2 is on branch feature/payload-release-wiring; warrant request 0c5e70a6aea8cf98c7bcf257585606e9 got no answer in 20 min; see the resume note in the PRD",
+      "op_id": "27cceb92243a",
+      "prd": "00021-exclude-dev-files-from-plugin-payload-v1.md"
     }
   ]
 }

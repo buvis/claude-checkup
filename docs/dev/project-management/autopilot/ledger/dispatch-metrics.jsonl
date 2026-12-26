@@ -920,3 +920,19 @@
 {"id":"dc4be5f5","kind":"carl","task":"review-00016-c2","queued_at":1798255620,"detail":"retry of 8aa9bbef"}
 {"id":"dc4be5f5","ended_at":1798255648,"elapsed_s":28,"outcome":"error","detail":"retry: exit 1"}
 {"kind":"handoff","site":"review","edge":"leave","at":1798255692,"phase":"build","prd":"00016-add-audit-references-skill-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798255702,"phase":"build","prd":"00021-exclude-dev-files-from-plugin-payload-v1.md"}
+{"id":"afd87821","kind":"tess","task":"1","queued_at":1798255800,"prompt_bytes":33183}
+{"id":"afd87821","ended_at":1798255928,"elapsed_s":128,"outcome":"ok","detail":null}
+{"id":"2ec64ffa","kind":"ivan","task":"1","queued_at":1798255950,"prompt_bytes":26199}
+{"id":"2ec64ffa","ended_at":1798256255,"elapsed_s":305,"outcome":"ok","detail":null}
+{"id":"df0cd10d","kind":"pat","task":"1","queued_at":1798256274,"prompt_bytes":36234}
+{"id":"df0cd10d","ended_at":1798256302,"elapsed_s":28,"outcome":"ok","detail":null}
+{"id":"ccec45db","kind":"ivan","task":"1","queued_at":1798256310,"prompt_bytes":10660}
+{"id":"ccec45db","ended_at":1798256353,"elapsed_s":43,"outcome":"ok","detail":null}
+{"id":"c68e08e0","kind":"pat","task":"1","queued_at":1798256360,"prompt_bytes":7123}
+{"id":"c68e08e0","ended_at":1798256371,"elapsed_s":11,"outcome":"ok","detail":null}
+{"id":"fdcb938e","kind":"tess","task":"2","queued_at":1798256393,"prompt_bytes":26949}
+{"id":"fdcb938e","ended_at":1798256427,"elapsed_s":34,"outcome":"ok","detail":null}
+{"id":"7886dbed","kind":"ivan","task":"2","queued_at":1798256437,"prompt_bytes":9689}
+{"id":"7886dbed","ended_at":1798256494,"elapsed_s":57,"outcome":"error","detail":"warden refused chmod and release-build"}
+{"kind":"handoff","site":"build","edge":"leave","at":1798257717,"phase":"build","prd":"00021-exclude-dev-files-from-plugin-payload-v1.md"}

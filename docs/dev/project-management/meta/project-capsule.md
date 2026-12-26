@@ -27,8 +27,9 @@ Generated: 2026-12-26
 - [x] 00012-add-audit-frictions-skill-v1 (2 cycles, full lane)
 - [x] 00014-add-audit-native-parity-skill-v1 (2 cycles, full lane; no live audit-claude-config run)
 - hold: 00015-add-audit-tombstones-skill-v1 (stalled at review cycle 2, cap_regression, 1 high open; code is on master)
-- [ ] 00016-add-audit-references-skill-v1 (in progress, full lane; hand-repaired design reused; build complete, 3 of 3 tasks, suite 2360 passed; next is review cycle 1)
-- [ ] backlog: 00017 (waits for 00015), 00018, 00020, 00021, 00026
+- hold: 00016-add-audit-references-skill-v1 (stalled at review cycle 2, cap_regression, R1 abe05d4; stubs 00031, 00032; code is on master)
+- hold: 00021-exclude-dev-files-from-plugin-payload-v1 (stalled, sub_skill_fail: warden refused chmod and the first release-build run; builder is on master, wiring is on branch feature/payload-release-wiring; no PRD-level review ran; see the resume note in the PRD)
+- [ ] backlog: 00017 (waits for 00015), 00018 and 00020 (wait for 00026), 00026
 
 Observations: the 3.9 CI leg has not run yet (push pending). `render report` needs an `issue` field on every deferred record. 00005 custody can now be resolved (attended only). The codex probe was unhealthy (nested sandbox).
 
