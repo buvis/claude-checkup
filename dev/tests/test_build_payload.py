@@ -397,6 +397,24 @@ def test_refuses_a_marked_dir_it_cannot_read_completely(repo, tmp_path):
     assert (out / MARKER).exists()
 
 
+@pytest.mark.skipif(IS_ROOT_USER, reason="root reads mode 000 paths")
+@pytest.mark.parametrize("locked", [".", MARKER], ids=["out", "marker"])
+def test_refuses_a_marked_dir_when_it_or_its_marker_is_unreadable(
+    repo, tmp_path, locked
+):
+    out = marked(tmp_path.resolve() / "out")
+    path = out / locked
+    mode = path.stat().st_mode
+    path.chmod(0)
+    try:
+        result = build(repo, "--out", out)
+    finally:
+        path.chmod(mode)
+    assert_refused(result, out, "cannot read the whole tree")
+    assert (out / "sentinel.txt").exists()
+    assert (out / MARKER).exists()
+
+
 @pytest.mark.parametrize("which", ["out", "dist"])
 def test_refuses_to_delete_through_a_symlink(repo, tmp_path, which):
     outside = tmp_path / "outside"
