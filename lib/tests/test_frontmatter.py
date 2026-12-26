@@ -681,7 +681,7 @@ def test_typed_adds_no_newline_after_the_last_frontmatter_line(lines, expected):
     _assert_typed(_doc(f"first: {lines[0]}", *lines[1:]), {"first": expected}, [])
 
 
-@pytest.mark.parametrize("marker", ["|", "|-", ">", ">-"])
+@pytest.mark.parametrize("marker", ["|", "|-", "|+", ">", ">-", ">+"])
 def test_typed_lists_the_key_of_a_block_scalar_with_a_line_left_of_the_base_indent(marker):
     text = _doc("name: alpha", f"first: {marker}", "    a", "  b", "last: end")
     _assert_typed(text, {"name": "alpha", "last": "end"}, ["first"])
