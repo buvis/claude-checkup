@@ -1,0 +1,412 @@
+#!/usr/bin/env python3
+"""Report retired components that are still on disk or still registered in settings."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shlex
+import sys
+from collections import Counter
+from collections.abc import Iterator
+from dataclasses import dataclass
+from datetime import date
+from fnmatch import fnmatchcase
+from pathlib import Path
+
+# Bootstrap shared lib; fail loud if missing.
+_LIB = Path(__file__).resolve().parents[3] / "lib"
+if not _LIB.is_dir():
+    sys.exit(f"claude-checkup: shared lib not found at {_LIB}")
+if str(_LIB) not in sys.path:
+    sys.path.insert(0, str(_LIB))
+
+from claude_paths import config_dir
+from findings import SEVERITIES, Finding, location, severity_rank
+
+MAX_ENTRIES = 10_000  # directory entries examined per pattern
+MAX_MATCHES = 100  # matches kept per pattern
+MAX_COMMAND = 4096  # characters of one command or args string examined
+MAX_NESTING = 3  # levels of `bash -c '...'` strings opened
+
+VARIABLES = ("HOME", "CLAUDE_CONFIG_DIR", "CLAUDE_PROJECT_DIR")
+_NAMES = "|".join(VARIABLES)
+_VARIABLE = re.compile(rf"\$(?:({_NAMES})\b|\{{({_NAMES})\}})", re.ASCII)
+_OPERATOR = re.compile(r"[();<>|&]+")
+_UNBALANCED_SPLIT = re.compile(r"[\s();<>|&]+")
+_MAYBE_SHELL = re.compile(r"[\s\"'();<>|&]")
+_PIECE_SPLIT = re.compile(r"[\s=;&|()<>\"'`]+")
+
+HOW_TO_PROCEED = """## How to proceed
+
+1. Remove the settings registration first, then the files: a registered hook without its file fails.
+2. If the retirement was reversed, delete the register entry and keep the component.
+3. This audit applied nothing: ask the user before any change."""
+
+
+@dataclass(frozen=True)
+class Tombstone:
+    name: str
+    decided_on: date
+    successor: str
+    artifacts: tuple[str, ...]
+
+
+class RegisterError(Exception):
+    """The register exists but cannot be used."""
+
+
+def _finding(severity: str, title: str, fix: str, file: str | None = None) -> Finding:
+    return Finding(severity, title, fix, file=file, audit="tombstones")
+
+
+def _incomplete(problem: str) -> Finding:
+    return _finding("INFO", f"tombstone check incomplete: {problem}",
+                    "fix the cause and run the audit again")
+
+
+def _resolve(text: str, dirs: dict[str, str]) -> str:
+    """Expand a leading `~` and the known variables, then normalize the path."""
+    if text == "~" or text.startswith("~/"):
+        text = f"$HOME{text[1:]}"
+    path = os.path.normpath(_VARIABLE.sub(lambda match: dirs[match[1] or match[2]], text))
+    return path[1:] if path.startswith("//") else path
+
+
+# --- register ---------------------------------------------------------------
+
+
+def _pattern_error(pattern: object) -> str | None:
+    if not isinstance(pattern, str) or not pattern:
+        return "an artifact is not a non-empty string"
+    if "\0" in pattern:
+        return f"artifact {pattern!r} contains NUL"
+    if "**" in pattern:
+        return f"artifact {pattern!r} contains **, and there is no recursive search"
+    # Only the form matters here, so any absolute directory stands in for the real ones.
+    resolved = _resolve(pattern, dict.fromkeys(VARIABLES, "/dir"))
+    if "/" in resolved and not resolved.startswith("/"):
+        return f"artifact {pattern!r} is a relative path"
+    return None
+
+
+def _entry_error(entry: object) -> str | None:
+    """What is wrong with one register entry; None when it is valid."""
+    if not isinstance(entry, dict):
+        return "not an object"
+    if not isinstance(entry.get("name"), str) or not entry["name"]:
+        return "name is not a non-empty string"
+    if not isinstance(entry.get("successor"), str):
+        return "successor is not a string"
+    decided_on = entry.get("decided_on")
+    if not isinstance(decided_on, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", decided_on):
+        return "decided_on is not a YYYY-MM-DD string"
+    try:
+        date.fromisoformat(decided_on)
+    except ValueError:
+        return f"decided_on {decided_on} is not a calendar date"
+    artifacts = entry.get("artifacts")
+    if not isinstance(artifacts, list) or not artifacts:
+        return "artifacts is not a non-empty list"
+    return next(filter(None, map(_pattern_error, artifacts)), None)
+
+
+def load_register(path: Path) -> tuple[list[Tombstone], list[Finding]]:
+    """Valid entries and one finding per malformed entry; a missing file is empty."""
+    try:
+        text = path.read_bytes().decode("utf-8")
+        entries = json.loads(text) if text.strip() else []
+    except FileNotFoundError:
+        return [], []
+    except (OSError, ValueError, RecursionError) as error:
+        raise RegisterError(f"cannot use register {path}: {error}") from error
+    if not isinstance(entries, list):
+        raise RegisterError(f"cannot use register {path}: not a JSON list")
+    tombstones, malformed = [], []
+    for number, entry in enumerate(entries, start=1):
+        problem = _entry_error(entry)
+        if problem is None:
+            tombstones.append(Tombstone(
+                entry["name"], date.fromisoformat(entry["decided_on"]),
+                entry["successor"], tuple(entry["artifacts"])))
+        else:
+            malformed.append(_finding(
+                "MEDIUM", f"malformed tombstone #{number}: {problem}",
+                "correct the register entry", str(path)))
+    return tombstones, malformed
+
+
+# --- settings ---------------------------------------------------------------
+
+
+def _registrations(settings: object) -> Iterator[tuple[str, tuple[str, ...]] | None]:
+    """(event, (command, *args)) per registration; None for each wrong-typed node."""
+    if not isinstance(settings, dict):
+        yield None
+        return
+    nodes = [("statusLine", settings.get("statusLine", {}))]
+    events = settings.get("hooks", {})
+    if not isinstance(events, dict):
+        yield None
+        events = {}
+    for event, groups in events.items():
+        if not isinstance(groups, list):
+            yield None
+            continue
+        for group in groups:
+            nested = group.get("hooks", []) if isinstance(group, dict) else None
+            if isinstance(group, dict) and "type" in group:
+                nodes.append((event, group))
+            if isinstance(nested, list):
+                nodes += [(event, node) for node in nested]
+            else:
+                yield None
+    for event, node in nodes:
+        if not isinstance(node, dict):
+            yield None
+        elif "command" in node:
+            args = node.get("args", [])
+            texts = [node["command"], *(args if isinstance(args, list) else [None])]
+            strings = tuple(text for text in texts if isinstance(text, str))
+            if len(strings) < len(texts):
+                yield None
+            if isinstance(node["command"], str):
+                yield event, strings
+
+
+def settings_commands(
+        config: Path, project_dir: Path,
+) -> tuple[list[tuple[str, str, tuple[str, ...]]], list[Finding]]:
+    """(settings file, event, (command, *args)) per registration, and unreadable files."""
+    paths = {}
+    for folder in (config, project_dir / ".claude"):
+        for name in ("settings.json", "settings.local.json"):
+            paths.setdefault(os.path.realpath(folder / name), folder / name)
+    commands, findings = [], []
+    for path in paths.values():
+        try:
+            found = list(_registrations(json.loads(path.read_bytes().decode("utf-8"))))
+        except FileNotFoundError:
+            continue
+        except (OSError, ValueError, RecursionError):
+            found = [None]
+        if None in found:
+            findings.append(_incomplete(f"cannot read {path}"))
+        commands += [(str(path), *item) for item in found if item is not None]
+    return commands, findings
+
+
+# --- command candidates -----------------------------------------------------
+
+
+def _split_words(text: str) -> tuple[list[str], bool]:
+    """Shell words of `text`, and whether it holds an unquoted operator."""
+    lexer = shlex.shlex(text, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    try:
+        tokens = list(lexer)
+    except ValueError:  # unbalanced quote
+        return _UNBALANCED_SPLIT.split(text), True
+    words = [token for token in tokens if not _OPERATOR.fullmatch(token)]
+    return words, len(words) < len(tokens)
+
+
+def _text_candidates(text: str, depth: int) -> tuple[set[str], bool]:
+    words, has_operator = _split_words(text)
+    return set().union(*(_word_candidates(word, text, depth) for word in words)), has_operator
+
+
+def _word_candidates(word: str, source: str | None, depth: int) -> set[str]:
+    """Candidates of one word of `source`; an args element has no source."""
+    nested, is_command_line = set(), False
+    if depth < MAX_NESTING and word != source and _MAYBE_SHELL.search(word):
+        nested, is_command_line = _text_candidates(word, depth + 1)
+    if is_command_line:
+        return nested
+    values = {word[match.end():] for match in re.finditer("=", word)}
+    return ({word, *_PIECE_SPLIT.split(word)} | values | nested) - {""}
+
+
+def command_candidates(command: str) -> set[str]:
+    """Every string in a shell command that may be a path or a program name."""
+    return _text_candidates(command, 0)[0]
+
+
+def path_matches(pattern: str, path: str) -> bool:
+    """True when `pattern` matches `path` or one of its ancestors, segment by segment."""
+    wanted, actual = pattern.split("/"), path.split("/")
+    return len(actual) >= len(wanted) and all(
+        want == have or fnmatchcase(have, want) for want, have in zip(wanted, actual))
+
+
+# --- disk -------------------------------------------------------------------
+
+
+def _examine(path: str, segment: str, problems: list[str]) -> Iterator[str | None]:
+    """One item per entry examined in `path`: the child when it matches, else None."""
+    base = path.rstrip("/")
+    problem = f"cannot read {path}"
+    child = None
+    try:
+        os.lstat(f"{base}/{segment}")
+        child = f"{base}/{segment}"
+    except (FileNotFoundError, NotADirectoryError, UnicodeEncodeError):
+        pass  # no such child; a name that cannot be encoded cannot exist
+    except OSError:
+        problems.append(problem)
+    yield child
+    if not re.search(r"[*?\[]", segment):
+        return
+    try:
+        with os.scandir(path) as items:
+            for item in items:
+                is_hidden = item.name.startswith(".") and not segment.startswith(".")
+                matches = not is_hidden and fnmatchcase(item.name, segment)
+                yield f"{base}/{item.name}" if matches else None
+    except (FileNotFoundError, NotADirectoryError):
+        pass  # gone, or a file: no children
+    except OSError:
+        if problems[-1:] != [problem]:
+            problems.append(problem)
+
+
+def filesystem_survivors(pattern: str) -> tuple[list[str], list[str]]:
+    """Paths on disk that match an absolute pattern, and what stopped the search."""
+    problems: list[str] = []
+    frontier = ["/"]
+    segments = [segment for segment in pattern.split("/") if segment]
+    examined = 0
+    for index, segment in enumerate(segments, start=1):
+        is_last = index == len(segments)
+        found: dict[str, None] = {}  # an ordered set
+        for path in frontier:
+            for child in _examine(path, segment, problems):
+                examined += 1
+                if examined > MAX_ENTRIES:
+                    problems.append(f"search budget exhausted: {pattern}")
+                    return list(found) if is_last else [], problems
+                if child is None or child in found:
+                    continue
+                if is_last and len(found) == MAX_MATCHES:
+                    problems.append(f"more than {MAX_MATCHES} matches: {pattern}")
+                    return list(found), problems
+                found[child] = None
+        frontier = list(found)
+    return frontier, problems
+
+
+# --- report -----------------------------------------------------------------
+
+
+def _resolved_registrations(
+        commands: list[tuple[str, str, tuple[str, ...]]], dirs: dict[str, str],
+) -> tuple[list[tuple[str, str, set[str]]], list[Finding]]:
+    """(settings file, event, resolved candidates) per registration."""
+    registrations, findings = [], []
+    for file, event, texts in commands:
+        if any(len(text) > MAX_COMMAND for text in texts):
+            findings.append(_incomplete(f"command too long in {file} ({event})"))
+        command, *args = (text[:MAX_COMMAND] for text in texts)
+        candidates = command_candidates(command).union(
+            *(_word_candidates(arg, None, 0) for arg in args))
+        registrations.append((file, event, {_resolve(text, dirs) for text in candidates}))
+    return registrations, findings
+
+
+def _is_registered(pattern: str, candidates: set[str]) -> bool:
+    if "/" in pattern:
+        return any(path_matches(pattern, path) for path in candidates)
+    return any(path_matches(pattern, path.rsplit("/", 1)[-1]) for path in candidates)
+
+
+def _survivors(
+        tombstone: Tombstone, age: int, registrations: list[tuple[str, str, set[str]]],
+        dirs: dict[str, str],
+) -> tuple[list[Finding], list[str]]:
+    """Findings for one tombstone, and the problems of its disk search."""
+    title = f"{tombstone.name}: dead since {tombstone.decided_on} ({age} days)"
+    fix = f"remove it (successor: {tombstone.successor or 'none'})"
+    patterns = [(raw, _resolve(raw, dirs)) for raw in tombstone.artifacts]
+    findings = []
+    for file, event, candidates in registrations:
+        for raw, pattern in patterns:
+            if _is_registered(pattern, candidates):
+                # Never print the command: it can hold credentials.
+                findings.append(_finding(
+                    "HIGH", f"{title}, still registered: {event} hook matches {raw}",
+                    fix, file))
+                break
+    paths, problems = set(), []
+    for _, pattern in patterns:
+        if "/" in pattern:
+            matches, stopped = filesystem_survivors(pattern)
+            paths.update(matches)
+            problems += stopped
+    findings += [_finding("MEDIUM", f"{title}, still on disk", fix, path)
+                 for path in sorted(paths)]
+    return findings, problems
+
+
+def _one_line(value: object) -> str:
+    return " ".join(str(value).splitlines())
+
+
+def _finding_line(finding: Finding) -> str:
+    place = f" ({location(finding)})" if location(finding) else ""
+    return _one_line(f"- [{finding.severity}] {finding.title}{place} — {finding.fix}")
+
+
+def _render(findings: list[Finding], tracked: int) -> str:
+    counts = Counter(finding.severity for finding in findings)
+    severities = ", ".join(f"{counts[name]} {name.lower()}" for name in SEVERITIES)
+    return "\n".join(["# Tombstones", "", *map(_finding_line, findings), "",
+                      f"Summary: {severities}; {tracked} tracked", "", HOW_TO_PROCEED])
+
+
+def run(register: Path, config: Path, project_dir: Path, today: date) -> str:
+    """The whole report; raises RegisterError when the register cannot be used."""
+    tombstones, others = load_register(register)
+    if not tombstones and not others:
+        return "no tombstones tracked"
+    dirs = {"HOME": str(Path.home()), "CLAUDE_CONFIG_DIR": os.path.abspath(config),
+            "CLAUDE_PROJECT_DIR": os.path.abspath(project_dir)}
+    commands, unreadable = settings_commands(config, project_dir)
+    registrations, too_long = _resolved_registrations(commands, dirs)
+    survivors, problems = [], []
+    for tombstone in tombstones:
+        age = (today - tombstone.decided_on).days
+        found, stopped = _survivors(tombstone, age, registrations, dirs)
+        survivors += [(-age, severity_rank(item.severity), item.title, item) for item in found]
+        problems += stopped
+    others += unreadable + too_long + [_incomplete(text) for text in dict.fromkeys(problems)]
+    findings = [row[-1] for row in sorted(survivors, key=lambda row: row[:-1])]
+    findings += sorted(others, key=lambda item: (severity_rank(item.severity), item.title))
+    if not findings:
+        return f"tombstones: green, {len(tombstones)} tracked, no survivors"
+    return _render(findings, len(tombstones))
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--register", type=Path,
+                        default=Path.home() / ".local/state/claude-checkup/tombstones.json")
+    parser.add_argument("--config-dir", type=Path, help="default: the config dir")
+    parser.add_argument("--project-dir", type=Path, help="default: the current directory")
+    args = parser.parse_args(argv)
+
+    # Names and paths may hold text that stdout cannot encode.
+    sys.stdout.reconfigure(errors="backslashreplace")
+    try:
+        print(run(args.register, args.config_dir or config_dir(),
+                  args.project_dir or Path.cwd(), date.today()))
+    except RegisterError as error:
+        print(f"audit-tombstones: {_one_line(error)}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
