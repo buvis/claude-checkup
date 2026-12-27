@@ -18,6 +18,9 @@ Generated: 2026-12-27
 
 ## Active Work
 
+### Batch 202612272124 (in progress; worktree `feature/00033-close-frontmatter-confinement-gaps`)
+- [ ] wip: 00018-fix-audit-accuracy-and-add-dimensions-v1 (full lane; reviewed design reused; its Python code must run on 3.9, the CI floor)
+
 ### Batch 202612271910 (complete; 2 done, drained; worktree `feature/00033-close-frontmatter-confinement-gaps`)
 - [x] 00033-close-frontmatter-confinement-gaps-v1 (1 cycle, full lane, no critical/high): three HIGH review-2 findings of PRD 00026 in `lib/frontmatter.py` and `validate_skill.py`
 - hold: 00018-fix-audit-accuracy-and-add-dimensions-v1 (stalled, plan_expansion: its PRD tree omits CHANGELOG.md and six newer skills' SKILL.md; reviewed design is reusable; 00017 still waits for 00029)
@@ -102,10 +105,10 @@ Observations: codex was usage-limited at Phase 8 (exit 4) for PRD 00002 — doub
 
 ## Related context
 
-- Not queried on 2026-12-27: this run was told to run no `engram` command (catchup probe). Topic would be "Fix Audit-Authoring Accuracy And Add Its Missing Checks".
-- `reviews/00001-add-safe-delete-remediation-to-claude-checkup-v1-review-1.md:18 — 0.0161` and `...-review-2.md:18 — 0.0156`: reviews of the trash/journal contract that PRD 00017 scripts.
-- Portfolio: no further relevant hits (same files).
-- Topic: "Add a fix-findings apply layer to claude-checkup". Index partly stale (memory stale=18, prd stale=5 dead=853, code stale=177; 2026-12-27).
+- `prds/done/00020-fix-false-sessions-context-authoring-signals-v1.md:62-63 — 0.0161`: the previous fix of the authoring checks (`validate_skill.py`).
+- `reviews/00019-fix-false-config-audit-signals-v1-review-1.md:18 — 0.0154`: review of the config audit; weak match.
+- Portfolio: no further relevant hits.
+- Topic: "Fix Audit-Authoring Accuracy And Add Its Missing Checks". Index partly stale (memory stale=18, prd stale=5 dead=853, code stale=183 dead=718; 2026-12-27).
 
 ## GitHub State
 
