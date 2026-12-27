@@ -1,0 +1,28 @@
+Done. The agoge product-QA run on `feature/00033-close-frontmatter-confinement-gaps` (claude-checkup) finished at HEAD `b063557`. It found 27 new problems: 1 HIGH, 5 MEDIUM, 21 LOW. Of these, 25 were seen in real runs, 1 was seen only with a stand-in `claude`, and 1 comes from reading the text. 12 of the 27 came with this batch (PRDs 00033 and 00020).
+
+**Most important**
+- **Finding 1 (HIGH):** the context audit uses the wrong window for current models. With no `model` set, Claude Code shows 24% of 400K and the audit shows 39% of 200K. The changelog calls this fixed.
+- **Finding 2 (MEDIUM):** the context audit misses imports inside sentences, inside lists and inside imported files. It also counts some files that Claude Code does not load.
+- **Finding 3 (MEDIUM):** a plugin version such as `1.0.0+build.5` hides the plugin from three audits. The filesystem audit then offers to delete its live folder.
+- **Finding 24 (LOW):** one new test fails on Homebrew Python 3.14. The product is not at fault, but the failure can stop a release check.
+
+**Verification**
+- **Target:** unchanged by recon and by the lanes.
+- **Lanes:** all five armed lanes ran in full. The UX lane was skipped, because the project has no browser surface.
+- **Security lane:** authorized by `--authorized autoclaude-drain`.
+- **Repeats:** I repeated the main claims of 12 findings myself, and all held.
+- **Tests:** green on Python 3.9, 3.10, 3.15 and one of two 3.14 builds.
+- **Not run:** CI, `release-checks`, and any skill in a live model session.
+
+**Decisions**
+- Decided: re-run only the 11 morning findings that this batch touches. Why: the other 67 are about code that did not change. Undo: run agoge again with a wider scope.
+- Decided: write no tests. Why: the work tree holds uncommitted loop metrics, and test writing needs a clean tree. Undo: run it again on a clean tree.
+
+The write fence blocked one memory note. Its content is in the report: `claude -p "/context"` works without a login and shows what Claude Code loads.
+
+The report and its JSON file are not committed; the loop has committed earlier reports itself. About 2.1 GB of scratch data stays in the temp folder. The report lists the folders, and they are safe to delete.
+
+**Call to action**
+- Required (you): accept, defer or reject the 27 findings. Only accepted findings become PRDs. Run this in an interactive session:
+  `/run-agoge --resume /Users/bob/git/src/worktrees/claude-checkup/feature-00033-close-frontmatter-confinement-gaps/docs/dev/project-management/audit-results/agoge-2026-12-27-2.md`
+- Follow-up: decide findings 1, 24 and 25 before you merge or release this branch. They are in the same report.
