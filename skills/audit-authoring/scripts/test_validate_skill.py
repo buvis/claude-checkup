@@ -256,6 +256,8 @@ CASES = [
     case("todo_after_fence", skill_text(body="```\nx\n```\nTODO"), warnings=[TODO_LEFT]),
     case("between_ticks", skill_text(body="```\n```\nTODO\n```\n```"), [], [TODO_LEFT]),
     case("between_tildes", skill_text(body="~~~\n~~~\nTODO\n~~~\n~~~"), [], [TODO_LEFT]),
+    case("todo_in_nested_fence", skill_text(body="````\n```\nTODO\n```\n````")),
+    case("todo_between_marks", skill_text(body="`~~~`\nTODO\n`~~~`"), [], [TODO_LEFT]),
     # skill_text puts 5 lines before the body and a final newline after it.
     case("at_500_lines", skill_text(body="\n".join(["x"] * 494))),
     case(

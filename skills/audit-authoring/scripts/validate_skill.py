@@ -208,9 +208,16 @@ def _check_typed_fields(frontmatter: dict, errors: list[str]) -> None:
             errors.append(f"paths must be a string or list, got {type(paths).__name__}")
 
 
+# A fence opens at a line start and closes on the same character, at least as long.
+_FENCED_BLOCK = re.compile(
+    r"^[ \t>]*(?:(?:[-*+]|\d+\.)[ \t]+)?(?:(`{3,})[^`\n]*|(~{3,})[^\n]*)\n"
+    r"(?:.*?\n)??[ \t>]*(?:\1`*|\2~*)[ \t]*$",
+    flags=re.DOTALL | re.MULTILINE,
+)
+
+
 def _strip_code(text: str) -> str:
-    scannable = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
-    scannable = re.sub(r"~~~.*?~~~", "", scannable, flags=re.DOTALL)
+    scannable = _FENCED_BLOCK.sub("", text)
     scannable = re.sub(r"``[^`\n]+``", "", scannable)
     scannable = re.sub(r"`[^`\n]+`", "", scannable)
     return scannable
