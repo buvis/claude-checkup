@@ -1,0 +1,12 @@
+{
+  "batch_id": "202612271909",
+  "items": [
+    {
+      "type": "review-finding",
+      "severity": "medium",
+      "file": "skills/audit-references/scripts/hook_commands.py",
+      "issue": "A shell command string still stays one pointer, with inline values, when the shell runs behind a wrapper (sudo, env -i, mise exec, timeout, nice, busybox) or is dash, ksh or fish. Tests pin only bare bash -c. Also: bash script.sh -c with a spaced path argument now gives a wrong relative target.",
+      "prd": "00031-keep-shell-commands-out-of-reference-pointers-v1.md"
+    }
+  ]
+}
