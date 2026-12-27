@@ -23,6 +23,7 @@ ALLOWED = (
 EFFORTS = "['high', 'low', 'max', 'medium']"
 SHELLS = "['bash', 'powershell']"
 NO_DESCRIPTION = "Missing description - this is the primary trigger mechanism"
+TODO_LEFT = "SKILL.md body still contains TODO placeholders"
 
 
 def skill_text(
@@ -243,6 +244,18 @@ CASES = [
         skill_text(body="TODO: instructions"),
         warnings=["SKILL.md body still contains TODO placeholders"],
     ),
+    # A TODO quoted as code is an example, not a placeholder.
+    case("todo_in_span", skill_text(body="Remove each `TODO` marker.")),
+    case("todo_in_double_span", skill_text(body="Type ``a ` TODO`` here.")),
+    case("todo_in_backtick_fence", skill_text(body="```md\nTODO: x\n```")),
+    case("todo_in_tilde_fence", skill_text(body="~~~\nTODO: y\n~~~")),
+    case("todos_all_quoted", skill_text(body="`TODO` ``TODO``\n~~~\nTODO\n~~~")),
+    case("todo_bare", skill_text(body="TODO: fill this in"), warnings=[TODO_LEFT]),
+    case("todo_after_span", skill_text(body="`TODO`\nTODO: a"), warnings=[TODO_LEFT]),
+    case("todo_between_spans", skill_text(body="`a` TODO `b`"), warnings=[TODO_LEFT]),
+    case("todo_after_fence", skill_text(body="```\nx\n```\nTODO"), warnings=[TODO_LEFT]),
+    case("between_ticks", skill_text(body="```\n```\nTODO\n```\n```"), [], [TODO_LEFT]),
+    case("between_tildes", skill_text(body="~~~\n~~~\nTODO\n~~~\n~~~"), [], [TODO_LEFT]),
     # skill_text puts 5 lines before the body and a final newline after it.
     case("at_500_lines", skill_text(body="\n".join(["x"] * 494))),
     case(
