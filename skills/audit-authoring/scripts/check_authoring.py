@@ -168,8 +168,7 @@ def _run_target(word: str, skill_dir: Path, plugin_root: Path | None) -> Path | 
     word = word.replace(_SKILL_DIR[:-1], str(skill_dir))
     if plugin_root is not None:
         word = word.replace(_PLUGIN_ROOT[:-1], str(plugin_root))
-    if word.startswith("~"):
-        word = os.path.expanduser(word)
+    word = os.path.expanduser(word)
     if "$" in word or not os.path.isabs(word):
         return None
     try:
