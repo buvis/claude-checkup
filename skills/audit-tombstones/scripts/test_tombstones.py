@@ -423,6 +423,8 @@ def test_variables_expand_to_the_given_directories(env, variable, folder):
     ("/old tools/hook.py", "bash -c 'python \"{path}\"'"),
     ("/opt/Old Tools/run", "bash -c 'run --script=\"{path}\"'"),
     ("/hooks/pidash.py", "true&&{path}|tee /x"),
+    ("/gone/pidash", "bash -c 'grep -f\"{path}\" input; true'"),
+    ("/gone/pidash", "bash -c 'grep -f\"{path}\" input'"),
 ])
 def test_shell_syntax_does_not_hide_a_survivor(env, path, template):
     dead, live = template.format(path=path), template.format(path=f"{path}x")
