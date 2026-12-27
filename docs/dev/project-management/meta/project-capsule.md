@@ -18,8 +18,10 @@ Generated: 2026-12-27
 
 ## Active Work
 
-### Batch 202612272124 (in progress; worktree `feature/00033-close-frontmatter-confinement-gaps`)
-- [ ] wip: 00018-fix-audit-accuracy-and-add-dimensions-v1 (full lane; reviewed design reused; its Python code must run on 3.9, the CI floor)
+### Batch 202612272124 (complete; 1 done, drained; worktree `feature/00033-close-frontmatter-confinement-gaps`)
+- [x] 00018-fix-audit-accuracy-and-add-dimensions-v1 (2 cycles, full lane; 3331 passed at 88c78dd; nothing deferred)
+
+Observations: single-voice findings of both review cycles were discarded, some reproduced; reasons are in the 00018 ledger in reviews/. 00017 (design failed) stays in hold/.
 
 ### Batch 202612271910 (complete; 2 done, drained; worktree `feature/00033-close-frontmatter-confinement-gaps`)
 - [x] 00033-close-frontmatter-confinement-gaps-v1 (1 cycle, full lane, no critical/high): three HIGH review-2 findings of PRD 00026 in `lib/frontmatter.py` and `validate_skill.py`

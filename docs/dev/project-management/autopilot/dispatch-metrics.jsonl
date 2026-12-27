@@ -1264,3 +1264,4 @@
 {"id":"2f466d89","kind":"pat","task":"8","queued_at":1798407055,"prompt_bytes":5764}
 {"id":"2f466d89","ended_at":1798407066,"elapsed_s":11,"outcome":"error","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1798407129,"phase":"done","prd":"00018-fix-audit-accuracy-and-add-dimensions-v1.md"}
+{"kind":"handoff","site":"done","edge":"resume","at":1798407143,"phase":"done","prd":"00018-fix-audit-accuracy-and-add-dimensions-v1.md"}

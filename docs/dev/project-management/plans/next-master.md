@@ -20,6 +20,7 @@ Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25
    Do: start `autoclaude` in the repo root. It runs each PRD with the full review.
    Check: `prds/backlog/` and `prds/wip/` hold no PRD. For each PRD that the loop parked, read the newest report in `autopilot/reports/`.
    State 2026-12-27: 00020, 00021, 00029, 00031 and 00033 are done and merged into local master (3151 tests passed). 00018 stopped because its file list missed seven files; the list is repaired, and the loop runs it in the worktree of `feature/00033-close-frontmatter-confinement-gaps`. 00017 is in `prds/hold/`: its design failed twice, and a session in the worktree of `feature/00029-fix-tombstone-candidates-in-nested-commands` repairs it.
+   State 2026-12-27, later: 00018 is done on `feature/00033-close-frontmatter-confinement-gaps` (not on master yet). Merge that branch into master; `prds/backlog/` and `prds/wip/` are empty there.
    Before a release: decide findings 1, 24 and 25 of `audit-results/agoge-2026-12-27-4.md`.
    Before the claude-plugins marketplace change of 00021: `validate-versions.mjs` must accept `git-subdir` with `path` (stub `prds/hold/00037-*`).
 - [x] Move PRDs 00015, 00016, 00026 and 00008 from hold to done (waiting for PRDs 00029, 00031 and 00033)
