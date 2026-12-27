@@ -1,0 +1,29 @@
+{
+  "fixture": "claude-checkup",
+  "authorization": {"route": "invocation", "source": "autoclaude-drain"},
+  "target_integrity": {"status": "unchanged", "violations": [], "touched": ["docs/dev/project-management/audit-results/agoge-2026-12-26.json", "docs/dev/project-management/audit-results/agoge-2026-12-26.md"]},
+  "findings": [
+    {"domain": "security", "severity": "HIGH", "status": "unverified", "lanes": ["trudy"], "paths": ["skills/audit-frictions/scripts/audit_frictions.py", "skills/audit-spend/scripts/audit_spend.py"], "title": "A repository can make the frictions or spend audit overwrite one of your files through a planted symlink"},
+    {"domain": "security", "severity": "HIGH", "status": "unverified", "lanes": ["trudy"], "paths": ["skills/audit-frictions/scripts/audit_frictions.py", "skills/audit-frictions/SKILL.md"], "title": "The frictions audit prints and saves secrets found in tool errors"},
+    {"domain": "integration", "severity": "HIGH", "status": "unverified", "lanes": ["heidi"], "paths": ["lib/claude_paths.py", "skills/audit-filesystem/scripts/checks_projects.py"], "title": "One bad byte in a transcript may crash the whole filesystem audit"},
+    {"domain": "integration", "severity": "HIGH", "status": "unverified", "lanes": ["heidi"], "paths": ["skills/audit-config/scripts/audit_config.py", "CHANGELOG.md"], "title": "A settings file that is a pipe may still hang the config audit"},
+    {"domain": "release", "severity": "MEDIUM", "status": "verified", "lanes": ["olivia"], "paths": ["skills/audit-context/scripts/test_audit_context.py"], "title": "Two tests fail on Python 3.10, which CI runs"},
+    {"domain": "security", "severity": "MEDIUM", "status": "unverified", "lanes": ["trudy"], "paths": ["skills/audit-filesystem/scripts/checks_memory.py"], "title": "The filesystem audit echoes a whole memory line, secrets included"},
+    {"domain": "integration", "severity": "MEDIUM", "status": "unverified", "lanes": ["heidi"], "paths": ["skills/audit-context/scripts/audit_context.py", "lib/plugins.py"], "title": "The context audit may silently drop every plugin when the plugin manifest is corrupt"},
+    {"domain": "integration", "severity": "MEDIUM", "status": "unverified", "lanes": ["heidi"], "paths": ["skills/audit-sessions/scripts/analyze.py"], "title": "The session audit may drop an unreadable project folder without counting it"},
+    {"domain": "integration", "severity": "MEDIUM", "status": "unverified", "lanes": ["heidi"], "paths": ["skills/audit-filesystem/scripts/checks_memory.py"], "title": "An unreadable memory file or a folder named x.md may crash the filesystem audit"},
+    {"domain": "release", "severity": "MEDIUM", "status": "unverified", "lanes": ["wendy"], "paths": ["lib/plugins.py", "skills/audit-config/scripts/checks_security.py", "CHANGELOG.md"], "title": "A wrongly typed plugin install record is still skipped silently"},
+    {"domain": "release", "severity": "MEDIUM", "status": "unverified", "lanes": ["wendy"], "paths": ["CHANGELOG.md", "skills/audit-claude-config/SKILL.md"], "title": "The changelog does not say that the report location moved"},
+    {"domain": "performance", "severity": "MEDIUM", "status": "unverified", "lanes": ["peggy"], "paths": ["skills/audit-references/scripts/references.py"], "title": "The references audit may slow sharply with many permission rules"},
+    {"domain": "performance", "severity": "MEDIUM", "status": "unverified", "lanes": ["peggy"], "paths": ["skills/audit-references/scripts/references.py"], "title": "The references audit may re-read plugin manifests for every unresolved Skill rule"},
+    {"domain": "journey", "severity": "LOW", "status": "verified", "lanes": ["walter"], "paths": ["skills/audit-native-parity/references/parity-register.json", "skills/audit-native-parity/scripts/parity_report.py"], "title": "On an empty setup native-parity says to stop extending tools the user does not have"},
+    {"domain": "performance", "severity": "LOW", "status": "unverified", "lanes": ["trudy"], "paths": ["skills/audit-references/scripts/references.py"], "title": "A crafted skill file may stall the references audit"},
+    {"domain": "release", "severity": "LOW", "status": "unverified", "lanes": ["wendy"], "paths": ["skills/audit-config/scripts/checks_settings.py", "CHANGELOG.md"], "title": "Current settings keys are still reported as unknown"},
+    {"domain": "release", "severity": "LOW", "status": "unverified", "lanes": ["wendy"], "paths": [".claude-plugin/marketplace.json"], "title": "The plugin listing still says 6 audit skills"},
+    {"domain": "release", "severity": "LOW", "status": "unverified", "lanes": ["wendy"], "paths": [".claude-plugin/plugin.json"], "title": "The plugin description leaves out most new audits"},
+    {"domain": "release", "severity": "LOW", "status": "unverified", "lanes": ["wendy"], "paths": ["dev/bin/build-payload"], "title": "The plugin payload would ship test fixture files"},
+    {"domain": "performance", "severity": "LOW", "status": "unverified", "lanes": ["peggy"], "paths": ["skills/audit-tombstones/scripts/tombstones.py"], "title": "The tombstones audit may rescan one folder for every wildcard entry"},
+    {"domain": "performance", "severity": "LOW", "status": "unverified", "lanes": ["peggy"], "paths": ["skills/audit-frictions/scripts/audit_frictions.py"], "title": "Frictions output may repeat whole error messages without a cap"},
+    {"domain": "performance", "severity": "LOW", "status": "unverified", "lanes": ["peggy"], "paths": ["skills/audit-authoring/scripts/validate_skill.py"], "title": "The skill validator may be slow on many unclosed links"}
+  ]
+}

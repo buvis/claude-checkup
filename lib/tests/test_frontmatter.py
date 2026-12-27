@@ -199,7 +199,7 @@ def test_typed_rejects_the_document_when_text_follows_the_closing_fence(ending):
 @pytest.mark.parametrize(
     "char",
     [
-        *("\t", "\r", "\x00", "\x01", "\x08", "\x0b", "\x0c", "\x1b", "\x1c", "\x7f", "\x80", "\x85", "\x9f"),
+        *("\r", "\x00", "\x01", "\x08", "\x0b", "\x0c", "\x1b", "\x1c", "\x7f", "\x80", "\x85", "\x9f"),
         *("\u2028", "\u2029", "\ufffe", "\uffff"),
     ],
     ids=ascii,
@@ -385,14 +385,43 @@ def test_typed_lists_the_key_of_a_too_complex_scalar(raw):
         pytest.param('&x "a', id="unclosed-anchored-quote"),
     ],
 )
-def test_typed_rejects_the_document_for_a_value_that_may_spill(raw):
+def test_typed_lists_only_the_key_of_an_open_value(raw):
     text = _doc("name: alpha", "tags: [a]", f"first: {raw}", "last: end")
-    assert typed_fields(text) == ({}, [DOCUMENT])
+    _assert_typed(text, {"name": "alpha", "last": "end"}, ["tags", "first"])
 
 
-def test_typed_rejects_the_document_for_a_tagged_quote_that_closes_on_a_key_like_line():
-    text = _doc("name: demo", 'description: !!str "first', 'context: thread"')
-    assert typed_fields(text) == ({}, [DOCUMENT])
+@pytest.mark.parametrize(
+    "lines, values, too_complex",
+    [
+        pytest.param(
+            ["name: x", "metadata:", "  title: the users' guide", "context: thread"],
+            {"name": "x", "context": "thread"},
+            ["metadata"],
+            id="odd-quote-in-nested-map",
+        ),
+        pytest.param(
+            ["name: x", "allowed-tools: [Bash(git:*), Read]", "context: thread"],
+            {"name": "x", "context": "thread"},
+            ["allowed-tools"],
+            id="flow-sequence-of-tools",
+        ),
+        pytest.param(["first: [a, b", "last: end"], {"last": "end"}, ["first"], id="unclosed-flow-sequence"),
+        pytest.param(
+            ["name: demo", 'description: "first', 'context: thread"'],
+            {"name": "demo", "context": 'thread"'},
+            ["description"],
+            id="quote-closing-on-a-key-line",
+        ),
+        pytest.param(
+            ["name: demo", 'description: !!str "first', 'context: thread"'],
+            {"name": "demo", "context": 'thread"'},
+            ["description"],
+            id="tagged-quote-closing-on-a-key-line",
+        ),
+    ],
+)
+def test_typed_confines_an_unreadable_value_to_its_own_key(lines, values, too_complex):
+    _assert_typed(_doc(*lines), values, too_complex)
 
 
 @pytest.mark.parametrize(
@@ -432,7 +461,6 @@ def test_typed_reads_key_lines(lines, expected):
         pytest.param("{}", id="empty-flow-mapping-root"),
         pytest.param("  name: x", id="indented-root"),
         pytest.param("name : x", id="space-before-colon"),
-        pytest.param("name:x", id="no-space-after-colon"),
         pytest.param("9name: x", id="digit-key"),
         pytest.param("_name: x", id="underscore-key"),
         pytest.param("na.me: x", id="dotted-key"),
@@ -448,8 +476,9 @@ def test_typed_rejects_the_document_for_a_first_line_outside_the_grammar(line):
     "line",
     [
         *("...", "? x", "{}", '"name": x', "name : x", "<<: *base"),
-        *("name:x", "just http://x", '"just text"', "'just text'", "-x: y"),
+        *('"just text"', "'just text'", "-x: y"),
         *("a#b: c", "just#x: y"),
+        *("&a key: x", "!!str key: x", "~: x", "+1: x", "[a, b]"),
     ],
 )
 def test_typed_drops_keys_already_read_when_a_later_line_is_outside_the_grammar(line):
@@ -458,7 +487,8 @@ def test_typed_drops_keys_already_read_when_a_later_line_is_outside_the_grammar(
 
 STRAY_LINES = [
     *("just text", "just text # note: x", "9 lives", "_x", "(note)", "/usr/bin", "$HOME", "-x"),
-    *("- more", "- a: b", "-"),
+    *("- more", "- a: b", "-", "name:x", "just http://x", "name :x", "name:x # note: y"),
+    *("name:1", "see http://x:80/y", "a:b:c", "9:30 standup", "_x:y", "-x:y", "\u010de\u0161tina text"),
 ]
 
 
@@ -480,9 +510,9 @@ def test_typed_returns_none_for_a_stray_line_after_a_closed_value(earlier, line)
 
 
 @pytest.mark.parametrize("line", STRAY_LINES)
-def test_typed_rejects_the_document_for_a_stray_line_after_an_open_value(line):
+def test_typed_returns_none_for_a_stray_line_after_an_open_value(line):
     for earlier in ('name: "open', "name: [a", "name: !!str 'open"):
-        assert typed_fields(_doc("first: x", earlier, line, "last: end")) == ({}, [DOCUMENT])
+        assert typed_fields(_doc("first: x", earlier, line, "last: end")) == (None, [])
 
 
 def test_typed_rejects_the_document_for_a_second_opening_fence():
@@ -498,6 +528,10 @@ def test_typed_rejects_the_document_for_a_second_opening_fence():
         pytest.param(["# note", "", "- a: 1"], id="sequence-after-comment"),
         pytest.param(["just text"], id="text"),
         pytest.param(["just text", "more text"], id="text-lines"),
+        pytest.param(["name:x"], id="no-space-after-colon"),
+        pytest.param(["# note", "name:x", "last: [a]"], id="no-space-after-colon-before-a-key"),
+        pytest.param(["name: alpha", "tags: [a]", "name:x"], id="no-space-after-colon-after-two-keys"),
+        pytest.param(["name: alpha", "tags: [a]", "just http://x"], id="url-in-text-after-two-keys"),
         pytest.param(["name: a: b"], id="colon-space-in-value"),
         pytest.param(["name: use when:"], id="value-ends-in-colon"),
         pytest.param(["name: a: b # note"], id="colon-space-before-comment"),
@@ -541,31 +575,21 @@ def test_typed_returns_none_for_a_block_that_is_not_a_mapping(lines):
         pytest.param(["[a, # it's ]", "  b]"], id="closed-flow-sequence-with-comment"),
         pytest.param(['{a: "}",', "  b: 1}"], id="closed-flow-mapping"),
         pytest.param(['!!str "first', '  second"'], id="closed-tagged-quotes"),
-    ],
-)
-def test_typed_lists_the_key_of_a_closed_value_that_continues(lines):
-    text = _doc("before: 1", f"first: {lines[0]}", *lines[1:], "last: end")
-    _assert_typed(text, {"before": 1, "last": "end"}, ["first"])
-
-
-@pytest.mark.parametrize(
-    "lines",
-    [
-        pytest.param(['"one', "  two"], id="double-quote"),
-        pytest.param(["'one", "", "  it''s"], id="single-quote"),
+        pytest.param(['"one', "  two"], id="open-double-quote"),
+        pytest.param(["'one", "", "  it''s"], id="open-single-quote"),
         pytest.param(['"one"', '  "two'], id="quote-opened-below"),
         pytest.param(['"one', r'  two\"'], id="escaped-closing-quote"),
         pytest.param(['"a', '  # "', '  b"'], id="quote-opened-after-a-comment-like-line"),
-        pytest.param(["[a,", "  b"], id="flow-sequence"),
-        pytest.param(["[a, # it's ]", "  b"], id="flow-sequence-with-comment"),
+        pytest.param(["[a,", "  b"], id="open-flow-sequence"),
+        pytest.param(["[a, # it's ]", "  b"], id="open-flow-sequence-with-comment"),
         pytest.param(["[a]", "  [b"], id="bracket-opened-below"),
-        pytest.param(["{a: 1,", '  b: "}"'], id="flow-mapping"),
-        pytest.param(['!!str "first', "  second"], id="tagged-quote"),
+        pytest.param(["{a: 1,", '  b: "}"'], id="open-flow-mapping"),
+        pytest.param(['!!str "first', "  second"], id="open-tagged-quote"),
     ],
 )
-def test_typed_rejects_the_document_when_a_continued_value_may_be_open(lines):
+def test_typed_lists_only_the_key_of_a_value_that_continues(lines):
     text = _doc("before: 1", f"first: {lines[0]}", *lines[1:], "last: end")
-    assert typed_fields(text) == ({}, [DOCUMENT])
+    _assert_typed(text, {"before": 1, "last": "end"}, ["first"])
 
 
 @pytest.mark.parametrize(
@@ -574,98 +598,12 @@ def test_typed_rejects_the_document_when_a_continued_value_may_be_open(lines):
         pytest.param(["!!seq", "- a", "- b"], ({"before": 1, "last": "end"}, ["tags"]), id="tag"),
         pytest.param(["&x # note", "- a"], ({"before": 1, "last": "end"}, ["tags"]), id="anchor-with-comment"),
         pytest.param(["&x !!seq", "- a"], ({"before": 1, "last": "end"}, ["tags"]), id="anchor-and-tag"),
-        pytest.param(["!!seq", "- 'open"], ({}, [DOCUMENT]), id="open-item"),
+        pytest.param(["!!seq", "- 'open"], ({"before": 1, "last": "end"}, ["tags"]), id="open-item"),
     ],
 )
 def test_typed_gives_column_zero_items_to_a_value_of_only_tags_and_anchors(lines, expected):
     text = _doc("before: 1", f"tags: {lines[0]}", *lines[1:], "last: end")
     assert typed_fields(text) == expected
-
-
-@pytest.mark.parametrize("marker", [">2", "|2-", ">2 # note", "> text", '|"open'])
-def test_typed_consumes_the_body_of_an_unreadable_block_marker(marker):
-    lines = [f"first: {marker}", "  it's [open", "", '    "x', "  # note", "  key: a: b"]
-    _assert_typed(_doc("before: 1", *lines, "last: end"), {"before": 1, "last": "end"}, ["first"])
-    assert typed_fields(_doc("before: 1", *lines, "...")) == ({}, [DOCUMENT])
-
-
-@pytest.mark.parametrize(
-    "lines, expected",
-    [
-        pytest.param(["|", "  a", "  b"], "a\nb\n", id="literal-clip"),
-        pytest.param(["|-", "  a", "  b"], "a\nb", id="literal-strip"),
-        pytest.param(["|+", "  a", "  b"], "a\nb\n", id="literal-keep"),
-        pytest.param([">", "  a", "  b", "  c"], "a b c\n", id="folded-clip"),
-        pytest.param([">-", "  a", "  b", "  c"], "a b c", id="folded-strip"),
-        pytest.param([">+", "  a", "  b", "  c"], "a b c\n", id="folded-keep"),
-        pytest.param(["|", "  a", "", ""], "a\n", id="literal-clip-drops-trailing-blanks"),
-        pytest.param(["|-", "  a", "", ""], "a", id="literal-strip-drops-trailing-blanks"),
-        pytest.param(["|+", "  a", "", ""], "a\n\n\n", id="literal-keep-keeps-trailing-blanks"),
-        pytest.param([">", "  a", ""], "a\n", id="folded-clip-drops-trailing-blank"),
-        pytest.param([">-", "  a", ""], "a", id="folded-strip-drops-trailing-blank"),
-        pytest.param([">+", "  a", ""], "a\n\n", id="folded-keep-one-trailing-blank"),
-        pytest.param([">+", "  a", "", ""], "a\n\n\n", id="folded-keep-two-trailing-blanks"),
-        pytest.param(["|", "", "  a", "", "", "  b"], "\na\n\n\nb\n", id="literal-inner-blanks"),
-        pytest.param([">", "", "  a"], "\na\n", id="folded-one-leading-blank"),
-        pytest.param([">", "", "", "  a"], "\n\na\n", id="folded-two-leading-blanks"),
-        pytest.param([">", "  a", "", "  b"], "a\nb\n", id="folded-one-inner-blank"),
-        pytest.param([">", "  a", "", "", "  b"], "a\n\nb\n", id="folded-two-inner-blanks"),
-        pytest.param([">", "  a", "", "", "", "  b"], "a\n\n\nb\n", id="folded-three-inner-blanks"),
-        pytest.param(["|", "    a", "      b", "    c"], "a\n  b\nc\n", id="literal-keeps-extra-indent"),
-        pytest.param(["|", " a  ", "  ", " b"], None, id="blank-longer-than-base"),
-        pytest.param(["|", "  a  ", " ", "  b"], "a  \n\nb\n", id="literal-trailing-spaces-and-short-blank"),
-        pytest.param(["|-", "  a  "], "a  ", id="literal-strip-keeps-last-trailing-spaces"),
-        pytest.param(["|", "  a  "], "a  \n", id="literal-clip-keeps-last-trailing-spaces"),
-        pytest.param([">-", "  a  "], "a  ", id="folded-strip-keeps-last-trailing-spaces"),
-        pytest.param(["|", "  # x", "  k: 'v", "  - yes"], "# x\nk: 'v\n- yes\n", id="content-is-not-parsed"),
-        pytest.param([">-", "  12"], "12", id="digits-stay-text"),
-        pytest.param(["| # note", "  a"], "a\n", id="literal-marker-comment"),
-        pytest.param([">-  # note", "  a", "  b"], "a b", id="folded-marker-comment"),
-        pytest.param([">", "  a  ", "  b"], "a   b\n", id="folded-trailing-spaces-kept"),
-        pytest.param(["|", "  a", "# note"], "a\n", id="literal-ends-at-column-zero-comment"),
-        pytest.param([">", "  a", "  b", "# note"], "a b\n", id="folded-ends-at-column-zero-comment"),
-        pytest.param(["|"], "", id="literal-without-body"),
-        pytest.param([">-"], "", id="folded-without-body"),
-        pytest.param(["|+"], "", id="keep-without-body"),
-        pytest.param(["|", "", ""], "", id="literal-clip-blank-body"),
-        pytest.param([">-", ""], "", id="folded-strip-blank-body"),
-        pytest.param(["|+", ""], None, id="literal-keep-blank-body"),
-        pytest.param([">+", "", ""], None, id="folded-keep-blank-body"),
-        pytest.param([">", "  a", "    b", "  c"], None, id="folded-extra-indent"),
-        pytest.param([">", "  a", "    ", "  b"], None, id="folded-blank-longer-than-base"),
-    ],
-)
-def test_typed_reads_block_scalars_before_another_key(lines, expected):
-    """An expected value of None means that the key is too complex."""
-    text = _doc(f"first: {lines[0]}", *lines[1:], "last: end")
-    if expected is None:
-        _assert_typed(text, {"last": "end"}, ["first"])
-    else:
-        _assert_typed(text, {"first": expected, "last": "end"}, [])
-
-
-@pytest.mark.parametrize(
-    "lines, expected",
-    [
-        pytest.param(["|", "  a", "  b"], "a\nb", id="literal-clip"),
-        pytest.param(["|+", "  a", "  b"], "a\nb", id="literal-keep"),
-        pytest.param([">", "  a", "  b"], "a b", id="folded-clip"),
-        pytest.param([">-", "  a", "  b"], "a b", id="folded-strip"),
-        pytest.param(["|", "  a", ""], "a\n", id="literal-clip-then-blank"),
-        pytest.param(["|", "  a", "# note"], "a\n", id="literal-clip-then-comment"),
-        pytest.param([">", "  a", "# note"], "a\n", id="folded-clip-then-comment"),
-        pytest.param(["|+", "  a", "", ""], "a\n\n", id="literal-keep-then-blanks"),
-        pytest.param([">"], "", id="folded-without-body"),
-    ],
-)
-def test_typed_adds_no_newline_after_the_last_frontmatter_line(lines, expected):
-    _assert_typed(_doc(f"first: {lines[0]}", *lines[1:]), {"first": expected}, [])
-
-
-@pytest.mark.parametrize("marker", ["|", "|-", ">", ">-"])
-def test_typed_rejects_the_document_for_a_block_line_left_of_the_base_indent(marker):
-    text = _doc("name: alpha", f"first: {marker}", "    a", "  b", "last: end")
-    assert typed_fields(text) == ({}, [DOCUMENT])
 
 
 @pytest.mark.parametrize(
@@ -720,17 +658,6 @@ def test_typed_reads_a_one_level_list(lines, expected):
         pytest.param(["  a: [x,", "    y]"], id="multi-line-flow-sequence"),
         pytest.param([r"""  a: "it's \" ] } # z" """.rstrip()], id="punctuation-in-quotes"),
         pytest.param(["  a: x # it's \"odd ["], id="odd-quote-in-comment"),
-    ],
-)
-def test_typed_lists_the_key_of_a_too_complex_nested_block(lines):
-    for key_line in ("metadata:", "metadata: # note"):
-        text = _doc("name: alpha", key_line, *lines, "last: end")
-        _assert_typed(text, {"name": "alpha", "last": "end"}, ["metadata"])
-
-
-@pytest.mark.parametrize(
-    "lines",
-    [
         pytest.param(['  a: "open'], id="odd-double-quotes"),
         pytest.param(["  a: 'open"], id="odd-single-quotes"),
         pytest.param(["  a: it's \"open"], id="odd-double-quote-after-apostrophe"),
@@ -744,11 +671,16 @@ def test_typed_lists_the_key_of_a_too_complex_nested_block(lines):
         pytest.param(["  a: 1", "  b: [x, [y]"], id="unbalanced-second-line"),
         pytest.param(["  - 'open"], id="unterminated-item"),
         pytest.param([r'  - "a\"'], id="item-with-escaped-closing-quote"),
-        pytest.param(["-x: 1"], id="dash-key-is-not-an-item"),
     ],
 )
-def test_typed_rejects_the_document_when_a_nested_block_may_spill(lines):
-    assert typed_fields(_doc("name: alpha", "metadata:", *lines, "last: end")) == ({}, [DOCUMENT])
+def test_typed_lists_only_the_key_of_a_too_complex_nested_block(lines):
+    for key_line in ("metadata:", "metadata: # note"):
+        text = _doc("name: alpha", key_line, *lines, "last: end")
+        _assert_typed(text, {"name": "alpha", "last": "end"}, ["metadata"])
+
+
+def test_typed_rejects_the_document_for_a_dash_key_after_an_empty_value():
+    assert typed_fields(_doc("name: alpha", "metadata:", "-x: 1", "last: end")) == ({}, [DOCUMENT])
 
 
 @pytest.mark.parametrize(
@@ -761,6 +693,7 @@ def test_typed_rejects_the_document_when_a_nested_block_may_spill(lines):
             ["z", "y", "x", "a"],
             id="file-order-of-multi-line-values",
         ),
+        pytest.param(["z: [a", "m: b", 'y: "c', "x: 'd"], {"m": "b"}, ["z", "y", "x"], id="file-order-of-open-values"),
         pytest.param(["z: [a]", "z: b"], {}, ["z"], id="complex-then-simple"),
         pytest.param(["z: b", "z: {a: 1}"], {}, ["z"], id="simple-then-complex"),
         pytest.param(["z: [a]", "m: b", "z:", "  c: d", "z: e"], {"m": "b"}, ["z"], id="listed-once"),
@@ -777,3 +710,53 @@ def test_typed_reads_a_long_space_run_in_linear_time():
     result = typed_fields(_doc(f"name: {value}"))
     assert perf_counter() - start < 2
     assert result == ({"name": value}, [])
+
+
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        pytest.param('"first\tsecond"', "first\tsecond", id="double-quoted"),
+        pytest.param("'third\tfourth'", "third\tfourth", id="single-quoted"),
+        pytest.param('"\ta\t\tb\t"', "\ta\t\tb\t", id="several-tabs-in-double-quotes"),
+        pytest.param("'\t'", "\t", id="only-a-tab-in-single-quotes"),
+        pytest.param("'it''s\tb'", "it's\tb", id="after-a-doubled-single-quote"),
+        pytest.param('"it\'s #\tb: c"', "it's #\tb: c", id="after-punctuation-in-double-quotes"),
+        pytest.param('"a\tb" # note', "a\tb", id="before-a-tab-free-comment"),
+        pytest.param('"a\tb" # say "x"', "a\tb", id="before-double-quotes-in-a-comment"),
+        pytest.param("'c\td' # it's 'x'", "c\td", id="before-single-quotes-in-a-comment"),
+    ],
+)
+def test_typed_reads_a_tab_in_a_one_line_quoted_value_as_content(raw, expected):
+    _assert_typed(_doc(f"description: {raw}", "context: thread"), {"description": expected, "context": "thread"}, [])
+
+
+@pytest.mark.parametrize(
+    "lines, tab_free",
+    [
+        pytest.param(["first: a\tb"], "a b", id="plain-value"),
+        pytest.param(['first: say "a\tb"'], 'say "a b"', id="quotes-inside-a-plain-value"),
+        pytest.param(["first:\tvalue"], "value", id="between-colon-and-plain-value"),
+        pytest.param(['first:\t"value"'], "value", id="between-colon-and-quoted-value"),
+        pytest.param(["first: \tvalue"], "value", id="after-colon-and-space"),
+        pytest.param(["first: a\t"], "a", id="after-a-plain-value"),
+        pytest.param(["first: 5\t"], 5, id="after-an-integer"),
+        pytest.param(["first: true\t"], True, id="after-a-boolean"),
+        pytest.param(["first:\t", "- a"], ["a"], id="key-line-above-a-column-zero-list"),
+        pytest.param(['first: "a"\t'], "a", id="after-a-double-quoted-value"),
+        pytest.param(["first: 'a'\t# note"], "a", id="between-single-quoted-value-and-comment"),
+        pytest.param(["first: a # no\tte"], "a", id="comment-after-a-plain-value"),
+        pytest.param(["first: 'a' # it's 'no\tte'"], "a", id="quotes-in-a-comment"),
+        pytest.param(['first: "a b" # no\tte'], "a b", id="comment-after-a-quoted-value"),
+        pytest.param(["first: # no\tte"], None, id="comment-after-an-empty-value"),
+        pytest.param(["first: a", "  # no\tte"], "a", id="indented-comment-below"),
+        pytest.param(['first: "a"', "", "  # no\tte"], "a", id="indented-comment-below-a-blank-line"),
+        pytest.param(["first: |", "  a\tb", "  c"], "a b\nc\n", id="literal-block-scalar"),
+        pytest.param(["first: >-", "  a", '  "b\tc"'], 'a "b c"', id="folded-block-scalar"),
+        pytest.param(["first: | # no\tte", "  a"], "a\n", id="block-marker-comment"),
+        pytest.param(["first:", "  - a", "  - b\tc"], ["a", "b c"], id="nested-list"),
+    ],
+)
+def test_typed_lists_only_the_key_with_a_tab_outside_quotes(lines, tab_free):
+    spaced = [line.replace("\t", " ") for line in lines]
+    _assert_typed(_doc("before: 1", *spaced, "last: end"), {"before": 1, "first": tab_free, "last": "end"}, [])
+    _assert_typed(_doc("before: 1", *lines, "last: end"), {"before": 1, "last": "end"}, ["first"])

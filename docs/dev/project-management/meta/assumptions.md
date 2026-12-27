@@ -1,43 +1,52 @@
-# Assumptions (PRD 00016-add-audit-references-skill-v1)
+## 1: Confine an unreadable frontmatter value to its own key
 
-## 1: extract config pointers (references.py)
+- `metadata:` followed by a column-0 `-x: 1` stays DOCUMENT, as a key line outside the grammar.
+- All stray lines after an open value give `(None, [])`, including the dash items.
+- In the `open-item` row the column-0 item `- 'open` still belongs to `tags: !!seq`.
+- The changelog scope is `**audit-authoring**`, matching the existing validator entries.
+- Pat LOW, left open: `test_typed_returns_none_for_a_stray_line_after_an_open_value` duplicates the closed-value test.
 
-- Orchestrator: a word that is not a plain pointer is split into parts; one unverified pointer per part that ends in a script suffix. A quoted path with a space outside the launch position is therefore shown truncated, as "could not verify" (review finding rejected: keeping it whole could put a raw segment or a secret into `target`).
-- Orchestrator: `MAX_ENTRIES` and `MAX_FILE_BYTES` are module constants, read at call time.
-- Tess: a file of exactly `MAX_FILE_BYTES` is read. The limit also applies to settings files. A non-UTF-8 settings file is an input finding.
-- Tess: `bash -c '<excluded path>'` still gives the one unverified `bash` pointer. `/opt/bin/bash -e /a/e.sh` gives three pointers.
-- Ivan: the `## Dependencies` section ends at the next `#` or `##` heading outside a fence. Fenced lines give no pointer.
-- Ivan: a link target with a URL scheme or a leading `//` counts as a URL. A repeated target on one line or in one command gives one pointer.
-- Ivan: a wrongly typed `command`, `matcher`, permission rule, hook group or hook entry is an input finding. A missing `command` is silent.
-- Ivan: the line search for permission strings starts after `"permissions"`, not after `allow`, `deny` or `ask`.
-- Ivan: each `commands/*/*/` subfolder gives its own input finding.
-- For task 2: `_Scan` holds no names; collect them from `_markdown_files(scan, root, synced)`, which also works for plugin roots. A yielded skill path may not exist.
-- For task 2: when the project folder is the home folder, `<project>/.claude` is `<config>` and every pointer is extracted twice. `run` must drop duplicates.
-- Backend: the local model stopped at its output limit with no edit; Claude Sonnet did the task.
+## 2: Apply the stray rule in _is_stray
 
-## 2: resolve pointers and report (references.py)
+- "name :x" (space before the colon, none after) is stray plain text.
+- The comment is removed before the colon check.
+- "#" without a space before it does not start a comment.
+- Pat LOW, left open: `test_typed_returns_none_for_a_stray_first_line_before_a_key` partly repeats a parametrized case.
 
-- Orchestrator: a missing plugin root is an input finding and makes the MCP and skill inventories incomplete. A missing manifest is silent.
-- Orchestrator: the "another backticked bare word" reason is decided at extraction. An existing dependency path is ok before any reason counts. For the other kinds an extraction reason always means "could not verify".
-- Orchestrator: a broken symlink is a missing path. A missing dependency link that holds `%` is "could not verify"; a missing hook script that holds `%` is dangling.
-- Tess: an unparseable settings file is an unread MCP source, so no matcher is called dangling. It does not make the skill inventory incomplete.
-- Tess: an oversized `.mcp.json` or `plugin.json` gives one input finding for that path. A plugin skill resolves by folder name and by frontmatter name, plain and with the plugin prefix.
-- Ivan: a Markdown link wrapped across two lines gives no pointer. `resolve` reads `plugin.json` again for each unresolved skill permission.
-- Backend: the local model wrote the first version (about 25 minutes); Claude Sonnet fixed 8 medium review findings and one more that the orchestrator found.
-- Real config run, read-only, 2026-12-26: 96 pointers, no input findings, 1 MEDIUM dangling (the `capture-experiment` output folder under `~/bim`, a folder that the skill may create itself), 6 INFO could not verify (all skill-dependency).
+## 3: Apply the tab rule
 
-## 3: SKILL.md, cross-link and docs
+- A column-0 comment with a tab belongs to no key and is skipped (the PRD says "in a comment").
+- A tab in a quoted list item lists the key as too complex.
+- The tab rule wins over the invalid-plain-value rule: `a: b: c<TAB>d` lists `a`.
+- A stray column-0 text line with a tab still gives `(None, [])`.
+- A line that starts with a tab, outside a key's lines, gives DOCUMENT.
+- Tab also counts as a separator after `-`, `&x` and `:` (no tests).
+- Pat LOW, left open: the `_has_unquoted_tab` docstring does not say why the exemption is safe.
 
-- Ivan: the trigger phrases are "audit references" and "find dangling references".
-- Ivan: SKILL.md gives `~/.claude` as the default of `--config-dir` and does not mention that the script also honors `CLAUDE_CONFIG_DIR`.
-- Ivan: report lines use a plain hyphen, not the dash that `audit-config` uses. Steps of `## How to proceed` that do not apply are left out.
-- Orchestrator: README keeps the reason why `audit-prefix` runs on its own (its probe costs an API call); Ivan had dropped it.
-- An input finding can be INFO (for example `mcpServers` that is not an inline object). The report can then say "clean", but it still lists that finding first and says that the results are incomplete.
+## 4: Cover unreadable values end to end
 
-## 4: cycle 1 rework
+- The `name:` row uses `demo` instead of `x`, so that no other name error appears.
+- The unclosed-list case also reports the unknown field `first`.
+- The old tagged-quote case now expects the documented limit (PRD table row 4), not a whole-block warning.
 
-- Tess: URL credential fixtures were refused by the secret scanner; the URL tests use a marker in the path or query instead.
-- Ivan: in exec form any `~` in a target makes it unverified, and `${HOME}` counts like `$HOME`.
-- Ivan: a command link through a non-directory is silent, like a dangling link. A closing fence may have text after it.
-- Orchestrator: the shared audit-config JSON reader now refuses non-regular files, which replaced Ivan's skip of the shared MCP walk.
-- Orchestrator: one older test case in `test_references.py` changed because contract rule 10 adds a pointer for it.
+## 5: Survive an unlistable resource directory
+
+- "(reason)" is `OSError.strerror`, not `str(exc)`.
+- The order of the warnings between directories is not part of the contract.
+- An OSError from `is_dir()` gives the same "could not be read" warning (no test).
+- Pat LOW (4, test style only), left open.
+
+## 6: Close five confinement gaps (rework cycle 1)
+
+- A closer line is any line of `]`, `}`, quotes, spaces and commas, with an optional comment; it need not match the opener.
+- A key that is too complex only because of a tab also takes a following closer line (no test).
+- `...` at column 0 still rejects the document.
+
+## 7: Link into an unreadable directory (rework cycle 1)
+
+- Outside `scripts/`, `references/` and `assets/`, a target that cannot be checked is silent (Pat LOW).
+- Also repaired task 5's listing test, which failed on Python 3.9 and 3.10 (CI versions).
+
+## 8: Tab test placement (rework cycle 1)
+
+- Block scalar tests moved to `lib/tests/test_frontmatter_block_scalars.py`.

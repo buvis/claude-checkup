@@ -4,6 +4,8 @@ eligibility: test -f docs/dev/project-management/prds/done/00023-fix-python-39-c
 
 # Exclude Dev Files From The Plugin Payload
 
+> Resume note (2026-12-26): Phase 0 is done on master (`dev/bin/build-payload`, 54 tests, reviewed). Phase 1 is on branch `feature/payload-release-wiring`: tests, `release-build` (mode 644), marketplace source, README and CHANGELOG lines. It is not merged, because `dist/claude-checkup/` is not built: warden refused `chmod 755 dev/bin/release-build` and the first run of `release-build`. Open steps, with the branch checked out: approve those two commands (`docs/dev/tmp/warrant-00021.sh` holds both), commit the mode and `dist/claude-checkup/`, check that `git ls-files dist/claude-checkup` equals the files on disk, run the tests, review the branch, merge it to master. Do not plan Phase 0 again.
+
 > Source: PRD 00018 requirement R9, split out 2026-12-10 (backlog review decision walk). Evidence: the installed cache of version 0.2.2 holds `dev/`, `conftest.py` and every test suite (verified 2026-12-10).
 > Target repo: **claude-checkup** plugin; one hand-off step in buvis/claude-plugins.
 

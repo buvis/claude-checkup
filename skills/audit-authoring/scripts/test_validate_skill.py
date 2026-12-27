@@ -324,11 +324,12 @@ CASES = [
         ["context must be 'fork', got 'thread'"],
         [too_complex("metadata")],
     ),
-    # The quote closes on the context line, so that line is text, not a key.
+    # Documented limit: each line is read alone, so the closing line is a key.
     case(
-        "complex_tagged_quote_swallows_context_line",
+        "complex_tagged_quote_keeps_context_error",
         skill_text('context: thread"', description='!!str "first'),
-        warnings=[too_complex("<whole block>")],
+        ["context must be 'fork', got 'thread\"'"],
+        [too_complex("description")],
     ),
     case(
         "stray_text_line_after_keys",
@@ -390,6 +391,62 @@ def test_empty_scripts_dir_is_warned(tmp_path: Path) -> None:
     )
 
 
+DENIED = PermissionError(13, "Permission denied")
+
+
+def fail_listing(monkeypatch: pytest.MonkeyPatch, failures: dict[str, OSError]) -> None:
+    """Make listing a directory with a given name raise; list all others for real."""
+    # Python 3.10 and older bind pathlib's listing early, so patch iterdir too.
+    def iterdir(self: Path, real=Path.iterdir):
+        if self.name in failures:
+            raise failures[self.name]
+        return real(self)
+
+    monkeypatch.setattr(Path, "iterdir", iterdir)
+    for function in ("listdir", "scandir"):
+
+        def listing(path=".", *args, real=getattr(os, function)):
+            if isinstance(path, (str, os.PathLike)) and Path(path).name in failures:
+                raise failures[Path(path).name]
+            return real(path, *args)
+
+        monkeypatch.setattr(os, function, listing)
+
+
+def test_unreadable_assets_dir_yields_one_warning(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    skill = make_skill(tmp_path, skill_text())
+    for dirname in ("assets", "assets-old"):
+        (skill / dirname).mkdir()
+        (skill / dirname / "logo.txt").write_text("x")
+    # assets-old is no resource directory, so its failure is not reported.
+    fail_listing(monkeypatch, {"assets": DENIED, "assets-old": DENIED})
+
+    assert validate_skill(skill) == (
+        [],
+        ["assets/ could not be read: Permission denied"],
+    )
+
+
+def test_link_into_unreadable_references_dir_is_not_broken(tmp_path: Path) -> None:
+    skill = make_skill(tmp_path, skill_text(body="See [a](references/a.md)."))
+    references = skill / "references"
+    references.mkdir()
+    (references / "a.md").write_text("x")
+    references.chmod(0)
+    try:
+        if os.access(references, os.R_OK):
+            pytest.skip("this user can read a mode-000 directory")
+
+        assert validate_skill(skill) == (
+            [],
+            ["references/ could not be read: Permission denied"],
+        )
+    finally:
+        references.chmod(0o700)
+
+
 def run_cli(path: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(SCRIPT), str(path)],
@@ -416,6 +473,39 @@ def run_cli(path: Path) -> subprocess.CompletedProcess[str]:
             "[ERROR] context must be 'fork', got 'thread'\n"
             "\n[FAIL] 1 error(s), 1 warning(s)\n",
             id="errors",
+        ),
+        # A value the parser cannot read does not hide the context error.
+        pytest.param(
+            skill_text("metadata:\n  title: the users' guide\ncontext: thread"),
+            1,
+            f"[WARN] {too_complex('metadata')}\n"
+            "[ERROR] context must be 'fork', got 'thread'\n"
+            "\n[FAIL] 1 error(s), 1 warning(s)\n",
+            id="nested_apostrophe_keeps_context_error",
+        ),
+        pytest.param(
+            skill_text("allowed-tools: [Bash(git:*), Read]\ncontext: thread"),
+            1,
+            f"[WARN] {too_complex('allowed-tools')}\n"
+            "[ERROR] context must be 'fork', got 'thread'\n"
+            "\n[FAIL] 1 error(s), 1 warning(s)\n",
+            id="closed_flow_list_keeps_context_error",
+        ),
+        pytest.param(
+            skill_text("first: [a, b\ncontext: thread"),
+            1,
+            f"[WARN] {too_complex('first')}\n"
+            f"[ERROR] Unknown frontmatter field(s): first. Allowed: {ALLOWED}\n"
+            "[ERROR] context must be 'fork', got 'thread'\n"
+            "\n[FAIL] 2 error(s), 1 warning(s)\n",
+            id="unclosed_flow_list_keeps_context_error",
+        ),
+        pytest.param(
+            skill_text("name:x", name=None),
+            1,
+            "[ERROR] Frontmatter must be a YAML dictionary\n"
+            "\n[FAIL] 1 error(s), 0 warning(s)\n",
+            id="glued_colon_is_not_a_key",
         ),
     ],
 )

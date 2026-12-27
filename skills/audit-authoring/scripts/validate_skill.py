@@ -11,6 +11,7 @@ Usage:
 
 from __future__ import annotations
 
+import errno
 import re
 import sys
 from pathlib import Path
@@ -28,6 +29,7 @@ MAX_SKILL_NAME_LENGTH = 64
 MAX_DESCRIPTION_LENGTH = 1024
 RECOMMENDED_DESCRIPTION_LENGTH = 250
 MAX_SKILL_MD_LINES = 500
+MISSING_ERRNOS = {errno.ENOENT, errno.ENOTDIR, errno.ELOOP, errno.ENAMETOOLONG}
 
 # All fields recognized by Claude Code or the Agent Skills open standard
 ALLOWED_FIELDS = {
@@ -232,16 +234,25 @@ def _check_references(content: str, skill_path: Path, errors: list[str]) -> None
     ref_pattern = re.compile(r"\[.*?\]\(((?!https?://)[^)]+)\)")
     for ref_match in ref_pattern.finditer(scannable):
         ref_path = ref_match.group(1)
-        full_path = skill_path / ref_path
-        if not full_path.exists():
+        try:
+            # stat, not exists(): newer Pythons make exists() hide a denied lookup.
+            (skill_path / ref_path).stat()
+        except OSError as exc:
+            # A target that cannot be checked is not known to be broken.
+            if exc.errno in MISSING_ERRNOS:
+                errors.append(f"Broken reference: [{ref_path}] - file not found")
+        except ValueError:  # a null byte names no file
             errors.append(f"Broken reference: [{ref_path}] - file not found")
 
 
 def _check_resource_dirs(skill_path: Path, warnings: list[str]) -> None:
     for resource_dir in ("scripts", "references", "assets"):
         dir_path = skill_path / resource_dir
-        if dir_path.is_dir() and not any(dir_path.iterdir()):
-            warnings.append(f"{resource_dir}/ is empty - add content or remove it")
+        try:
+            if dir_path.is_dir() and not any(dir_path.iterdir()):
+                warnings.append(f"{resource_dir}/ is empty - add content or remove it")
+        except OSError as exc:
+            warnings.append(f"{resource_dir}/ could not be read: {exc.strerror}")
 
 
 def validate_skill(skill_path: Path) -> tuple[list[str], list[str]]:

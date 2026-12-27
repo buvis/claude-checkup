@@ -1,0 +1,364 @@
+{
+  "phase": "done",
+  "next_phase": "",
+  "schema_version": 1,
+  "batch": {
+    "skips": [
+      {
+        "prd": "00001-add-safe-delete-remediation-to-claude-checkup-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-25T17:21:05Z"
+      },
+      {
+        "prd": "00003-make-audits-fail-loud-on-unreadable-inputs-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-25T17:21:05Z"
+      },
+      {
+        "prd": "00009-fix-false-audit-signals-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00001-add-safe-delete-remediation-to-claude-checkup-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-25T17:21:05Z"
+      },
+      {
+        "prd": "00011-add-audit-spend-skill-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-25T17:21:05Z"
+      },
+      {
+        "prd": "00012-add-audit-frictions-skill-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-25T17:21:05Z"
+      },
+      {
+        "prd": "00014-add-audit-native-parity-skill-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-25T17:21:05Z"
+      },
+      {
+        "prd": "00015-add-audit-tombstones-skill-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-25T17:21:05Z"
+      },
+      {
+        "prd": "00016-add-audit-references-skill-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-25T17:21:05Z"
+      },
+      {
+        "prd": "00017-add-fix-findings-apply-layer-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00001-add-safe-delete-remediation-to-claude-checkup-v1.md && test -f docs/dev/project-management/prds/done/00015-add-audit-tombstones-skill-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-25T17:21:05Z"
+      },
+      {
+        "prd": "00018-fix-audit-accuracy-and-add-dimensions-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00026-confine-unreadable-frontmatter-values-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-25T17:21:05Z"
+      },
+      {
+        "prd": "00020-fix-false-sessions-context-authoring-signals-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00003-make-audits-fail-loud-on-unreadable-inputs-v1.md && test -f docs/dev/project-management/prds/done/00026-confine-unreadable-frontmatter-values-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-25T17:21:05Z"
+      },
+      {
+        "prd": "00021-exclude-dev-files-from-plugin-payload-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-25T17:21:05Z"
+      },
+      {
+        "prd": "00017-add-fix-findings-apply-layer-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00001-add-safe-delete-remediation-to-claude-checkup-v1.md && test -f docs/dev/project-management/prds/done/00015-add-audit-tombstones-skill-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-26T03:28:22Z"
+      },
+      {
+        "prd": "00018-fix-audit-accuracy-and-add-dimensions-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00026-confine-unreadable-frontmatter-values-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-26T03:28:22Z"
+      },
+      {
+        "prd": "00020-fix-false-sessions-context-authoring-signals-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00003-make-audits-fail-loud-on-unreadable-inputs-v1.md && test -f docs/dev/project-management/prds/done/00026-confine-unreadable-frontmatter-values-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-26T03:28:22Z"
+      },
+      {
+        "prd": "00017-add-fix-findings-apply-layer-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00001-add-safe-delete-remediation-to-claude-checkup-v1.md && test -f docs/dev/project-management/prds/done/00015-add-audit-tombstones-skill-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-26T04:02:09Z"
+      },
+      {
+        "prd": "00018-fix-audit-accuracy-and-add-dimensions-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00026-confine-unreadable-frontmatter-values-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-26T04:02:09Z"
+      },
+      {
+        "prd": "00020-fix-false-sessions-context-authoring-signals-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00003-make-audits-fail-loud-on-unreadable-inputs-v1.md && test -f docs/dev/project-management/prds/done/00026-confine-unreadable-frontmatter-values-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-26T04:02:09Z"
+      },
+      {
+        "prd": "00017-add-fix-findings-apply-layer-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00001-add-safe-delete-remediation-to-claude-checkup-v1.md && test -f docs/dev/project-management/prds/done/00015-add-audit-tombstones-skill-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-26T05:05:42Z"
+      },
+      {
+        "prd": "00018-fix-audit-accuracy-and-add-dimensions-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00026-confine-unreadable-frontmatter-values-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-26T05:05:42Z"
+      },
+      {
+        "prd": "00020-fix-false-sessions-context-authoring-signals-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00003-make-audits-fail-loud-on-unreadable-inputs-v1.md && test -f docs/dev/project-management/prds/done/00026-confine-unreadable-frontmatter-values-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-26T05:05:42Z"
+      },
+      {
+        "prd": "00017-add-fix-findings-apply-layer-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00001-add-safe-delete-remediation-to-claude-checkup-v1.md && test -f docs/dev/project-management/prds/done/00015-add-audit-tombstones-skill-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-26T05:05:53Z"
+      },
+      {
+        "prd": "00018-fix-audit-accuracy-and-add-dimensions-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00026-confine-unreadable-frontmatter-values-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-26T05:05:53Z"
+      },
+      {
+        "prd": "00020-fix-false-sessions-context-authoring-signals-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00003-make-audits-fail-loud-on-unreadable-inputs-v1.md && test -f docs/dev/project-management/prds/done/00026-confine-unreadable-frontmatter-values-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-26T05:05:53Z"
+      }
+    ],
+    "plugin_versions": {
+      "aegis@buvis-plugins": "0.5.0",
+      "warden@buvis-plugins": "0.14.2"
+    },
+    "mode": "autopilot",
+    "completed_prds": [
+      {
+        "filename": "00023-fix-python-39-crash-and-false-mcp-disconnects-v1.md",
+        "cycles": 1,
+        "autonomous_decisions": 0,
+        "escalated_decisions": 0,
+        "tasks_completed": 1,
+        "tasks_total": 1,
+        "lane": "fast-track",
+        "lane_reason": "card_sized",
+        "lane_effective": "fast-track",
+        "lane_escalated": null
+      },
+      {
+        "filename": "00001-add-safe-delete-remediation-to-claude-checkup-v1.md",
+        "cycles": 2,
+        "autonomous_decisions": 9,
+        "escalated_decisions": 0,
+        "tasks_completed": 6,
+        "tasks_total": 6,
+        "lane": "full",
+        "lane_reason": "design",
+        "lane_effective": "full",
+        "lane_escalated": null
+      },
+      {
+        "filename": "00003-make-audits-fail-loud-on-unreadable-inputs-v1.md",
+        "cycles": 2,
+        "autonomous_decisions": 44,
+        "escalated_decisions": 0,
+        "tasks_completed": 13,
+        "tasks_total": 13,
+        "lane": "full",
+        "lane_reason": "security_path",
+        "lane_effective": "full",
+        "lane_escalated": null
+      },
+      {
+        "filename": "00009-fix-false-audit-signals-v1.md",
+        "cycles": 1,
+        "autonomous_decisions": 19,
+        "escalated_decisions": 0,
+        "tasks_completed": 6,
+        "tasks_total": 6,
+        "lane": "full",
+        "lane_reason": "design",
+        "lane_effective": "full",
+        "lane_escalated": null
+      },
+      {
+        "filename": "00011-add-audit-spend-skill-v1.md",
+        "cycles": 2,
+        "autonomous_decisions": 32,
+        "escalated_decisions": 0,
+        "tasks_completed": 6,
+        "tasks_total": 6,
+        "lane": "fast-track",
+        "lane_reason": "uncardable",
+        "lane_effective": "full",
+        "lane_escalated": null
+      },
+      {
+        "filename": "00012-add-audit-frictions-skill-v1.md",
+        "cycles": 2,
+        "autonomous_decisions": 37,
+        "escalated_decisions": 0,
+        "tasks_completed": 6,
+        "tasks_total": 6,
+        "lane": "fast-track",
+        "lane_reason": "uncardable",
+        "lane_effective": "full",
+        "lane_escalated": null
+      },
+      {
+        "filename": "00014-add-audit-native-parity-skill-v1.md",
+        "cycles": 2,
+        "autonomous_decisions": 36,
+        "escalated_decisions": 0,
+        "tasks_completed": 4,
+        "tasks_total": 4,
+        "lane": "full",
+        "lane_reason": "design",
+        "lane_effective": "full",
+        "lane_escalated": null
+      }
+    ],
+    "id": "202612251821",
+    "parks_consecutive": 0,
+    "catchup_completed_at": "2026-12-26T02:33:28Z",
+    "catchup_head_sha": "63cd53fb1e0f709a4cc13b4650b3c6f84c95e463",
+    "minted_stubs": [
+      "00027-triage-an-unreadable-directory-is-dropped-silen-v1.md",
+      "00028-triage-a-broken-or-unreadable-installed-plugins-v1.md",
+      "00029-triage-r1-a25a5fd-blame-names-the-rework-but-th-v1.md",
+      "00030-triage-word-candidates-still-drops-split-pieces-v1.md",
+      "00031-triage-r1-abe05d4-v1.md",
+      "00032-triage-the-rework-lets-a-whole-exec-form-shell-v1.md",
+      "00033-triage-r1-879421d-r2-13f09ab-r4-2004096-v1.md",
+      "00034-triage-f4-check-references-silently-ignores-eve-v1.md",
+      "00035-triage-f2-prior-r4-remains-incomplete-plain-lin-v1.md",
+      "00036-triage-f1-prior-r2-remains-incomplete-allowed-t-v1.md"
+    ]
+  },
+  "prd": "00026-confine-unreadable-frontmatter-values-v1.md",
+  "catchup_mode": "run",
+  "doubt_reviewer": "codex",
+  "consensus_engine": "legacy",
+  "session_model": "sonnet",
+  "rework_cap": 2,
+  "lane": "full",
+  "lane_reason": "override",
+  "lane_effective": "full",
+  "tasks_total": 0,
+  "tasks_completed": 0,
+  "phases_completed": [],
+  "cycle": 1,
+  "replan_count": 0,
+  "catchup_probe": {
+    "batch_id": "202612251821",
+    "gh": "ok",
+    "engram": "ok",
+    "checked_at": "2026-12-25T17:38:53Z"
+  },
+  "codex_probe": {
+    "batch_id": "202612251821",
+    "verdict": "unhealthy",
+    "backend": "codex",
+    "detail": "nested sandbox: sandbox_apply Operation not permitted, probe file not written",
+    "checked_at": "2026-12-25T17:42:00Z",
+    "hook_doctor": "stale: protect_config.py block-suppression-markers.py gateguard-fact-force.py validate_commit_msg.py block_working_document_redirects.py _common.py"
+  },
+  "applied_review_batches": [
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00001-add-safe-delete-remediation-to-claude-checkup-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00001-add-safe-delete-remediation-to-claude-checkup-v1-review-2.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00001-add-safe-delete-remediation-to-claude-checkup-v1-review-2.md::tail-sweep",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00003-make-audits-fail-loud-on-unreadable-inputs-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00003-make-audits-fail-loud-on-unreadable-inputs-v1-review-2.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00003-make-audits-fail-loud-on-unreadable-inputs-v1-review-2.md::tail-sweep",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00009-fix-false-audit-signals-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00009-fix-false-audit-signals-v1-review-1.md::tail-sweep",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00011-add-audit-spend-skill-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00011-add-audit-spend-skill-v1-review-2.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00011-add-audit-spend-skill-v1-review-2.md::tail-sweep",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00012-add-audit-frictions-skill-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00012-add-audit-frictions-skill-v1-review-2.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00012-add-audit-frictions-skill-v1-review-2.md::tail-sweep",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00014-add-audit-native-parity-skill-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00014-add-audit-native-parity-skill-v1-review-2.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00015-add-audit-tombstones-skill-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00016-add-audit-references-skill-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00026-confine-unreadable-frontmatter-values-v1-review-1.md::decision-gate"
+  ],
+  "qwen_preflight": {
+    "batch_id": "202612251821",
+    "verdict": "healthy",
+    "detail": null,
+    "checked_at": "2026-12-25T21:50:00Z"
+  },
+  "qwen_breaker": {
+    "tripped": false,
+    "after_task": null,
+    "failed_tasks": [],
+    "batch_id": "202612251821"
+  },
+  "qwen_gate_failures_consecutive": 0,
+  "contract_card": "step: batch 202612251821 closed as drained (7 done, 4 stalled) | invariants: 00005, 00008, 00010, 00015, 00016, 00021 and 00026 stay in hold/ until an attended decision; 00005 custody is pending; never merge feature/payload-release-wiring without the built dist/claude-checkup; the disk is almost full | next: attended `/autopilot:run-autopilot review-batch`",
+  "loop_entry": {
+    "entered_by": "loop",
+    "prd": null,
+    "result": {
+      "stop": "drained",
+      "detail": "no selectable PRD in wip/ or backlog/",
+      "prd": null,
+      "source": null,
+      "parked": null,
+      "custody_pending": 1,
+      "lane_effective": null,
+      "catchup": null,
+      "design": null,
+      "resume_target": "build: catchup then planning",
+      "batch": null
+    }
+  }
+}
