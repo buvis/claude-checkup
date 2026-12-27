@@ -2,21 +2,38 @@
 
 Claude Code plugin (version still 0.2.2, much unreleased work): 12 audit skills plus 1 orchestrator (`skills/*/SKILL.md`), stdlib Python helpers (`skills/*/scripts/`, `lib/`), and a committed release payload (`dist/claude-checkup/`, built by `dev/bin/build-payload`).
 
-`<T>` is the target worktree `/Users/bob/git/src/worktrees/claude-checkup/feature-00033-close-frontmatter-confinement-gaps`. `<S>` is the specialist's own scratch root, written out as a literal path. `F#n` is finding n of `docs/dev/project-management/audit-results/agoge-2026-12-27.md` (78 findings at `3e368a2`, this morning).
+`<T>` is the target worktree `/Users/bob/git/src/worktrees/claude-checkup/feature-00033-close-frontmatter-confinement-gaps`. `<S>` is the specialist's own scratch root, written out as a literal path (use the `/private/var/...` form). Findings of earlier reports in `docs/dev/project-management/audit-results/`, all still unwalked:
 
-**Scope rule for this run.** Product files changed since `3e368a2`: `lib/frontmatter.py`, `skills/audit-authoring/scripts/validate_skill.py`, `skills/audit-context/SKILL.md`, `skills/audit-context/scripts/audit_context.py`, `skills/audit-sessions/scripts/analyze.py` (two rule titles only), `CHANGELOG.md` (six new entries). A finding whose files did not change would only repeat this morning's result. So spend the effort on, in this order:
+- `F#n`: `agoge-2026-12-27.md`, 78 findings at `3e368a2`.
+- `B#n`: `agoge-2026-12-27-2.md`, 3 findings (PRD 00031, references and config audit).
+- `C#n`: `agoge-2026-12-27-3.md`, 2 findings (PRD 00029, tombstones).
+- `D#n`: `agoge-2026-12-27-4.md`, 27 findings at `b063557` (context audit, skill validator).
 
-1. **The changed code**, in depth.
-2. **Re-checks of the findings that the change touches**, and only these: F#11, F#16 (context and authoring rows, and its changelog line), F#20 (context half), F#23 (context only), F#32, F#34 (context half), F#36, F#37, F#38, F#46 (context half), F#62. Report each as still there, fixed, or partly fixed, with command and output.
-3. **Journeys, integrations and limits that the 78 findings do not cover.**
+**Scope rule for this run.** No lane reports an F, B, C or D finding as new. If you meet one, name its number and move on. Spend the effort in this order:
 
-Do not re-run or re-report the other findings. If you meet one, name its number and move on. The reviews `docs/dev/project-management/reviews/00020-*-review-1.md` (R5 to R18) and `00033-*-review-1.md` list points that the project saw and discarded. Report one of them only with a measured effect that the review did not have.
+1. **What changed since `b063557`** (`git -C <T> diff b0635578 HEAD -- . ":(exclude)docs/dev"`):
+   - `skills/audit-authoring/scripts/check_authoring.py`: new, 515 lines, never seen by a lane. The main subject.
+   - `skills/audit-authoring/SKILL.md`: new discovery commands, new "Structural hygiene" step.
+   - `hook_commands.py` (references) and `tombstones.py`: PRDs 00031 and 00029. Only recon probed them (reports B and C); no lane did.
+   - `audit_config.py`: refuses a settings or MCP file that is not a regular file.
+   - 11 other SKILL.md files: text only (conventions path; rule-addition advice in `audit-sessions`).
+   - `CHANGELOG.md`: 11 new lines.
+2. **Re-checks of earlier findings that this change touches**, and only these: F#16 (config and authoring rows), F#23, F#24, F#32 and D#3 (does the new script repeat them?), F#57, F#64 and D#25 (the class, on the new entries), F#77. Report each as still there, fixed, or partly fixed, with command and output.
+3. **Journeys, integrations and limits that no F, B, C or D finding covers.**
+
+`audit_context.py`, `validate_skill.py`, `lib/`, `analyze.py`, `parser.py` and all other scripts are unchanged since `b063557`: their findings stand and are not run again. `hook_commands.py` and `audit_config.py` equal the revision of report B, `tombstones.py` equals that of report C. Recon ran B#2, B#3 and C#1 again: all still there.
+
+**Settled points** of `docs/dev/project-management/reviews/00018-*` (R = review 1, RR = review 2). Report one only with a measured effect that the review does not have:
+
+- Accepted by design: R21 (only blanket deny rules such as `Bash(curl:*)` count), R26 (quoted `|` and `;`, heredocs), R27 (`cmd | head`), R23, R24, R25, RR6 (differences to the PRD text).
+- Discarded, but the audit file calls them real: R6 (a test file on a continued `python3 -m pytest \` line is flagged), R7 (the "never drop" rule in SKILL.md), RR2 (budget check skipped when settings are malformed), RR3 (an unreadable SKILL.md is only a count, without its name).
+- Discarded as single-voice: R3, R4, R8 to R20, R22, RR4, RR5, RR7 (`$HOME/...` command words), RR8, RR9. R8 is a relative `--config`, R10 a quoted path with a space, R11 a `#` in a continued quote, R12 a deny list with a non-string, R13 a manifest without usable records, R15 repeated reads.
 
 ## Surfaces
 
 ### Lane setup (every lane reads this first)
 
-The committed `<T>/dist/claude-checkup/` is **stale**: it differs from a fresh build of HEAD in six files (the product files above). Never test it as if it were HEAD. Build the payload:
+The committed `<T>/dist/claude-checkup/` is **stale**: 20 files differ from a fresh build of HEAD, and `check_authoring.py` is missing in it. Never test it as if it were HEAD. Build the payload:
 
 ```
 git clone <T> <S>/clone
@@ -30,20 +47,43 @@ Check that `git --git-dir=<S>/clone/.git rev-parse HEAD` prints the sha of the f
 env -u CLAUDE_CONFIG_DIR -u CLAUDE_CODE_SESSION_ID HOME=<S>/home PYTHONDONTWRITEBYTECODE=1 python3 <S>/payload/skills/<skill>/scripts/<script>.py <flags>
 ```
 
+- Always unset `CLAUDE_CODE_SESSION_ID`: with an inherited id, `audit_spend.py` stops with rc 1. Do not use the home folder as current directory unless that is the probe: it changes results (see leads).
+- Versions for comparison: before this change `mkdir -p <S>/prev`, then `git -C <T> archive b0635578 | tar -x -C <S>/prev`; the last release, the same with `v0.2.2` into `<S>/old`. Neither has `check_authoring.py`.
 - To install from the clone, first run `python3 -I <S>/clone/dev/bin/build-payload` (no `--out`: it rebuilds `dist/` in the clone, which then equals `<S>/payload`).
-- Always unset `CLAUDE_CODE_SESSION_ID`: with an inherited id, `audit_spend.py` stops with rc 1 ("running session ... not found").
-- Two versions for comparison, both extracted and run by recon: this morning, `mkdir -p <S>/morning`, then `git -C <T> archive 3e368a2ec4a4327b034df5e76006af59be9a9227 | tar -x -C <S>/morning`; the last release, the same with `v0.2.2` into `<S>/old`. Scripts run from `<S>/morning/skills/...`.
-- Transcripts go to `<S>/home/.claude/projects/<P>/<session>.jsonl`. `<P>` is the resolved project path (on macOS it starts with `/private`) with every non-alphanumeric character replaced by `-`.
-- Rows that all transcript scripts accepted: `{"type":"user","cwd":..,"sessionId":..,"timestamp":"2026-12-27T10:00:00.000Z","message":{"role":"user","content":"text"}}`, and `"type":"assistant"` with `"message":{"id":..,"role":"assistant","model":"claude-sonnet-4-5","usage":{"input_tokens":..,"output_tokens":..,"cache_read_input_tokens":..,"cache_creation_input_tokens":..},"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":".."}}]}`. A tool error is a user row whose content is `[{"type":"tool_result","tool_use_id":"t1","is_error":true,"content":".."}]`. Timestamps must be recent.
-- SessionStart hook output, as the context audit reads it: `{"type":"attachment","attachment":{"type":"hook_success","hookEvent":"SessionStart","content":"text"}}`. The shape comes from the project's tests; recon did not check it against real transcripts.
-- Installed plugin: `plugins/installed_plugins.json` = `{"version":2,"plugins":{"pl@mk":[{"scope":"user","version":"1.0.0","installPath":".."}]}}`, files in `plugins/cache/mk/pl/1.0.0/`.
+
+Seed shapes (all accepted by the scripts in this recon):
+
+- Personal skill: `<config>/skills/<name>/SKILL.md`, header `---`, `name:`, `description:`, `---`.
+- Plugin: `<config>/plugins/installed_plugins.json` = `{"version":2,"plugins":{"pl@mk":[{"scope":"user","version":"1.0.0","installPath":".."}]}}`, files in `<config>/plugins/cache/mk/pl/1.0.0/skills/<name>/SKILL.md`. This is enough for the audits. The real client loads only a plugin that it installed itself, or one given with `--plugin-dir`.
+- Deny rules: `settings.json` = `{"permissions":{"deny":["Bash(curl:*)"]},"skillListingBudgetFraction":0.01}`; a plugin named `aegis` with `hooks/prefer_tools.py` that holds `DENY = {"cat": "..", "head": ".."}`. The real aegis source has the same shape: a flat literal dict with `grep`, `find`, `cat`, `head` among its keys.
+- Exec-form hook: `{"type":"command","command":"bash","args":["-c","/opt/a.sh ; /opt/b.sh"]}` under `hooks.Stop[].hooks`.
+- Tombstone register: `<home>/.local/state/claude-checkup/tombstones.json` = `[{"name":"x","decided_on":"2026-01-01","successor":"y","artifacts":["/gone/x"]}]` (a list).
+- Transcripts: `<config>/projects/<P>/<session>.jsonl`; `<P>` is the resolved project path with every non-alphanumeric character replaced by `-`. Rows: `{"type":"user","cwd":..,"sessionId":..,"timestamp":"2026-12-27T10:00:00.000Z","message":{"role":"user","content":"text"}}`, and `"type":"assistant"` with `"message":{"id":..,"role":"assistant","model":"claude-sonnet-4-5","usage":{"input_tokens":..,"output_tokens":..,"cache_read_input_tokens":..,"cache_creation_input_tokens":..},"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":".."}}]}`. Tool error: a user row with content `[{"type":"tool_result","tool_use_id":"t1","is_error":true,"content":".."}]`.
 
 Machine guards, as observed on 2026-12-27. A refusal is final: report the probe `unverified` with the refusal text, do not retry it through another tool.
 
-- Refused: `cat`, `grep`, `find`, file `head`/`tail`, `cat > file <<EOF`, `tee` into `/var/folders`, `env ... /usr/bin/time -l ...`, recursive `rm`.
-- Also refused in this recon: `env ... bash <script>` ("bash: needs review"); `python3.14 <script>` and `python3.15 <script>` ("unknown command"; use `python3`, `/usr/bin/python3` or `uv run --python`); a shell `for ... do ... done` loop around test runs (the PRD-location hook took it for a PRD folder; put loops in Python).
-- Worked: `mkdir -p`, `git clone`, `git archive | tar -x`, `sed -n` to read, `rg`, `jq`, `diff -rq`, `cmd | tail`, `env ... python3 <script>`, `python3 <script>`, and **inline `python3 - <<'EOF'`**, also to write seed files into `<S>`. So a lane can seed and time without a Write tool.
-- Free disk: 80 GB. Recon's scratch root was 879 MB.
+- Refused today: `tail` on a file (the message points to the Read tool). Refused in earlier runs: `cat`, `grep`, `find`, file `head`/`tail`, `cat > file <<EOF`, `tee` into `/var/folders`, `env ... /usr/bin/time -l`, recursive `rm`, `env ... bash <script>`, `python3.14 <script>`, a shell `for` loop around test runs.
+- Worked: `mkdir -p`, `git clone`, `git archive | tar -x`, `sed -n`, `rg`, `jq`, `diff -rq`, `df | tail`, `env ... python3 <script>`, `env ... claude ...`, `uv run`, and **inline `python3 - <<'EOF'`**, also to write seed files into `<S>` and to run many cases with a timeout each.
+- Free disk: 70 GB. Recon's scratch root was 531 MB, mostly Python builds.
+
+### The real client, without a login (verified in this recon)
+
+Claude Code 2.1.358 answers with a scratch config, a dummy key and a dead address. The API address is dead, so no prompt can reach a server; other traffic is switched off by a variable, not measured. Run it with `<S>/proj` as the current directory:
+
+```
+env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_OAUTH_TOKEN -u CLAUDECODE HOME=<S>/home CLAUDE_CONFIG_DIR=<S>/home/.claude ANTHROPIC_API_KEY=dummy ANTHROPIC_BASE_URL=http://127.0.0.1:9 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 CLAUDE_CODE_MAX_RETRIES=0 claude -p "/context" --no-session-persistence
+```
+
+With the same prefix:
+
+- **`claude -p "/context"`**, rc 0: model, window (`400k` for the default model), and a table of each memory file, agent and skill that is loaded, with tokens. A skill whose description was dropped shows `< 20`.
+- **Keep `--no-session-persistence` for `/context`.** Without it the client writes a transcript into the seeded home, and `audit_prefix.py` then fails on it ("no usable usage", F#42).
+- **Load the payload:** add `--plugin-dir <S>/payload`. All 13 skills are listed.
+- **See the text that the model gets:** `claude --plugin-dir <S>/payload -p "/claude-checkup:<skill>"` **without** `--no-session-persistence` ends with rc 1 (`ECONNREFUSED`), but the transcript under `<config>/projects/` holds the full skill text with all placeholders filled in (the second `user` row), and an attachment `skill_listing` with the descriptions that the model sees.
+- **SessionStart hooks run** in such a call, and the real record is `{"type":"attachment","attachment":{"type":"hook_success","hookEvent":"SessionStart","content":"..","stdout":"..",...}}`. The shape that the context audit reads is right.
+- **`claude plugin validate <dir>`**, rc 1 on the payload (reserved name, F#41). `claude plugin marketplace add <S>/clone`, `install claude-checkup@claude-checkup`, `disable ...`, `list --json`: rc 0.
+
+Still not possible: any model answer. So model judgment, dashboard, consent and cleanup steps stay `unverified`.
 
 ### Test suite (red on one Python)
 
@@ -53,130 +93,121 @@ From `<S>/clone`, after `mkdir -p <S>/tmp`:
 env HOME=<S>/home TMPDIR=<S>/tmp UV_CACHE_DIR=<S>/uvcache UV_PYTHON_INSTALL_DIR=<S>/uvpy uv run --no-project --python 3.14 --with pytest python -m pytest . -q -p no:cacheprovider
 ```
 
-| Python | Result on 2026-12-27 (macOS) |
-|---|---|
-| 3.14.10, Homebrew build (`/opt/homebrew/opt/python@3.14`, the one that this command picks) | **1 failed, 3140 passed** |
-| 3.14.10, uv-managed build | 3141 passed |
-| 3.15.3 (mise) | 3141 passed |
-| 3.10.22 (uv-managed) | 3141 passed |
-| `/usr/bin/python3` 3.9.6 | 3135 passed (6 fewer cases; this morning's profile explains them as huge-integer parameters that 3.9.6 does not collect) |
+Add `--managed-python` for the uv builds, `--python /usr/bin/python3` for 3.9.6. Results at HEAD (macOS):
 
-- The failure is stable (also alone): `skills/audit-context/scripts/test_audit_context_components.py::test_deeply_nested_transcript_line_is_passed_over`, "DID NOT RAISE RecursionError". Its control line expects `json.loads` to refuse 100,000 nested brackets; that build accepts them. It is a new test of PRD 00020. By reading, the product code is not at fault.
-- `dev/bin/release-checks` was not run (refused, see guards). By reading it is `uv run --with pytest python -m pytest . -q`, so its result depends on the Python that uv picks; `uv python find` in the clone gives a uv-managed 3.15.
-- CI (`.github/workflows/test.yml`): 3.10 and 3.14 on ubuntu-latest, 3.9 on ubuntu-24.04. This branch has no upstream, so CI has not run on it. Its 3.14 result on Linux is not known.
+| Python | Result |
+|---|---|
+| 3.14.10, Homebrew (the one that this command picks) | **1 failed, 3330 passed** |
+| 3.14.11, uv-managed | 3331 passed |
+| 3.15 | 3331 passed |
+| 3.10.22, uv-managed | 3331 passed |
+| `/usr/bin/python3` 3.9.6 | 3325 passed |
+
+- The failure is D#24, unchanged: `test_deeply_nested_transcript_line_is_passed_over`, "DID NOT RAISE RecursionError". A fault of the test, not of the product.
+- `dev/bin/release-checks` was not run by recon. By reading it is `uv run --with pytest python -m pytest . -q`; `uv python find` in the clone gives a uv-managed 3.15, which is green. The review of PRD 00018 records it with exit 0.
+- CI (`.github/workflows/test.yml`): 3.10 and 3.14 on ubuntu-latest, 3.9 on ubuntu-24.04. The branch has no upstream, so CI has not run on it.
 
 ### CLI entry points (run)
 
-All 11 ran from the fresh payload without a traceback: on an empty config with 3.9.6, and on a seeded config (two sessions, hook, two grants, rules, imports, one plugin) with 3.15.3.
+All 12 ran from the fresh payload without a traceback: on an empty config with 3.9.6, and on a seeded config (3 skills, 2 plugins, hooks, deny rules, 2 sessions) with 3.15.3.
 
 | Script | Flags | Empty config | Seeded |
 |---|---|---|---|
+| `audit-authoring/scripts/check_authoring.py` **(new)** | `--config` (the other scripts say `--config-dir`) | rc 0, JSON, 1 INFO | rc 0, 11 findings, all planted |
+| `audit-authoring/scripts/validate_skill.py <skill-dir>` | none | rc 0 on `audit-config` | rc 0 |
 | `audit-config/scripts/audit_config.py` | `--config-dir --project-dir` | rc 0, JSON | rc 0 |
+| `audit-references/scripts/references.py` | `--config-dir --project-dir` | rc 0, JSON | rc 0 |
+| `audit-tombstones/scripts/tombstones.py` | `--register --config-dir --project-dir` | rc 0 | rc 0, "green, 1 tracked" |
 | `audit-filesystem/scripts/audit_filesystem.py` | `--config-dir` | rc 0, JSON | rc 0 |
 | `audit-context/scripts/audit_context.py` | `--config-dir --mcp-tools --context-window` | rc 0, JSON | rc 0 |
 | `audit-sessions/scripts/analyze.py` | `--days --claude-dir --projects-dir` | rc 1, "projects dir not found" | rc 0 |
 | `audit-prefix/scripts/audit_prefix.py` | `--project --budget --history --skip-probe --json-only` | rc 1, "no transcript found" | rc 0 with `--skip-probe --project <S>/proj` |
-| `audit-authoring/scripts/validate_skill.py <skill-dir>` | none | rc 0 on `audit-config` | rc 0 |
-| `audit-references/scripts/references.py` | `--config-dir --project-dir` | rc 0, JSON | rc 0 |
-| `audit-tombstones/scripts/tombstones.py` | `--register --config-dir --project-dir` | rc 0 | rc 0 (no register seeded) |
 | `audit-native-parity/scripts/parity_report.py` | `--config --register --schema --json-only` | rc 0 (real schema download) | rc 0 |
 | `audit-frictions/scripts/audit_frictions.py` | `--days --project --json-only` | rc 1, "no transcript scanned" | rc 0 |
 | `audit-spend/scripts/audit_spend.py` | `--days --budget-prefix --json-only` | rc 1, "no projects scanned" | rc 0 |
 
-`audit-mcp-health` and `audit-claude-config` have no script.
+`audit-mcp-health` and `audit-claude-config` have no script. Writes: `audit_prefix.py` appends to `~/.local/state/claude-checkup/prefix-history.jsonl`; without `--json-only`, frictions and spend write `docs/dev/project-management/audit-results/audit-{frictions,spend}-<date>.md` under the current directory.
 
-Writes: `audit_prefix.py` appends to `~/.local/state/claude-checkup/prefix-history.jsonl` (seen); `tombstones.py` reads `~/.local/state/claude-checkup/tombstones.json`; without `--json-only`, frictions and spend write `docs/dev/project-management/audit-results/audit-{frictions,spend}-<date>.md` under the current directory (seen).
+### Leads from this recon (measured once each; a lane must confirm and judge them)
 
-### What recon saw in the changed code (leads, not verdicts)
+`check_authoring.py`:
 
-- **Context, seeded:** the same config gives `always_loaded` 99 and window 200,000 this morning, 2,185 and 1,000,000 now. Counted now: `rules/*.md`, whole-line `@` imports of the global `CLAUDE.md`, SessionStart output. Still not in the output: a rule in a subfolder, an import inside an imported file, a user agent, a user command. Still counted as always loaded: a memory topic file, and a rule with `paths:` frontmatter (review R18 calls the last one approved design).
-- **Context, pipes:** `settings.json`, `CLAUDE.md`, a rule and the newest transcript as a FIFO are now in `skipped`. A FIFO as a project memory file, a skill or `installed_plugins.json` still hangs (stopped at 5 s).
-- **Validator, slower than this morning:** 64 KB of the line "three backticks + x" takes 9.3 s, against 0.03 s at `3e368a2`; 16 KB takes 0.6 s. Tildes behave the same. The new `_FENCED_BLOCK` pattern is the likely cause. F#36 is still there: 4 KB of `[a](` takes 2.4 s.
-- **Context, limits:** 9,000 rules take 1.0 s and give 1.15 MB of JSON; 8,000 imports that are all skipped take 2.4 s.
+- **L1 Listing budget against the real client.** The audit takes fraction x 200,000 tokens. With 40 skills, 9,280 characters of plain English and fraction 0.01 it warns (`3172 tokens, budget 2000`), while the client lists all 40. With 40 longer descriptions the client drops some at 0.01 **and also when the key is not set**; the audit then says only INFO `listing budget not set`.
+- **L2 Skills that the client never lists count too.** 40 skills with `disable-model-invocation: true`: the client lists 0, the audit warns `3224 tokens, budget 2000`.
+- **L3 A disabled plugin is still checked as "active".** After `claude plugin disable` the client lists 0 of its skills, the audit still scans 13.
+- **L4 Plugin folder.** Version `1.0.0+build.5` (D#3): 0 skills, nothing said. Two scopes (F#24): only the first record. Absolute path as version: the audit scans a skill folder outside the cache.
+- **L5 One odd `prefer_tools.py` ends the whole audit.** `DENY = ` plus 200,000 minus signs: `MemoryError` traceback, rc 1, empty stdout on 3.10, 3.14 and 3.15. `a.b.b...` or `1+1+...` with 200,000 parts: crash, rc -11, on 3.10. Any marketplace can ship a plugin named `aegis`.
+- **L6 Slow line.** One line of code spans of growing length: 80 KB 0.55 s, 321 KB 4.1 s, 1.28 MB 32.7 s. Six other shapes up to 320 KB stayed under 0.2 s.
+- **L7 Silent cases.** A `--config` that does not exist: rc 0, clean (F#23 class). `sudo curl`, `X=1 curl`, `$(curl ..)`, `if curl`, `/usr/bin/curl` and fences marked `shell`, `zsh`, `console` or nothing: no finding. The PRD asks only for the first word in `bash` and `sh` fences, so judge the text of the report, not the scope.
+- **L8 Fix text.** For a plugin skill the fix is `chmod +x <path in the plugin cache>`; SKILL.md says not to edit the cache.
 
-### Release payload
+Elsewhere:
 
-- `build-payload --out <S>/payload` is rc 0: 47 files. Differences to the committed `dist/`: `CHANGELOG.md`, `lib/frontmatter.py`, `validate_skill.py`, `audit-context/SKILL.md`, `audit_context.py`, `analyze.py`. No file is missing or extra.
-- This is by design until the release: PRD 00021 rebuilds `dist/` only there, and no test compares the two.
-- `dev/bin/release-build` only calls `build-payload` in its own repo. Run it, or `build-payload` without `--out`, only in a clone.
+- **L9 "Never drop" rule (R7), now measured.** The model reads "Never drop a hit whose path starts with `/private/.../payload`", but the finding title holds the literal `${CLAUDE_PLUGIN_ROOT}/...`.
+- **L10 Discovery commands.** `rg --files` obeys ignore files: with `~/.claude` as a git repository and `.gitignore` = `*` plus `!skills/`, the plugin command prints nothing (with `plugins/` alone it still works). `rg -L` lists `skills/group/inner/SKILL.md`; the client and the script do not count such a skill.
+- **L11 Config audit in the home folder.** With the home folder as current directory, each permission finding comes twice, and each settings key gets LOW `project key '...' duplicates the global value`: it compares `settings.json` with itself.
+- **L12 Changelog.** "a named pipe ... no longer hangs the check script" is under Fixed, but the script is new in this release (class of F#64 and D#25).
+- **F#77 looks fixed:** the client expanded all 13 skills, no placeholder was left, and every absolute path in the text exists.
 
-### Plugin install (works locally; validator fails)
+### Release payload and install
 
-With `HOME=<S>/inst CLAUDE_CONFIG_DIR=<S>/inst/.claude`, Claude Code 2.1.358:
-
-- `claude plugin marketplace add <S>/clone`, then `claude plugin install claude-checkup@claude-checkup`: rc 0. `claude plugin list --json` shows `readFromFolder` = `<S>/clone/dist/claude-checkup`. So an install from an unprepared clone gives the stale payload.
-- `claude plugin validate <S>/payload` is rc 1 (reserved name, F#41).
-- The main install route of the README points to the repo root, not to `dist/` (F#78, PRD 00037).
-- Not repeated since this morning: the upgrade from `v0.2.2`.
-
-### Merge with master (product files merge cleanly)
-
-Local `master` (`7121f2c`, 38 commits ahead of `origin/master`) holds the finished PRDs 00029 and 00031, which `<T>` lacks. In a second clone, `git merge origin/master` stopped with conflicts only under `docs/dev/project-management/` (autopilot metrics, `meta/project-capsule.md`). The product files merged by themselves, and the merged tree passed 3151 tests on 3.15.3. Use `git --git-dir=<S>/merged/.git --work-tree=<S>/merged merge ...` with the lane identity, and leave the merge unfinished.
-
-### Skills in a live session (not established)
-
-This morning `claude --plugin-dir ... -p "reply ok"` under a scratch config gave "Not logged in", rc 1. Not repeated. The real login was not used. So no SKILL.md behavior (model judgment, dashboard, consent and cleanup steps, MCP rubric) can be verified here.
-
-### Release tooling
-
-`dev/bin/release` was **not run** and must not be: it pulls `../claude-plugins` and starts the shared release script.
+- `build-payload --out <S>/payload` is rc 0. That the committed `dist/` lags is by design until the release (PRD 00021), and no test compares the two. `dev/bin/release-build` only calls `build-payload` in its own repo: run it only in a clone.
+- Install into a scratch config from the clone with a rebuilt `dist/`: rc 0, and `check_authoring.py` on that install gives 13 skills and no finding but the INFO.
+- Local `master` is an ancestor of HEAD (0 behind, 26 ahead). No merge probe is needed.
+- `dev/bin/release` was **not run** and must not be: it pulls `../claude-plugins` and starts the shared release script. No push, no network writes.
 
 ### Browser, dev server, database
 
-- No browser surface: the only tracked web asset is `.herdr/icon.svg`; no HTML, JS, `package.json` or web server; `python3` has no `playwright` module.
-- No dev server, no listening port, no database. Persisted state: prefix history, tombstone register, Markdown reports, and an undo journal and trash root that the model writes, not a script.
+- No browser surface: no tracked HTML, JS, TS, CSS or `package.json` (the only web asset is `.herdr/icon.svg`), no web server. `python3` has no `playwright` module. Browser builds exist in the user's Playwright cache, but the project has nothing to open in them.
+- No dev server, no port, no database. Persisted state: prefix history, tombstone register, Markdown reports, and an undo journal and trash root that the model writes, not a script.
 
 ### External services
 
 | External | Used by | Reachable |
 |---|---|---|
-| `claude -p` / Anthropic API | `audit_prefix.py` probe, every skill | no (not logged in under scratch) |
+| Anthropic API | `audit_prefix.py` probe, model steps of every skill | no; the client itself works, see above |
 | `https://www.schemastore.org/claude-code-settings.json` | `parity_report.py` default run | yes (rc 0); `--schema <file>` works offline |
 | `claude --version` | `parity_report.py` | yes |
 | Live MCP tool list | `audit-mcp-health`, `audit-context --mcp-tools` | no |
-| warden: `<config>/warden-audit.jsonl`, `/warden:review-decisions` | `audit-config`, orchestrator | file can be faked; the command was not tried |
-| `jq` | `audit-mcp-health`, `audit-frictions` SKILL.md | yes |
-| PyYAML (reference parser for a lane, not used by the product) | - | yes: installed for `python3`, and through `uv run --with pyyaml` |
+| warden log `<config>/warden-audit.jsonl` | `audit-config` | file can be faked |
+| `rg`, `jq` | authoring skill; MCP and frictions skills | yes |
+| PyYAML (reference parser for a lane) | - | yes, in `python3` |
 | `../claude-plugins`, GitHub, CI | release | not used |
 
 ### Defects that PRDs own
 
-If you meet one, name the PRD and move on.
-
-- **Done on local `master`, not in `<T>`:** 00029 (tombstone candidates in nested commands); 00031 (shell commands in reference pointers; and `audit_config.py` refuses a settings file that is a pipe, the config-settings row of F#16).
-- **On hold:** 00018 (path of `conventions.md`, F#77; `Glob` in the authoring skill; `CLAUDE.md` advice in the sessions skill; missing authoring checks); 00037 (central marketplace source, F#78).
-- **Backlog:** 00017 (apply layer for findings). A feature; it owns no F# finding.
-- **Done here, so no owner any more for what is left:** 00020 (the rest of F#11 and F#32) and 00033 (F#37 and F#62 were never in it).
+- **On hold:** 00037 (central marketplace source, F#78), 00017 (apply layer), 00010 (routing skill). Name the PRD and move on.
+- **Done, so no owner for what is left:** 00018, 00020, 00029, 00031, 00033.
 
 ## Per-specialist strategy
 
-Each lane follows "Lane setup" and "Scope rule" above and runs the scripts of `<S>/payload`.
+Each lane follows "Lane setup" and "Scope rule" and runs the scripts of `<S>/payload`.
 
 | Specialist | Verdict | Tactics or reason |
 |---|---|---|
-| walter | armed | (1) Context audit as a user journey, `<S>/morning` against `<S>/payload` against a hand count: F#11 (what is still left out: rules in subfolders, imports in imported files and in rules, imports inside a sentence, user agents and commands, the project `CLAUDE.md`), F#32 (plugin set to `false`, memory topic files); a rule that is also imported (counted once?); import of a missing file; newest transcript from another project, from a resumed session (several SessionStart rows), and with none; window from `model` with and without `[1m]`, from `settings.local.json`, and with `--context-window` 0, negative and 500000. (2) Skill validator as a user journey: TODO in inline code, in a fence, in an indented block, in a fence that never closes, between two fences, and a real TODO beside each; F#37 and F#38; the stray lines `-1`, `--flag`, `?query`, `:text`; all 13 skills of the payload must pass. (3) `analyze.py` with `grep` and `find` calls: titles name `rg` and `rg --files`, counts equal this morning's. (4) New journeys: context, prefix (`--skip-probe`) and spend on one seeded home: do their numbers for the same files agree or contradict each other? Audit, follow the advice (trim a rule, remove an import), audit again: does the number move as told? All 11 CLIs with a config path that holds a space and non-ASCII letters, with CRLF files, and under `LC_ALL=C`. |
-| heidi | armed | Integration only, no db. (1) Bad-input matrix for the new readers of `audit_context.py`: `settings.json`, `CLAUDE.md`, a rule, an import, the newest transcript, and the folders `rules/`, `projects/`, one project, one `memory/`; each unreadable, not UTF-8, FIFO, folder in place of a file, dead link, link loop. Re-check F#16 (context rows; authoring row: FIFO as `SKILL.md`), F#20, F#23 and F#46 for the context audit only. Set a timeout; restore modes after `chmod 000`. (2) The stated limits at the border: 5 MB per file, 20 MB per run, 200 MB transcript, 10,000 entries (is the newest transcript or `MEMORY.md` lost behind the cap, and does the output say so?). (3) Contracts: the `audit-context` SKILL.md text on `skipped`, window and totals against real output; orchestrator Step 5, which calls every `skipped` entry "not read", against a truncated folder and a skipped `settings.json`; exit code and streams of the validator (F#38). (4) One header, three readers: `typed_fields` (validator), `fields` (sessions, references) and PyYAML as the reference, over the closer-line and stray-line shapes of PRD 00033 and close variants: where does a bad field go unreported? Include F#37 and F#62. (5) The merged tree (see "Merge with master"): build its payload, run the 11 CLIs, compare with `<S>/payload` on one seeded home. (6) `CLAUDE_CONFIG_DIR` and `--config-dir`, relative and through a link, with imports and rules: same totals, nothing counted twice? |
-| judy | unarmed | No browser surface: the tracked files hold no HTML, JS or server (only `.herdr/icon.svg`), and there is no Playwright module. Output is CLI text or JSON and model-written text. |
-| wendy | armed | (1) The six new `[Unreleased]` entries (`git -C <T> diff 3e368a2 HEAD -- CHANGELOG.md`), each run on `<S>/old`, `<S>/morning` and `<S>/payload`: is it true now, and did 0.2.2 have the problem that "Fixed" describes (the class of F#64)? Re-check F#62 and the changelog line of F#16 (a settings file that is a pipe). (2) The red test on Homebrew Python 3.14: confirm it, and say what it means for the CI 3.14 job and for `release-checks`; do not claim a CI result. (3) Text against behavior: `audit-context` SKILL.md (limits, window rule, "do not pass it by default"), `--help`, the `note` field, and the README row. (4) Version truth: the same version 0.2.2 now means three contents (tag, stale `dist/`, repo root). Show what each install route gives a user today; F#78 and PRD 00021 own the causes, so report only an effect that they do not name. (5) Release rehearsal in a clone: rebuild `dist/`, raise the version in all manifests, upgrade an installed 0.2.2: does the cache hold the new context audit? Never run `dev/bin/release`. Do not repeat F#25, F#40, F#41, F#58 to F#61, F#63. |
-| peggy | armed | Synthetic data in `<S>`, at least three sizes per probe, `<S>/morning` against `<S>/payload`, wall time and peak memory measured inside a Python script (`time.perf_counter`, `resource.getrusage(RUSAGE_CHILDREN)`), a timeout on every run. (1) The new fence pattern of `validate_skill.py`: opening fences that never close (backticks, tildes, in lists and quotes), growth order, and the size at which a realistic skill (500 lines, one fence left open; many good fences) gets slow. Re-check F#36 and say whether the change moved it. (2) `audit_context.py`: newest transcript of 1, 50 and 199 MB, one single line of 100 MB, and many SessionStart rows; thousands of projects with many transcripts (each is examined to find the newest); 1,000 to 10,000 rules; thousands of skipped imports (the skipped list is searched for each entry); output bytes, F#34 context half. (3) New: total time and memory of all 11 CLIs on one large but realistic home, to see which audit dominates the full run. Do not repeat F#35, F#65, F#70 to F#76. |
-| trudy | armed | Seeded scratch config only, fake secrets only. (1) New file readers of `audit_context.py`: imports and linked rules that point outside the config folder (absolute, `~`, `..`, device files, a planted fake secret file): is anything beyond a word count and the path printed? Tokens, line breaks and terminal codes in import targets and rule names, as they reach `label` and `skipped`; a transcript that is a link; hostile JSON in `settings.json` and in transcript lines. (2) The validator on an untrusted skill: link targets that leave the skill folder (the new warning prints path and system error: does it tell which files exist?), line breaks or terminal codes in a link that forge an `[OK]` or `[ERROR]` line, input that stalls it (peggy measures; you show that a small hostile skill is enough). (3) Header smuggling after PRD 00033: a header where YAML sees a field such as `hooks` or `allowed-tools` but the validator does not report it, above all in the indented lines after a closing bracket; compare with PyYAML. (4) New: `parity_report.py` with a hostile `--schema` file, and `installed_plugins.json` with versions or names that hold `..`, against the context, config, filesystem and sessions audits. Do not repeat F#1 to F#8, F#26 to F#31, F#65 to F#69. |
+| walter | armed | (1) The authoring audit as a user journey with `check_authoring.py`: seed 10 to 15 realistic skills (tables of contents, examples in code, paths of the user's own repo, paths of another skill, links with `:12` and `#part`, `./scripts/x.sh`, script names with a space, numbered lists with indented fences, a script without a shebang). Count true and false findings per check. Then follow each `fix` and run again: does the finding go away, and does the skill work? (2) L1 and L2 against the real client: 10, 40 and 150 skills; fraction unset, 0.005, 0.01, 0.02; models with a 200k and a 400k window; descriptions in English and in Japanese; the key in `settings.local.json` and in project settings. State when the warning is right, false or missing. (3) L3 with a disabled plugin, and with a plugin that is enabled only in one project. (4) L11: run all scripts from the home folder and from a project; which results change, and would the advice harm the settings? (5) References audit after PRD 00031 as a journey: one hook written in shell form and in exec form, with quotes, `&&`, `env`, a `.py` argument and a plain path that holds a space: same scripts listed? B#2 is known. |
+| heidi | armed | Integration only, no db. (1) Bad-input matrix for `check_authoring.py`: `settings.json`, `installed_plugins.json`, `SKILL.md`, a file in `scripts/`, `prefer_tools.py`, and the folders `skills/`, one skill, `scripts/`, `plugins/cache/`; each unreadable, not UTF-8, FIFO, folder in place of a file, dead link, link loop, empty. Set a timeout; restore modes after `chmod 000`. Which cases give no note at all? RR2 and RR3 are known. (2) F#16 again: config audit with a pipe as `settings.json`, `settings.local.json`, `.claude.json`, `.mcp.json`, `CLAUDE.md` and warden log; check script with a pipe as `CHANGELOG.md` and as a script. (3) F#24 and D#3 in the new caller (L4), with real installs by `claude plugin install`; plugins whose skills are in another folder (`skills` key in `plugin.json`). (4) One skill, two scripts and the client: where do `validate_skill.py`, `check_authoring.py` and `/context` disagree on what exists, loads or is described? (5) Text against output: the SKILL.md step, L8, L9 and L10; F#57 with `CLAUDE_CONFIG_DIR` set; the orchestrator's use of the new JSON (INFO findings only: does its status rule say PASS or INFO?). (6) Deny words against the real rule: which instructions does the seeded aegis-shaped hook name but the script miss, and the reverse, within `bash` and `sh` fences? (7) Tombstones after PRD 00029: false survivors (URLs, `sed` expressions, JSON in arguments) on 20 to 30 realistic hooks, `<S>/prev` against `<S>/payload`. |
+| judy | unarmed | No browser surface: the tracked files hold no HTML, JS or server, and nothing listens on a port. Output is CLI text or JSON and model-written text. |
+| wendy | armed | (1) The 11 new `[Unreleased]` lines (`git -C <T> diff b0635578 HEAD -- CHANGELOG.md`), each run on `<S>/old`, `<S>/prev` and `<S>/payload`: is it true now, and did 0.2.2 have the problem that "Fixed" describes? L12; F#64 and D#25 are known for older lines. (2) F#77: all 13 skills in the client (method above), and the same from an installed copy; also a skill opened by reading the file, where placeholders stay literal. (3) Docs: README row of `audit-authoring` (R20 is known: report only a wrong statement), `--help` and docstring of the new script, `--config` against `--config-dir`, `reference/conventions.md` against the new output (severity scale, `fix` empty on INFO). (4) Release rehearsal in a clone: rebuild `dist/`, raise the version in all manifests, upgrade an installed 0.2.2; the cache must hold `check_authoring.py`, and the skill must find it. (5) Python support: the new script on 3.9.6 and 3.10 with the seeds of the other lanes. Do not repeat F#25, F#40, F#41, F#58 to F#61, F#63, D#20, D#24, D#27. Never run `dev/bin/release`. |
+| peggy | armed | Synthetic data in `<S>`, at least three sizes per probe, wall time and peak memory measured inside a Python script (`time.perf_counter`, `resource.getrusage(RUSAGE_CHILDREN)`), a timeout on every run. (1) `check_authoring.py`: 100, 1,000 and 5,000 skills; one skill with 1,000, 10,000 and 50,000 files in `scripts/` (nested, not executable); 100, 1,000 and 10,000 path words; thousands of cached plugins; SKILL.md of 1, 10 and 50 MB; output bytes with many findings. (2) L6: growth order, and the smallest file that takes 10 s. Try the other patterns as well (`_COMMENT`, `_FENCE`, `_path_word`, `_BLANKET` on a long deny rule). (3) `tombstones.py` after PRD 00029, `<S>/prev` against `<S>/payload`: nested quotes and long hook commands up to the 4,096-character limit (`MAX_COMMAND`), 100 to 2,000 hooks, 1 to 200 register entries. (4) `hook_commands.py`: many exec-form hooks with long arguments; B#3 is known. (5) Share of the new script in a full audit on one realistic home (50 skills, 20 plugins). Do not repeat F#35, F#36, F#65, F#70 to F#76, D#7. |
+| trudy | armed | Seeded scratch config only, fake secrets only. (1) `check_authoring.py` on untrusted plugins: L5 (smallest input, each Python; can a plugin hide other findings by ending the audit?), a second plugin named `aegis` that adds or replaces deny words, L4 with `..` and absolute versions, links that leave the skill folder (`scripts/` as a link to `/`, link loops), dead-path words with `..` that show whether a file exists elsewhere. (2) What the output carries: control characters, very long words, fake finding text and instructions to the model in path words, script names and plugin names; `shlex.quote` in the `chmod` fix with odd names (run it in scratch only); is a token in a path word printed? (3) `hook_commands.py` after PRD 00031: which argument shapes still print a secret in a pointer title (the changelog says that inline values are gone)? `--out=VALUE/b.sh` is known. (4) `tombstones.py`: does the wider candidate set print more of a hook command than before? C#2 is known. (5) `audit_config.py`: device files, links to `/dev/zero`, sockets and links to pipes as settings and MCP files. Do not repeat F#1 to F#8, F#26 to F#31, F#65 to F#69, D#3, D#8 to D#10. |
 
 ## Mocking strategy
 
 Everything probed this way reports `mocked`, never `verified`.
 
-- `claude -p`: a Python executable named `claude` in `<S>/bin/stub`, put first on `PATH`. It writes one JSONL row `{"type":"assistant","message":{"role":"assistant","usage":{..}}}` to `<config>/projects/<P of the cwd>/probe.jsonl`. It worked this morning. The scope rule needs it only for a new prefix journey.
-- `claude --version` (parity): the same stub, for old-version and failure cases.
+- Model answers: not mocked. Use the real client for what it loads and expands; what the model then does stays `unverified`.
+- `claude -p` probe of the prefix audit: a Python executable named `claude` in `<S>/bin/stub`, first on `PATH`, that writes one JSONL row `{"type":"assistant","message":{"role":"assistant","usage":{..}}}` to `<config>/projects/<P of the cwd>/probe.jsonl`. Needed only for a new prefix journey.
 - Settings schema: `--schema <S>/schema.json` with a small `{"properties": {...}}`. A run without `--schema` uses the real network and is not mocked.
-- warden log: `<S>/home/.claude/warden-audit.jsonl`, rows `{"ts": .., "cmd": .., "decision": "allow"}` (shape from `skills/audit-config/scripts/test_checks.py`).
-- MCP servers: fake `.claude.json`, `.mcp.json` and plugin manifests with inert commands. `--mcp-tools N` for `audit_context.py`. Live tool matching cannot be mocked.
-- Seeded config and transcript files are inputs, not mocks. Claims about real record shapes, the SessionStart attachment among them, rest on the test fixtures: say so in the finding.
-- Which files Claude Code itself loads at start (nested imports, rules in subfolders, `paths:` rules) cannot be observed here without a login. State the source of such a claim, or mark it `unverified`.
+- aegis: a seeded plugin with a `DENY` dict. The script reads it as a file, so it counts as input. A claim about the installed aegis needs its real source; the real `~/.claude` is off limits.
+- warden log: `<S>/home/.claude/warden-audit.jsonl`, rows `{"ts": .., "cmd": .., "decision": "allow"}`.
+- MCP servers: fake `.claude.json`, `.mcp.json` and plugin manifests with inert commands; `--mcp-tools N` for the context audit.
+- Seeded config, skills and transcripts are inputs, not mocks.
 - `/warden:review-decisions`, GitHub, CI, release script: not mocked; out of scope.
 
 ## Authoring assignments
 
-Durable tests are worth it for the Python surface only, under pytest (command above): `skills/*/scripts/` beside the existing `test_*.py` files, `lib/tests/`, and `dev/tests/` for the payload. First candidates: a time limit for `validate_skill.py` on fences that never close and on unclosed links; the red control line of `test_deeply_nested_transcript_line_is_passed_over`, which must not depend on the Python build; `audit_context.py` with a FIFO as a memory file, a skill and the plugin list. Tests must pass on Python 3.9, 3.10 and 3.14 with stdlib only. Name helper modules `test_*_fixtures.py`, or the payload ships them. No test that the committed `dist/` equals a fresh build: PRD 00021 lets it lag until the release. No durable tests for SKILL.md behavior beyond the text-contract tests in `lib/tests/`: there is no runner for model behavior. The master authors, on a branch, after the lanes report.
+Durable tests are worth it for the Python surface only, under pytest (command above): `skills/*/scripts/` beside the existing `test_*.py` files, `lib/tests/`, and `dev/tests/` for the payload. First candidates, all for `check_authoring.py` (in `test_authoring_checks.py` or `test_authoring_run.py`): a `prefer_tools.py` that the parser cannot take (L5: rc 0 and one INFO), a time limit for one long line of code spans (L6), a disabled plugin and a version with `+` (L3, L4). Open from the last run: the control line of `test_deeply_nested_transcript_line_is_passed_over` (D#24). Tests must pass on Python 3.9, 3.10, 3.14 and 3.15 with stdlib only. Name helper modules `test_*_fixtures.py`, or the payload ships them. No test that the committed `dist/` equals a fresh build (PRD 00021). No durable tests that need the real client: CI does not have it. The master authors, on a branch, after the lanes report.
 
 ## Pins and vetoes
 
@@ -187,4 +218,4 @@ Authorization: not asserted
 ## Freshness stamp
 
 - Recon date: 2026-12-27
-- Target HEAD: b0635578f56ee9057928beb038c9e783e6720531
+- Target HEAD: 9c1eb7728c44ab6a2ac0c430a7d49a4945491218
