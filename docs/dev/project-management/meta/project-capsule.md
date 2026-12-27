@@ -18,9 +18,12 @@ Generated: 2026-12-27
 
 ## Active Work
 
-### Batch 202612271510 (active)
-- wip: 00021-exclude-dev-files-from-plugin-payload-v1 (one open task: merge `feature/payload-release-wiring`; a dry-run merge on b6515ff has no conflict)
-- [ ] backlog: 00029, 00031, 00033, then 00017 (after 00029), 00018 and 00020 (after 00033)
+### Batch 202612271510 (complete; 1 done, drained)
+- [x] 00021-exclude-dev-files-from-plugin-payload-v1 (2 cycles; 1 high finding deferred to hold stub 00037)
+- [ ] 00029, 00031, 00033: in prds/wip of their own worktrees
+- [ ] backlog: 00017 (after 00029), 00018 and 00020 (after 00033); none eligible
+
+Observations: before the claude-plugins marketplace switch, `validate-versions.mjs` there must accept `git-subdir` with `path` (stub 00037). `mint-stubs` does not see PRD numbers in other worktrees or in history.
 
 ### Batch 202612251821 (complete; 7 done, 4 stalled; the hold and backlog lines below show the state at batch end)
 - [x] 00023-fix-python-39-crash-and-false-mcp-disconnects-v1 (1 cycle, fast-track)
