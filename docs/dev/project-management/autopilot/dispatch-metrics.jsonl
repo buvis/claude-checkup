@@ -1143,3 +1143,5 @@
 {"id":"de25b336","kind":"pat","task":"6","queued_at":1798399699,"prompt_bytes":6280}
 {"id":"de25b336","ended_at":1798399964,"elapsed_s":null,"outcome":"ok","detail":"closed-by: artifact"}
 {"kind":"handoff","site":"review","edge":"leave","at":1798399964,"phase":"done","prd":"00020-fix-false-sessions-context-authoring-signals-v1.md"}
+{"kind":"handoff","site":"done","edge":"resume","at":1798399985,"phase":"done","prd":"00020-fix-false-sessions-context-authoring-signals-v1.md"}
+{"kind":"handoff","site":"done","edge":"leave","at":1798400013,"phase":"done","prd":"00020-fix-false-sessions-context-authoring-signals-v1.md"}

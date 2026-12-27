@@ -18,10 +18,11 @@ Generated: 2026-12-27
 
 ## Active Work
 
-### Batch 202612271910 (running, worktree `feature/00033-close-frontmatter-confinement-gaps`)
+### Batch 202612271910 (complete; 2 done, drained; worktree `feature/00033-close-frontmatter-confinement-gaps`)
 - [x] 00033-close-frontmatter-confinement-gaps-v1 (1 cycle, full lane, no critical/high): three HIGH review-2 findings of PRD 00026 in `lib/frontmatter.py` and `validate_skill.py`
 - hold: 00018-fix-audit-accuracy-and-add-dimensions-v1 (stalled, plan_expansion: its PRD tree omits CHANGELOG.md and six newer skills' SKILL.md; reviewed design is reusable; 00017 still waits for 00029)
-- [ ] 00020-fix-false-sessions-context-authoring-signals-v1 (wip; design reused)
+- [x] 00020-fix-false-sessions-context-authoring-signals-v1 (1 cycle, full lane; design reused)
+- backlog: 00017 (waits for 00029 in done/)
 - Observations: `dev/bin/release-checks` prints no PASS/FAIL line; Carl was unavailable (`gemini-3.8-flash` not on copilot)
 - `dist/claude-checkup/` is regenerated only by `dev/bin/release-build`; no test compares its bytes with the committed sources, and PRD 00033 does not list it
 
