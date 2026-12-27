@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import fnmatch
 import json
 import os
@@ -207,6 +208,67 @@ def test_payload_has_every_skill_module_and_the_conventions(payload):
     }
     assert needed
     assert sorted((needed | {"reference/conventions.md"}) - built) == []
+
+
+def imported_names(path):
+    """Every dotted-name part that the import statements of one file mention."""
+    dotted = []
+    for node in ast.walk(ast.parse(path.read_bytes(), filename=str(path))):
+        if isinstance(node, ast.Import):
+            dotted += [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            dotted += [node.module or "", *(alias.name for alias in node.names)]
+    return {part for name in dotted for part in name.split(".") if part}
+
+
+def repo_importers():
+    """Module name -> repo files that import it, the committed payload aside."""
+    listing = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    importers = {}
+    for name in listing.split("\0"):
+        if name.endswith(".py") and not name.startswith("dist/"):
+            if (ROOT / name).is_file():
+                for module in imported_names(ROOT / name):
+                    importers.setdefault(module, set()).add(name)
+    return importers
+
+
+def is_test_side(name):
+    base = Path(name).name
+    return base == "conftest.py" or fnmatch.fnmatch(base, "test_*.py")
+
+
+def is_program(path):
+    """True for a script with a __main__ block: it is run, not only imported."""
+    return any(
+        isinstance(node, ast.If)
+        and isinstance(node.test, ast.Compare)
+        and getattr(node.test.left, "id", None) == "__name__"
+        and getattr(node.test.comparators[0], "value", None) == "__main__"
+        for node in ast.parse(path.read_bytes()).body
+    )
+
+
+def test_payload_ships_no_module_that_only_tests_and_conftest_import(payload):
+    _, _, built = payload
+    importers = repo_importers()
+    shipped = [
+        name for name in built if name.endswith(".py") and not is_program(ROOT / name)
+    ]
+    imported = {
+        name: all(map(is_test_side, importers[Path(name).stem]))
+        for name in shipped
+        if Path(name).stem in importers
+    }
+    # Guard against a vacuous pass: production imports must be seen at all.
+    assert not all(imported.values()), "no shipped module has a production importer"
+    assert sorted(name for name, test_only in imported.items() if test_only) == []
 
 
 def test_payload_marker_has_the_exact_text(payload):
