@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **audit-authoring**: a new check script reports paths a personal or active plugin skill names in its code but that do not exist, and a `CHANGELOG.md` kept inside a skill folder.
 - **audit-prefix**: measure the boot prefix of a fresh session against a token budget and get warned when it grows; a first run only records the baseline.
 - **audit-mcp-health**: each configured MCP server now gets a keep, replace or drop recommendation with the failing prong, a substitute and a reason; nothing is removed.
 - **audits**: cleanups you approve now disable items or move them to a dated trash folder instead of deleting them, back up settings files before an edit, and log each action with its undo command.
