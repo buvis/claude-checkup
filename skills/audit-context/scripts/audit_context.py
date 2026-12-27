@@ -262,12 +262,12 @@ def _import_targets(text: str) -> list[str]:
     return targets
 
 
-def _memory_extras(config: Path, claude_md_text: str | None,
+def _memory_extras(config: Path, claude_md_text: str | None, project_memory: list[Path],
                    skipped: list[str]) -> list[Component]:
     """Count the rules and the global CLAUDE.md imports that no other component covers."""
     from tokens import prose_tokens
 
-    covered = [config / "CLAUDE.md", *_project_memory(config, skipped)]
+    covered = [config / "CLAUDE.md", *project_memory]
     seen = {_resolve(path, Path(), skipped) for path in covered}
 
     rules = [f"rules/{path.name}" for path in _list_dir(config / "rules", skipped)
@@ -356,10 +356,11 @@ def run(config: Path, mcp_tools: int, window: int | None = None) -> dict:
     if claude_md_text is not None:
         components.append(Component(
             "~/.claude/CLAUDE.md", "memory", ALWAYS, prose_tokens(len(claude_md_text.split()))))
-    for path in _project_memory(config, skipped):
+    project_memory = _project_memory(config, skipped)
+    for path in project_memory:
         label = path.relative_to(config / "projects").as_posix()
         components += _prose(label, "memory", ALWAYS, path, skipped)
-    components += _memory_extras(config, claude_md_text, skipped)
+    components += _memory_extras(config, claude_md_text, project_memory, skipped)
     components += _session_start_output(config, skipped)
     for skill in sorted(config.glob("skills/*/SKILL.md")):
         components += _authored(f"skill:{skill.parent.name}", "user-skill", skill, skipped)
