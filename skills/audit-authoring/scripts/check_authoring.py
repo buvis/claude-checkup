@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ast
+import json
 import os
 import re
 import shlex
@@ -35,6 +37,10 @@ _PREFIXES = (
     "reference/",
     "assets/",
 )
+# A settings deny entry that blocks every use of one command word.
+_BLANKET = re.compile(r"Bash\(([^\s:()*]+)(?::\*| \*|\*)\)")
+# Escapes and quoted strings are consumed so that only a bare `#` is captured.
+_COMMENT = re.compile(r"""\\.|'[^']*'|"(?:\\.|[^"\\])*"|((?<!\S)#)""")
 
 
 def _body(skill_dir: Path) -> list[tuple[int, str]]:
@@ -209,4 +215,144 @@ def non_executable_scripts(
                 audit="authoring",
             )
         )
+    return found
+
+
+def _note(title: str, file: Path) -> Finding:
+    from findings import Finding
+
+    return Finding(severity="INFO", title=title, file=str(file), audit="authoring")
+
+
+def _read_settings(config: Path) -> object:
+    """Parsed settings.json: {} if it is missing, None if it cannot be read."""
+    try:
+        return json.loads((config / "settings.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, RecursionError):
+        return None
+
+
+def _settings_words(settings: object) -> list[str] | None:
+    """Words the blanket deny rules block; None if the shape is wrong."""
+    if not isinstance(settings, dict):
+        return None
+    permissions = settings.get("permissions", {})
+    if not isinstance(permissions, dict):
+        return None
+    deny = permissions.get("deny", [])
+    if not isinstance(deny, list):
+        return None
+    matches = (_BLANKET.fullmatch(rule) for rule in deny if isinstance(rule, str))
+    return [match[1] for match in matches if match]
+
+
+def _deny_table(hook: Path) -> tuple[list[str], bool]:
+    """Literal keys of the hook's DENY dict, and whether that is all of it."""
+    try:
+        tree = ast.parse(hook.read_text(encoding="utf-8"))
+    except (SyntaxError, ValueError, RecursionError, OSError):
+        return [], False
+    table = None
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            targets = node.targets
+        elif isinstance(node, ast.AnnAssign):
+            targets = [node.target]
+        else:
+            continue
+        if any(isinstance(t, ast.Name) and t.id == "DENY" for t in targets):
+            table = node.value
+    if not isinstance(table, ast.Dict):
+        return [], False
+    words = [
+        key.value
+        for key in table.keys
+        if isinstance(key, ast.Constant) and isinstance(key.value, str)
+    ]
+    return words, len(words) == len(table.keys)
+
+
+def deny_words(config: Path) -> tuple[dict[str, str], list[Finding]]:
+    """Command words that settings or aegis deny, each with its source, and notes."""
+    from plugins import enumerate_plugins, read_installed_plugins
+
+    notes: list[Finding] = []
+    listed = _settings_words(_read_settings(config))
+    if listed is None:
+        title = "settings.json unreadable; its deny rules are not checked"
+        notes.append(_note(title, config / "settings.json"))
+    words = dict.fromkeys(listed or [], "settings")
+    cache = config / "plugins" / "cache"
+    for info in enumerate_plugins(cache, read_installed_plugins(config)):
+        if info.name != "aegis" or info.active_version is None:
+            continue
+        hook = info.cache_dir / info.active_version / "hooks" / "prefer_tools.py"
+        table, complete = _deny_table(hook)
+        if not complete:
+            title = "aegis deny table unreadable; only settings deny rules are checked"
+            notes.append(_note(title, hook))
+        for word in table:
+            both = words.get(word, "aegis") != "aegis"
+            words[word] = "settings and aegis" if both else "aegis"
+    return words, notes
+
+
+def _uncommented(line: str) -> str:
+    """The line up to its shell comment, if it has one."""
+    for match in _COMMENT.finditer(line):
+        if match[1]:
+            return line[: match.start()]
+    return line
+
+
+def _commands(skill_dir: Path) -> Iterator[tuple[int, str]]:
+    """Logical lines of bash and sh fences, numbered by their first line."""
+    start = last = 0
+    joined = ""
+    for number, language, line in _scan(skill_dir):
+        if language not in ("bash", "sh"):
+            continue
+        # A gap in the numbering is a fence end: nothing joins across it.
+        if joined and number != last + 1:
+            yield start, joined
+            joined = ""
+        if not joined:
+            start = number
+        last = number
+        text = _uncommented(line)
+        if text.endswith("\\"):
+            joined += text[:-1]
+            continue
+        yield start, joined + text
+        joined = ""
+    if joined:
+        yield start, joined
+
+
+def denied_instructions(skill_dir: Path, deny_words: dict[str, str]) -> list[Finding]:
+    """Commands in shell fences whose first word is denied."""
+    from findings import Finding
+
+    found: list[Finding] = []
+    for number, command in _commands(skill_dir):
+        for segment in re.split(r"\|\||&&|\||;", command):
+            word = next(iter(segment.split()), "")
+            if word not in deny_words:
+                continue
+            source = deny_words[word]
+            fix = "use a form the rule allows"
+            if word in ("head", "tail") and "aegis" in source:
+                fix += "; newer aegis allows head/tail after a pipe with no file operand"
+            found.append(
+                Finding(
+                    severity="MEDIUM",
+                    title=f"instruction runs {word}, denied by {source}",
+                    fix=fix,
+                    file=str(skill_dir / "SKILL.md"),
+                    line=number,
+                    audit="authoring",
+                )
+            )
     return found
