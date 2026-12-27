@@ -105,7 +105,14 @@ skills/
 ├── audit-config/SKILL.md              # R1
 ├── audit-context/SKILL.md             # R1
 ├── audit-filesystem/SKILL.md          # R1
+├── audit-frictions/SKILL.md          # R1
+├── audit-native-parity/SKILL.md      # R1
+├── audit-prefix/SKILL.md             # R1
+├── audit-references/SKILL.md         # R1
+├── audit-spend/SKILL.md              # R1
+├── audit-tombstones/SKILL.md         # R1
 └── audit-sessions/SKILL.md            # R7
+CHANGELOG.md                          # one entry per user-visible fix
 ```
 
 ### Module: check_authoring

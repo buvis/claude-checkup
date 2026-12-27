@@ -4,6 +4,8 @@ eligibility: test -f docs/dev/project-management/prds/done/00023-fix-python-39-c
 
 # Add an audit-references skill (config surface) to claude-checkup
 
+> Closed 2026-12-27: the code is on master, and PRD 00031 closed the open review findings.
+
 > Source: 2026-07-14 setup-review walkthrough in the buvis home repo (finding 12,
 > from S5). Sibling PRDs: 00014 (native-parity), 00015 (tombstones), 00017
 > (fix-findings).

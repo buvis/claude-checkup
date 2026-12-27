@@ -11,6 +11,8 @@ severity: high
 
 # Confine An Unreadable Frontmatter Value To Its Own Key
 
+> Closed 2026-12-27: the code is on master, and PRD 00033 closed the open review findings.
+
 Source: `docs/dev/project-management/reviews/00008-test-and-slim-validate-skill-v1-review-2.md` (R1 to R5), deferred at the rework cap of PRD 00008 in batch 202612241520 (stall site cap_regression). This PRD is the promoted form of triage stubs 00026 to 00030 and owns their ledger keys. PRD 00008 stays in `hold/` until this PRD is done. The frontmatter sets the full lane: this parser failed two rework rounds, so it gets the whole review loop, not the one-rework fast track that the classifier would pick.
 
 ## Overview

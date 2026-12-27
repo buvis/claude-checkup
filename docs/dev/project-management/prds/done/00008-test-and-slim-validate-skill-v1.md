@@ -1,5 +1,7 @@
 # Test And Slim validate_skill
 
+> Closed 2026-12-27: the code is on master, and PRD 00033 closed the open review findings.
+
 > Source: evolution assessment 2026-07-08, finding C8 (MED); re-verified 2026-07-09: PyYAML at `skills/audit-authoring/scripts/validate_skill.py:16,78` (`import yaml`, then `yaml.safe_load`), `validate_skill()` spans `:53-211` (159 lines), invoked via bare `python3` (`skills/audit-authoring/SKILL.md:37`), and no test file exists for it - the only untested script in an otherwise fully covered repo.
 > Target repo: **claude-checkup** plugin (`audit-authoring` skill).
 > Prerequisite: PRD 00006, which creates `lib/frontmatter.py` with `fields(text)`. This PRD extends that file.
