@@ -178,6 +178,11 @@ def test_typed_rejects_the_document_for_a_tab_after_the_closing_fence():
         pytest.param(["first: {", "  a: [", "    1", "]", "  , b: 2", "# note", "}"], id="lines-between-closers"),
         pytest.param(["first: [", "  [Read", "]", "  ]"], id="indented-closer-after-a-column-zero-closer"),
         pytest.param(["first: [", "  [a", "]", "  , b", "  ]"], id="indented-lines-after-the-last-column-zero-closer"),
+        pytest.param(["first: [", "  [a", "]", "  , b", "  , c", "  ]"], id="three-indented-lines-after-a-closer"),
+        pytest.param(["first: [", "  [a", "]", "", "  ]"], id="blank-line-before-an-indented-closer"),
+        pytest.param(["first: [", "  [a", "]", "# note", "  ]"], id="comment-before-an-indented-closer"),
+        pytest.param(["first: [", "  [a", "]", "  , {b: 2}", "  ]"], id="colon-space-in-an-indented-line-after-a-closer"),
+        pytest.param(["first: [", "  [a", "]", " ]"], id="closer-indented-by-one-space"),
     ],
 )
 def test_typed_lists_the_key_closed_at_column_zero_and_reads_on(lines):
@@ -200,6 +205,7 @@ def test_typed_lists_every_key_closed_at_column_zero_in_file_order():
         pytest.param(['first: "open', "name: demo", "]"], id="after-a-clean-key-below-an-open-one"),
         pytest.param(["first: [", "  Read", "] x"], id="closer-followed-by-text"),
         pytest.param(["first: [", "  Read", "]: x"], id="closer-used-as-a-key"),
+        pytest.param(["first: [", "  a", "]", '"k": x'], id="quoted-key-after-a-closer"),
     ],
 )
 def test_typed_rejects_the_document_for_a_column_zero_closer_outside_the_rule(lines):
@@ -259,6 +265,10 @@ def test_typed_returns_none_for_stray_text_with_an_unusual_first_character(line)
         "+1: agreed",
         "-1: x",
         "?q: x",
+        "?",
+        ":text: x",
+        ":text:",
+        "--flag: x",
         "<tag>: text",
         "\u2022 item: x",
         "\u2014 text:",

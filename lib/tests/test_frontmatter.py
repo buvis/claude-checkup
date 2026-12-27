@@ -490,6 +490,7 @@ STRAY_LINES = [
     *("- more", "- a: b", "-", "name:x", "just http://x", "name :x", "name:x # note: y"),
     *("name:1", "see http://x:80/y", "a:b:c", "9:30 standup", "_x:y", "-x:y", "\u010de\u0161tina text"),
     *("-1", "--flag", "?query", ":text"),
+    *("-2", "-.5", "-(x)", "?other", "?query # note: x", "-1 # note"),
 ]
 
 
@@ -504,6 +505,8 @@ STRAY_LINES = [
         pytest.param(["name: [a]"], id="flow-sequence"),
         pytest.param(["name: |", "  it's [open"], id="block-scalar"),
         pytest.param(["name: >2", "  it's [open"], id="unreadable-block-marker"),
+        pytest.param(["name: [", "  a", "]"], id="column-zero-closer"),
+        pytest.param(["name: [", "  [a", "]", "  ]"], id="indented-closer-after-a-column-zero-closer"),
     ],
 )
 def test_typed_returns_none_for_a_stray_line_after_a_closed_value(earlier, line):
