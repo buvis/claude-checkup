@@ -70,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-authoring**: the skill validator now reports a skill directory it may not search, or a missing shared `lib/`, with a clear message instead of a traceback.
 - **audit-authoring**: one unreadable frontmatter value, such as an unclosed quote or bracket, no longer hides the other fields from the skill validator.
 - **audit-authoring**: a frontmatter line such as `name:x` (no space after the colon) is now reported as "not a YAML dictionary" instead of skipping all field checks.
+- **audit-authoring**: the skill validator no longer warns about a TODO placeholder when the TODO is quoted as code in `SKILL.md`.
 - **audit-authoring**: a tab in a frontmatter value no longer makes the skill validator skip every field check.
 - **audit-authoring**: a closing bracket or quote at the start of a line, a line that holds only a tab, a comment after a tab, or stray text starting with a character such as `.` or `<` no longer makes the skill validator skip every field check.
 - **audit-authoring**: the skill validator now warns about a `scripts/`, `references/` or `assets/` directory it cannot list instead of crashing.

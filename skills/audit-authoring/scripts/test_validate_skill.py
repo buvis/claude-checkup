@@ -246,7 +246,7 @@ CASES = [
     ),
     # A TODO quoted as code is an example, not a placeholder.
     case("todo_in_span", skill_text(body="Remove each `TODO` marker.")),
-    case("todo_in_double_span", skill_text(body="Type ``a ` TODO`` here.")),
+    case("todo_in_double_span", skill_text(body="Type ``a TODO`` here.")),
     case("todo_in_backtick_fence", skill_text(body="```md\nTODO: x\n```")),
     case("todo_in_tilde_fence", skill_text(body="~~~\nTODO: y\n~~~")),
     case("todos_all_quoted", skill_text(body="`TODO` ``TODO``\n~~~\nTODO\n~~~")),

@@ -208,11 +208,19 @@ def _check_typed_fields(frontmatter: dict, errors: list[str]) -> None:
             errors.append(f"paths must be a string or list, got {type(paths).__name__}")
 
 
+def _strip_code(text: str) -> str:
+    scannable = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+    scannable = re.sub(r"~~~.*?~~~", "", scannable, flags=re.DOTALL)
+    scannable = re.sub(r"``[^`\n]+``", "", scannable)
+    scannable = re.sub(r"`[^`\n]+`", "", scannable)
+    return scannable
+
+
 def _check_body(content: str, body_start: int, warnings: list[str]) -> None:
     body = content[body_start:].strip()
     if not body:
         warnings.append("SKILL.md body is empty - add instructions")
-    elif "TODO" in body:
+    elif "TODO" in _strip_code(body):
         warnings.append("SKILL.md body still contains TODO placeholders")
 
     # Check line count
@@ -227,10 +235,7 @@ def _check_body(content: str, body_start: int, warnings: list[str]) -> None:
 def _check_references(content: str, skill_path: Path, errors: list[str], warnings: list[str]) -> None:
     # Skip inline code spans and fenced blocks so that examples like
     # `[Author, Date](URL)` are not treated as links
-    scannable = re.sub(r"```.*?```", "", content, flags=re.DOTALL)
-    scannable = re.sub(r"~~~.*?~~~", "", scannable, flags=re.DOTALL)
-    scannable = re.sub(r"``[^`\n]+``", "", scannable)
-    scannable = re.sub(r"`[^`\n]+`", "", scannable)
+    scannable = _strip_code(content)
     ref_pattern = re.compile(r"\[.*?\]\(((?!https?://)[^)]+)\)")
     for ref_match in ref_pattern.finditer(scannable):
         ref_path = ref_match.group(1)
