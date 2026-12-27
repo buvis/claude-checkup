@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-filesystem**: an active project with a stale `sessions-index.json` is no longer reported dormant.
 - **audit-context**: an inaccessible or non-regular global `CLAUDE.md` is now listed in `skipped` instead of crashing or blocking the audit.
 - **audit-context**: the percentage now uses the window of the model in `settings.json` (1M for a `[1m]` model, else 200K) instead of always assuming 200K; `--context-window` still overrides it.
+- **audit-context**: rules, whole-line `@` imports of the global `CLAUDE.md` and the newest session's SessionStart hook output now count as always loaded; one that cannot be read is listed in `skipped`.
 - **audit-config**: a hook script whose metadata cannot be read is now reported as unreadable and listed in `scanned.skipped` instead of crashing the audit or being called missing.
 - **audit-config**: an allow list is no longer reported as having no deny list when another global or project settings file defines one.
 - **audit-config**: unused permission grants are now judged from the warden audit log, so used Bash grants are no longer reported as unused, other tools' grants are reported as "usage not tracked", and no grant is called unused when the log records no allowed commands.

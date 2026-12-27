@@ -30,8 +30,13 @@ stderr and stop if it exits non-zero.
 
 Output is `{components, skipped, totals, window, pct_of_window, note}`; each
 component is `{label, kind, classification, tokens}`. `skipped` lists the paths
-that exist but could not be used (unreadable, not a regular file, or a
-`settings.json` that is malformed or over 5 MB).
+that exist but could not be used: unreadable, not a regular file, not UTF-8,
+malformed `settings.json`, over 5 MB (200 MB for the transcript), past the 20 MB
+total for one run, or a directory with more than 10000 entries. These checks cover
+only `settings.json`, the global `CLAUDE.md` and its imports, `rules/*.md`, the
+newest transcript, and the `rules` and `projects` directories. They do not cover
+skills or project memory files: such a file is listed only when it cannot be
+opened.
 
 ## Step 3: Present the budget
 
@@ -43,7 +48,9 @@ is not loaded into context).
 When `skipped` is not empty, print each path under
 "INFO: could not read (not counted)" and say that the totals are incomplete.
 A skipped `settings.json` is different: the totals are not affected, but say that
-the window is an assumed 200000 and `pct_of_window` is unreliable. Every entry is
+the window is an assumed 200000 and `pct_of_window` is unreliable. For a skipped
+global `CLAUDE.md`, say that its imports were not counted either. For a skipped
+directory, say that the counts under it are possibly incomplete. Every entry is
 INFO severity.
 
 If `pct_of_window` exceeds 30%, call it out as a warning that always-loaded
