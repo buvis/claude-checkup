@@ -150,18 +150,33 @@ def _config_with_neighbour(config: Path) -> Path:
 
 
 def _record_opens(monkeypatch, target: Path, refuse: bool = False) -> list:
-    """Record every open of target; with refuse, fail it instead of blocking."""
+    """Record every open of target for reading, by path or through an os.open descriptor.
+
+    A bare os.open is not recorded: os.fstat needs its descriptor. With refuse, fail the
+    recorded open instead of blocking.
+    """
     opened = []
+    descriptors = set()
     real_open = io.open
+    real_os_open = os.open
+
+    def os_spy(file, *args, **kwargs):
+        fd = real_os_open(file, *args, **kwargs)
+        descriptors.discard(fd)  # a closed descriptor's number is used again
+        if os.fsdecode(file) == str(target):
+            descriptors.add(fd)
+        return fd
 
     def spy(file, *args, **kwargs):
-        if not isinstance(file, int) and os.fsdecode(file) == str(target):
+        is_fd = isinstance(file, int)
+        if file in descriptors if is_fd else os.fsdecode(file) == str(target):
             opened.append(file)
             if refuse:
                 raise OSError(errno.EIO, "test refuses to open this path")
         return real_open(file, *args, **kwargs)
 
-    monkeypatch.setattr(io, "open", spy)
+    monkeypatch.setattr(os, "open", os_spy)
+    monkeypatch.setattr(io, "open", spy)  # os.fdopen calls it too
     monkeypatch.setattr(builtins, "open", spy)
     # Python 3.10 only: Path.open keeps the io.open that it saw at import time.
     if sys.version_info[:2] == (3, 10):
@@ -170,16 +185,20 @@ def _record_opens(monkeypatch, target: Path, refuse: bool = False) -> list:
 
 
 def _fail_stat(monkeypatch, target: Path, code: int) -> None:
-    real_stat = Path.stat
+    """Fail os.fstat on a descriptor of target.
 
-    def stat(self, *args, **kwargs):
-        if str(self) == str(target):
-            raise OSError(
-                code, os.strerror(code), str(self)
-            )  # errno picks the subclass
-        return real_stat(self, *args, **kwargs)
+    os.stat by path still works: its failure is recorded elsewhere and would hide a lost skip.
+    """
+    identity = os.stat(target)
+    real_fstat = os.fstat
 
-    monkeypatch.setattr(Path, "stat", stat)
+    def fstat(fd):
+        info = real_fstat(fd)
+        if os.path.samestat(info, identity):
+            raise OSError(code, os.strerror(code))  # errno picks the subclass
+        return info
+
+    monkeypatch.setattr(os, "fstat", fstat)
 
 
 def _is_skipped(res: dict, path: Path) -> bool:
@@ -242,7 +261,7 @@ def test_claude_md_reported_missing_by_stat_is_silent(tmp_path, monkeypatch, cod
     target = _config_with_neighbour(tmp_path)
     baseline = audit_context.run(tmp_path, mcp_tools=3, window=200_000)
     target.write_text("alpha beta gamma")
-    _fail_stat(monkeypatch, target, code)
+    _fail_access(monkeypatch, target, code)  # os.open reports a missing file first
     opened = _record_opens(monkeypatch, target)
 
     res = audit_context.run(tmp_path, mcp_tools=3, window=200_000)

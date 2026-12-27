@@ -2,6 +2,7 @@
 
 import errno
 import json
+import os
 from pathlib import Path
 
 import audit_context
@@ -53,14 +54,14 @@ def _fail_reads(monkeypatch, errors: dict) -> None:
 
         monkeypatch.setattr(Path, name, guarded)
 
-    real_open = open
+    for name, real in (("builtins.open", open), ("os.open", os.open)):
 
-    def guarded_open(file, *args, **kwargs):
-        if not isinstance(file, int) and Path(file) in errors:
-            raise errors[Path(file)]
-        return real_open(file, *args, **kwargs)
+        def guarded_open(file, *args, _real=real, **kwargs):
+            if not isinstance(file, int) and Path(os.fsdecode(file)) in errors:
+                raise errors[Path(os.fsdecode(file))]
+            return _real(file, *args, **kwargs)
 
-    monkeypatch.setattr("builtins.open", guarded_open)
+        monkeypatch.setattr(name, guarded_open)
 
 
 def _healthy_tree(config: Path) -> Path:
