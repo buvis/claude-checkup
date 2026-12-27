@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
-from spend_fixtures import (
+from test_spend_fixtures import (
     HAIKU,
     OPUS,
     SONNET,

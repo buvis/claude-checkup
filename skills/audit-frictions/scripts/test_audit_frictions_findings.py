@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
-from frictions_fixtures import (
+from test_frictions_fixtures import (
     CAT_BLOCK,
     COMMIT_BLOCK,
     HEAD_BLOCK,

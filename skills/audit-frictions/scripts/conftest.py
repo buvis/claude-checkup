@@ -9,7 +9,7 @@ _HERE = Path(__file__).parent
 if str(_HERE) not in sys.path:
     sys.path.insert(0, str(_HERE))
 
-from frictions_fixtures import Sandbox, make_sandbox
+from test_frictions_fixtures import Sandbox, make_sandbox
 
 
 @pytest.fixture
