@@ -1236,3 +1236,13 @@
 {"id":"8c4fd9a4","kind":"ivan","task":"6","queued_at":1798404471,"prompt_bytes":7053}
 {"id":"8c4fd9a4","ended_at":1798404524,"elapsed_s":53,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1798404592,"phase":"review","prd":"00018-fix-audit-accuracy-and-add-dimensions-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798404611,"phase":"review","prd":"00018-fix-audit-accuracy-and-add-dimensions-v1.md"}
+{"id":"465e1775","kind":"bob","task":"review-00018-c1-20261227","queued_at":1798404685,"prompt_bytes":13860}
+{"id":"240b3a26","kind":"carl","task":"review-00018-c1-20261227","queued_at":1798404685,"prompt_bytes":6759}
+{"id":"465e1775","ended_at":1798405298,"elapsed_s":613,"outcome":"ok","detail":null}
+{"id":"240b3a26","ended_at":1798405299,"elapsed_s":614,"outcome":"error","detail":"exit 1"}
+{"id":"4fcbb9f1","kind":"carl","task":"review-00018-c1-20261227","queued_at":1798405300,"detail":"retry of 240b3a26"}
+{"id":"4fcbb9f1","ended_at":1798405310,"elapsed_s":10,"outcome":"error","detail":"retry: exit 1"}
+{"id":"465e1775","ended_at":1798405382,"elapsed_s":697,"outcome":"ok","detail":null}
+{"id":"4fcbb9f1","ended_at":1798405382,"elapsed_s":82,"outcome":"error","detail":null}
+{"kind":"handoff","site":"review","edge":"leave","at":1798405395,"phase":"review","prd":"00018-fix-audit-accuracy-and-add-dimensions-v1.md"}

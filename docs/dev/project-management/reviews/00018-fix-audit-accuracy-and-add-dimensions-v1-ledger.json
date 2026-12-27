@@ -1,0 +1,194 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_body` and `_descriptions` each repeat the same SKILL.md `read_text(encoding=\"utf-8\", errors=\"replace\")` with `OSError` handling. Extract one `_read_skill(skill_dir)` that returns the text or None and use it in both places",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:414",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "No test covers an unreadable SKILL.md counting toward \"N skill descriptions unreadable\" (the `except OSError` branch); removing the `unreadable += 1` there fails no test. Add a `run` case with a directory named SKILL.md",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:417",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "non_executable_scripts takes the first token of every raw fenced line and does not join backslash continuations. So `python3 -m pytest \\` followed by `  scripts/test_x.py` flags the test file as \"run by path\" (reproduced), although R4 says interpreter-run scripts and test files are never flagged. _commands already joins continuations for the deny check",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:193",
+    "reason": "single-voice; the reviewer reproduced it, so the gap is real, not refuted"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The instruction \"Never drop a hit whose path starts with `${CLAUDE_PLUGIN_ROOT}`\" cannot work. The placeholder is substituted in a SKILL.md body, so the model reads an absolute path, while the script's titles keep the literal placeholder as written. The guard never matches, and the preceding \"Drop a hit when...\" rule can then discard real plugin-root hits",
+    "file": "skills/audit-authoring/SKILL.md:75",
+    "reason": "single-voice; not refuted, the placeholder is substituted in a SKILL.md body"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "A relative `--config` makes both placeholder expansions relative, so `_run_target` rejects valid script invocations. Make the discovery root absolute and test `--config .` with both placeholders.",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:175",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`file.resolve()` runs outside the exception handler. An `OSError` or `RuntimeError` during candidate resolution aborts the audit despite the explicit no-match contract. Guard both sides of the comparison and test a failing candidate alongside a valid script.",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:208",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Splitting before stripping quotes truncates `\"scripts/my tool.sh\"` and misses a non-executable script. Extract the complete quoted first word and add a fixture with spaces in the filename.",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:194",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_uncommented` loses quote state across continued lines. A `#` inside a continued double-quoted argument can discard a subsequent denied command. Preserve quote state across continuations and test that case.",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:330",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Non-string entries in `permissions.deny` are silently discarded. Validate the list elements and return the required unreadable-settings INFO for malformed lists. Add a mixed-type fixture.",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:249",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_manifest_notes` accepts a missing `plugins` key or a nonempty mapping containing only unusable records. Both can silently exclude every cached plugin. Distinguish an explicitly empty mapping from malformed data and test both cases.",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:440",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The budget check repeats the entire deny-rule extraction solely to check settings validity. Pass the validation result from the settings check instead.",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:396",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Each skill file is read four times and its body scanned three times. Read each skill once in `run` and share the numbered code entries and original text through private helpers while retaining the public signatures.",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:454",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The two filesystem-error tests duplicate the same stat interception logic. Extract one parametrized fixture that raises for the selected filename and delegates other calls.",
+    "file": "skills/audit-authoring/scripts/test_authoring_checks.py:512",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The fence tests do not cover lowercasing the first language word or ignoring subsequent info words. Add a `BASH` fence with extra metadata containing a denied command.",
+    "file": "skills/audit-authoring/scripts/test_authoring_checks.py:786",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "No test ends a shell fence on a trailing backslash, so the rule that a join never crosses a fence end (and the final flush) is unpinned; the reported line of a joined command (its first physical line) is not asserted either",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:325",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The module docstring says the file tests discovery and dead references only, but it also holds the non-executable script and denied instruction tests",
+    "file": "skills/audit-authoring/scripts/test_authoring_checks.py:1",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The `audit-authoring` row in the README does not mention the new dead path, non-executable script, denied instruction and listing budget checks",
+    "file": "README.md:19",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "R8b takes deny words from `Bash(<word>...)` entries, but _BLANKET accepts only `word:*`, `word *` and `word*`. Entries such as `Bash(curl)` or `Bash(rm -rf:*)` are ignored with no note. This is narrower than the PRD text (it does avoid flagging every `git` call)",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:42",
+    "reason": "single-voice; the reviewed design ignores exact and argument-scoped rules on purpose"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "For a partly literal DENY dict the INFO says \"only settings deny rules are checked\", but the literal aegis keys are still merged and checked, so the report contradicts its own MEDIUM findings",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:301",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "non_executable_scripts has an extra plugin_root parameter; the PRD signature is non_executable_scripts(skill_dir)",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:187",
+    "reason": "single-voice; the reviewed design adds the parameter on purpose"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Behavior beyond the PRD: INFO notes for an unreadable plugin manifest, unreadable descriptions, an invalid budget value and unreadable settings; extra head/tail pipe advice in the fix text; and a model-side hit-dropping step in SKILL.md (lines 73-77)",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:354",
+    "reason": "single-voice; the reviewed design specifies these notes"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The budget finding title appends \" (estimate)\" to the specified \"skill descriptions use <n> tokens, budget <b>\"",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:384",
+    "reason": "single-voice; the reviewed design specifies the suffix"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Quoted shell separators and heredoc contents can produce false deny findings. The reviewed design explicitly accepts these limits of the line-based scanner.",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:347",
+    "reason": "single-voice; accepted limit in the reviewed design"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Fileless `head` and `tail` pipelines can receive false MEDIUM findings under newer aegis versions. The PRD explicitly requires matching literal DENY keys.",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:348",
+    "reason": "single-voice; accepted limit, the PRD asks for the literal DENY keys"
+  }
+]
