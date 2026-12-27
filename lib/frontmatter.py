@@ -25,7 +25,7 @@ _DOUBLE_QUOTED = re.compile(r'"([^"\\]*)"(?: +#.*)?')
 _INTEGER = re.compile(r"[-+]?(?:0|[1-9][0-9]{0,17})")
 _ONLY_PROPERTIES = re.compile(r"(?:[&!][^ \t]*(?:[ \t]+|\Z))+(?:#.*)?")
 _COMMENT = re.compile(r"[ \t]#")
-_DOCUMENT_END = re.compile(r"\.\.\.(?:[ \t]|$)")
+_DOCUMENT_MARKER = re.compile(r"(?:\.\.\.|---)(?:[ \t]|$)")
 _CLOSER_LINE = re.compile(r"""[\]}"'](?:[ \t]*[\]}"',])*(?:[ \t]+#.*)?""")
 _INDICATORS = " \t-?:,[]{}#&*!|>'\"%@`"  # plain text does not start with these
 _KEYWORDS = {
@@ -105,15 +105,15 @@ def typed_fields(text: str) -> tuple[dict[str, str | bool | int | list[str] | No
 
 
 def _skip_closers(lines: list[str], index: int) -> int:
-    """Return the index after the last column-0 closer line that continues the value ending at `index`."""
-    end = index
+    """Return the index after the lines that continue the value ending at `index`, if a column-0 closer line follows it."""
+    end, found = index, False
     while end < len(lines):
         if _CLOSER_LINE.fullmatch(lines[end].rstrip(" \t")):
-            index = end + 1
+            found = True
         elif _INDENTED.match(lines[end]) is None and _CONTENT.match(lines[end]):
             break
         end += 1
-    return index
+    return end if found else index
 
 
 def _has_unquoted_tab(key_lines: list[str]) -> bool:
@@ -210,6 +210,7 @@ def _is_stray(line: str) -> bool:
     """Tell whether YAML rejects this column-0 line between the keys of a mapping."""
     if line.startswith("- ") or line == "-":
         return True
-    if _DOCUMENT_END.match(line):
+    if _DOCUMENT_MARKER.match(line):
         return False
-    return (_starts_text(line) or line[0] not in _INDICATORS) and not _has_value_sign(line)
+    plain = line[0] not in _INDICATORS or (line[0] in "-?:" and line[1:2] not in ("", " ", "\t"))
+    return plain and not _has_value_sign(line)

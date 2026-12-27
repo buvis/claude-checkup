@@ -71,6 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-authoring**: a closing bracket or quote at the start of a line, a line that holds only a tab, a comment after a tab, or stray text starting with a character such as `.` or `<` no longer makes the skill validator skip every field check.
 - **audit-authoring**: the skill validator now warns about a `scripts/`, `references/` or `assets/` directory it cannot list instead of crashing.
 - **audit-authoring**: a link into a directory the skill validator may not read no longer crashes it or counts as a broken reference.
+- **audit-authoring**: a stray line such as `-1` or `--flag` between frontmatter fields is now reported as invalid frontmatter, and nested brackets that close over several lines no longer hide errors in the fields below them.
 
 ## [0.2.2] - 2026-08-29
 
