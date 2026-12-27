@@ -38,6 +38,8 @@ def _transcript(path: Path, *lines: str, mtime: int = 1_000) -> Path:
 
 @contextmanager
 def _locked(path: Path):
+    if not hasattr(os, "geteuid") or os.geteuid() == 0:
+        pytest.skip("file modes do not stop this user from reading")
     path.chmod(0)
     try:
         yield path
@@ -280,7 +282,8 @@ def test_unreadable_global_memory_gives_no_component_and_no_imports(tmp_path, mo
 @pytest.mark.parametrize("make_bad", [
     lambda path: path.write_bytes(b"w " * 50 + b"w"),  # 101 bytes
     lambda path: path.write_bytes(b"words \xff\xfe"),
-    os.mkfifo,
+    pytest.param(getattr(os, "mkfifo", None), marks=pytest.mark.skipif(
+        not hasattr(os, "mkfifo"), reason="os.mkfifo unavailable")),
 ], ids=["oversize", "invalid-utf8", "fifo"])
 def test_rules_and_imports_must_be_small_utf8_regular_files(
         tmp_path, monkeypatch, relative, make_bad):
