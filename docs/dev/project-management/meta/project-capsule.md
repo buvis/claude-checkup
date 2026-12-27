@@ -43,7 +43,7 @@ Observations: the 3.9 CI leg has not run yet (push pending). `render report` nee
 - Closed without a PRD: stubs 00027 and 00028 (in `done/`, each with a closing note).
 - done: 00005 (the user accepted its custody on 2026-12-27; PRD 00023 fixed its findings).
 - hold: 00015, 00016, 00026 and 00008 (their code is on master; they move to done/ after their fix PRDs, plan step 4), 00010 (re-elicit, plan step 5).
-- Python floor: 3.9 (PRD 00023). The whole suite passes on 3.9 on master (2820 passed on 2026-12-27). The CI leg for 3.9 runs at the first push (plan step 2).
+- Python floor: 3.9 (PRD 00023). The whole suite passes on 3.9 on master (2820 passed on 2026-12-27). CI is green on 3.9, 3.10 and 3.14 since the push of 2026-12-27 (run 52120336293). The 3.9 job runs on ubuntu-24.04, because setup-python has no 3.9 build for Ubuntu 26.04.
 - Not done: no review dispatch ran on the hand-repaired designs of 00018 and 00020.
 - Open items outside this repo (reported to the user, nothing filed):
   - create-prd and the autopilot plan-expansion gate: a `feat` or `fix` PRD must list `CHANGELOG.md` in its tree, or the repo root counts as an unlisted module and one more unlisted file stalls the PRD. Six PRDs stalled on it.
