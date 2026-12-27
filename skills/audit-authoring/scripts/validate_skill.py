@@ -224,7 +224,7 @@ def _check_body(content: str, body_start: int, warnings: list[str]) -> None:
         )
 
 
-def _check_references(content: str, skill_path: Path, errors: list[str]) -> None:
+def _check_references(content: str, skill_path: Path, errors: list[str], warnings: list[str]) -> None:
     # Skip inline code spans and fenced blocks so that examples like
     # `[Author, Date](URL)` are not treated as links
     scannable = re.sub(r"```.*?```", "", content, flags=re.DOTALL)
@@ -241,6 +241,8 @@ def _check_references(content: str, skill_path: Path, errors: list[str]) -> None
             # A target that cannot be checked is not known to be broken.
             if exc.errno in MISSING_ERRNOS:
                 errors.append(f"Broken reference: [{ref_path}] - file not found")
+            else:
+                warnings.append(f"Reference could not be checked: [{ref_path}] - {exc.strerror}")
         except ValueError:  # a null byte names no file
             errors.append(f"Broken reference: [{ref_path}] - file not found")
 
@@ -273,7 +275,7 @@ def validate_skill(skill_path: Path) -> tuple[list[str], list[str]]:
     _check_description(frontmatter, complex_keys, errors, warnings)
     _check_typed_fields(frontmatter, errors)
     _check_body(content, body_start, warnings)
-    _check_references(content, skill_path, errors)
+    _check_references(content, skill_path, errors, warnings)
     _check_resource_dirs(skill_path, warnings)
 
     return errors, warnings
