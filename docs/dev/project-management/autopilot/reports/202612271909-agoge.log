@@ -1,27 +1,23 @@
-Partly done. The product check of PRD 00029 (worktree `feature-00029-fix-tombstone-candidates-in-nested-commands`, `46c4565`) stopped after recon. **None of the five test lanes ran, so this is not a pass.**
+**Partly done.** The goal was an agoge run on `claude-checkup`, in the worktree `feature/00031-keep-shell-commands-out-of-reference-pointers`. Recon ran, but the five armed specialists did not, so this run is not a pass for any of them.
 
-**Why it stopped:** the integrity check found changes in the shared repository, and the rule is then to start no lanes. Two branches moved while recon ran:
-- `master` received the finished PRD 00031.
-- The 00033 loop committed to its own branch.
+**Why it stopped:** the integrity check after recon failed. Another autopilot loop (batch `202612271910`) made six commits on the 00033 branch, and all worktrees share one repository. The skill then allows no dispatch. Recon did not cause the change, and the 00031 branch did not move.
 
-All 10 commits come from the other loops, not from this run. The 00031 check stopped for the same reason.
+**Findings: 3, all from recon. I ran each one again.**
+1. **HIGH:** the config audit ignores the `args` list of a hook. A hook with a missing script, or with a script that downloads and runs code, gives a clean report.
+2. **LOW:** the references audit lists no script when a shell command in `args` does not end with a script name. The new changelog line says that it does.
+3. **LOW:** PRD 00031 added a pattern that is slow on one very long option (3.7 s at 40,000 characters). Only a crafted settings file triggers it.
 
-**What recon found**
-- **PRD 00029 works:** the hook commands that it targets went from missed to reported. I repeated this against the old version.
-- **Tests:** 2834 passed on Python 3.14. The full suite did not run on 3.9 or 3.10, and no CI run covers this commit.
-- **Two new LOW findings, both confirmed by running the script:**
-  1. The tombstones audit says "green" when a hook still names a retired path in a `PATH=` list or joined to a short option (`-f/path`).
-  2. An untrusted project can put hidden terminal codes into the tombstones report.
-- **Earlier report:** the 8 of its 78 findings that recon ran again are all still there.
+**Verification**
+- The test suite passes: 2840 tests on Python 3.14 and 2834 on 3.9. Python 3.10 did not run.
+- The PRD 00031 fixes work for the hook command that the PRD names and for a settings file that links to a device.
+- No script ran on a real pipe, because a guard refused `mkfifo`. Only the project's own test covers that case.
 
-**Decided**
-- Decided: name the report `-3`. Why: `master` already holds a different `-2` report. Undo: rename the two files.
-- Decided: take the start snapshot again just before recon. Why: the 00031 loop had already made the first one out of date. Undo: not needed; the report says so.
+**Decided:** I did not start the run again now. Why: the other loop still commits, so the check would fail again. Undo: run the skill again.
 
-The report, its JSON file and the refreshed profile are not committed. The report is `docs/dev/project-management/audit-results/agoge-2026-12-27-3.md`.
+**Files:** the report, its JSON file and the refreshed profile are in the worktree, not committed. The loop wrapper committed these files after the last run. About 200 MB of scratch data stays in the temp folder.
 
 **Call to action**
-- Required: you reject the two `restore` commands in the report before the next push. To reject them, do not run them. The one for `master` would remove PRD 00031 from it.
-- Follow-up (both are in the report, "How to proceed"):
-  - Run agoge once on the merged code, after the 00029, 00031 and 00033 branches are in `master` and no other session commits. Until then the check fails again.
-  - Decide the two findings with `/run-agoge --resume /Users/bob/git/src/worktrees/claude-checkup/feature-00029-fix-tombstone-candidates-in-nested-commands/docs/dev/project-management/audit-results/agoge-2026-12-27-3.md`.
+- **Required** (you):
+  1. Do not run the `restore` command in the report. It would remove the six commits of the other loop from its branch.
+  2. Walk the findings: `/run-agoge --resume /Users/bob/git/src/worktrees/claude-checkup/feature-00031-keep-shell-commands-out-of-reference-pointers/docs/dev/project-management/audit-results/agoge-2026-12-27-2.md`
+- **Follow-up:** run agoge once on the merged code, after branches 00029, 00031 and 00033 are merged and no loop runs. Location: "How to proceed" in `docs/dev/project-management/audit-results/agoge-2026-12-27-2.md`.

@@ -11,7 +11,9 @@ same output.
 from __future__ import annotations
 
 import argparse
+import errno
 import json
+import stat
 import sys
 from pathlib import Path
 
@@ -29,6 +31,8 @@ for _entry in (str(_LIB), str(_SCRIPTS)):
 def _load(path: Path) -> tuple[dict, str, str | None]:
     """Return (data, raw, error); a missing file is not an error."""
     try:
+        if not stat.S_ISREG(path.stat().st_mode):
+            raise OSError(errno.EINVAL, "not a regular file", str(path))
         raw = path.read_text(encoding="utf-8")
     except (FileNotFoundError, NotADirectoryError):
         return {}, "", None

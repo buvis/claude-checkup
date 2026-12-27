@@ -1,0 +1,61 @@
+{
+  "fixture": "feature-00031-keep-shell-commands-out-of-reference-pointers",
+  "authorization": {"route": "invocation", "source": "autoclaude-drain"},
+  "target_integrity": {
+    "status": "changed",
+    "violations": [
+      {
+        "phase": "recon",
+        "kind": "ref",
+        "ref": "refs/heads/feature/00033-close-frontmatter-confinement-gaps",
+        "before": "94098aa3609e62aefe30829270ac75bed8506395",
+        "after": "65968d1903a693b55b46ece7dfee20f5bece64d8",
+        "commit": {
+          "author": "Agent ran by Tomáš Bouška <tomas@buvis.net>",
+          "committer": "autopilot-loop/202612271910 <tomas@buvis.net>",
+          "date": "2026-12-27T19:38:44+01:00",
+          "subject": "chore(autopilot): record loop state for 00018-fix-audit-accuracy-and-add-dimensions-v1.md"
+        },
+        "reflog": "autopilot-loop/202612271910 <tomas@buvis.net> | commit: chore(autopilot): record loop state for 00018-fix-audit-accuracy-and-add-dimensions-v1.md",
+        "restore": "git -C /Users/bob/git/src/worktrees/claude-checkup/feature-00031-keep-shell-commands-out-of-reference-pointers update-ref refs/heads/feature/00033-close-frontmatter-confinement-gaps 94098aa3609e62aefe30829270ac75bed8506395 65968d1903a693b55b46ece7dfee20f5bece64d8"
+      },
+      {
+        "phase": "recon",
+        "kind": "worktree-head",
+        "path": "/Users/bob/git/src/worktrees/claude-checkup/feature-00033-close-frontmatter-confinement-gaps",
+        "before": "HEAD 94098aa3609e62aefe30829270ac75bed8506395\nbranch refs/heads/feature/00033-close-frontmatter-confinement-gaps\n",
+        "after": "HEAD 65968d1903a693b55b46ece7dfee20f5bece64d8\nbranch refs/heads/feature/00033-close-frontmatter-confinement-gaps\n"
+      }
+    ],
+    "touched": []
+  },
+  "findings": [
+    {
+      "domain": "integration",
+      "severity": "HIGH",
+      "paths": ["skills/audit-config/scripts/checks_hooks.py"],
+      "status": "verified",
+      "title": "The config audit does not check hooks that keep their arguments in a separate list (exec form `args`): missing and risky scripts pass as clean",
+      "symbols": ["flatten_hooks", "check_hooks"],
+      "lanes": ["olivia"]
+    },
+    {
+      "domain": "release",
+      "severity": "LOW",
+      "paths": ["CHANGELOG.md", "skills/audit-references/scripts/hook_commands.py"],
+      "status": "verified",
+      "title": "The references audit lists no script for an exec-form shell command that does not end with a script name, although the changelog says that it lists the script paths",
+      "symbols": ["_exec_targets"],
+      "lanes": ["olivia"]
+    },
+    {
+      "domain": "performance",
+      "severity": "LOW",
+      "paths": ["skills/audit-references/scripts/hook_commands.py"],
+      "status": "verified",
+      "title": "One very long option in a shell hook makes the references audit slow (time grows with the square of its length)",
+      "symbols": ["_COMMAND_OPTION", "_exec_targets"],
+      "lanes": ["olivia"]
+    }
+  ]
+}
