@@ -1048,3 +1048,25 @@
 {"id":"b4fa3096","ended_at":1798392628,"elapsed_s":105,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1798392737,"phase":"done","prd":"00021-exclude-dev-files-from-plugin-payload-v1.md"}
 {"kind":"handoff","site":"done","edge":"resume","at":1798392772,"phase":"done","prd":"00021-exclude-dev-files-from-plugin-payload-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798395007,"phase":"build","prd":"00033-close-frontmatter-confinement-gaps-v1.md"}
+{"id":"c708e56c","kind":"tess","task":"1","queued_at":1798395121,"prompt_bytes":7666}
+{"id":"c708e56c","ended_at":1798395168,"elapsed_s":47,"outcome":"ok","detail":null}
+{"id":"0dd9955a","kind":"devon","task":"1","queued_at":1798395184,"prompt_bytes":2076}
+{"id":"0dd9955a","ended_at":1798395283,"elapsed_s":99,"outcome":"ok","detail":null}
+{"id":"395dd843","kind":"tess","task":"1","queued_at":1798395290,"prompt_bytes":6602}
+{"id":"395dd843","ended_at":1798395353,"elapsed_s":63,"outcome":"ok","detail":null}
+{"id":"04c2a335","kind":"ivan","task":"1","queued_at":1798395363,"prompt_bytes":8648}
+{"id":"04c2a335","ended_at":1798395405,"elapsed_s":42,"outcome":"ok","detail":null}
+{"id":"f2ea134d","kind":"pat","task":"1","queued_at":1798395424,"prompt_bytes":11400}
+{"id":"f2ea134d","ended_at":1798395451,"elapsed_s":27,"outcome":"ok","detail":"native sonnet agent: sonnet-run.sh failed on Keychain OAuth"}
+{"id":"be7f0979","kind":"tess","task":"2","queued_at":1798395473,"prompt_bytes":7636}
+{"id":"be7f0979","ended_at":1798395509,"elapsed_s":36,"outcome":"ok","detail":null}
+{"id":"4f99614e","kind":"devon","task":"2","queued_at":1798395515,"prompt_bytes":1882}
+{"id":"4f99614e","ended_at":1798395574,"elapsed_s":59,"outcome":"ok","detail":null}
+{"id":"c028e712","kind":"tess","task":"2","queued_at":1798395576,"prompt_bytes":6553}
+{"id":"c028e712","ended_at":1798395631,"elapsed_s":55,"outcome":"ok","detail":null}
+{"id":"cb73471a","kind":"ivan","task":"2","queued_at":1798395640,"prompt_bytes":9158}
+{"id":"cb73471a","ended_at":1798395677,"elapsed_s":37,"outcome":"ok","detail":null}
+{"id":"aa18fcf3","kind":"pat","task":"2","queued_at":1798395688,"prompt_bytes":11698}
+{"id":"aa18fcf3","ended_at":1798395706,"elapsed_s":18,"outcome":"ok","detail":"native sonnet agent: sonnet-run.sh Keychain OAuth unavailable"}
+{"kind":"handoff","site":"build","edge":"leave","at":1798395754,"phase":"review","prd":"00033-close-frontmatter-confinement-gaps-v1.md"}

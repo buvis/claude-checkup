@@ -18,6 +18,10 @@ Generated: 2026-12-27
 
 ## Active Work
 
+### Batch 202612271910 (running, worktree `feature/00033-close-frontmatter-confinement-gaps`)
+- [ ] 00033-close-frontmatter-confinement-gaps-v1 (in wip; full lane, design skipped, rework cap 3): three HIGH review-2 findings of PRD 00026 in `lib/frontmatter.py` and `validate_skill.py`
+- `dist/claude-checkup/` is regenerated only by `dev/bin/release-build`; no test compares its bytes with the committed sources, and PRD 00033 does not list it
+
 ### Batch 202612271510 (complete; 1 done, drained)
 - [x] 00021-exclude-dev-files-from-plugin-payload-v1 (2 cycles; 1 high finding deferred to hold stub 00037)
 - [ ] 00029, 00031, 00033: in prds/wip of their own worktrees
@@ -82,9 +86,7 @@ Observations: codex was usage-limited at Phase 8 (exit 4) for PRD 00002 — doub
 
 ## Related context
 
-- `prds/wip/00021-exclude-dev-files-from-plugin-payload-v1.md:5 - 0.0328`, `dev/tests/test_build_payload.py:1 - 0.0161`: the PRD and its builder tests.
-- Portfolio: `mkdocs-zettelkasten/.../reviews/00015-exclude-development-docs-from-site-v1-review-01.md:18 - 0.0164`: a similar "keep dev files out of the shipped output" change.
-- Topic: "Exclude Dev Files From The Plugin Payload". Portfolio index partly stale (memory stale=20, prd stale=9, code stale=173; 2026-12-27).
+- Not queried on 2026-12-27: this run was told to run no `engram` command (catchup probe). Topic would be "Close The Frontmatter Confinement Gaps".
 
 ## GitHub State
 
