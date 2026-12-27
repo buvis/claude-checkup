@@ -96,6 +96,8 @@ git clone git@github.com:buvis/claude-plugins.git ../claude-plugins
 
 Repo-specific pre-release checks live in `dev/bin/release-checks`.
 
+`dev/bin/release-build` regenerates `dist/claude-checkup/`; nobody edits it by hand.
+
 ## License
 
 MIT

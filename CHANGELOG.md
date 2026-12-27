@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **audits**: recognize `docs/dev/project-management/` as the tracked working
   document root and `docs/dev/tmp/` as the ignored temporary root.
+- **install**: installs from this repo's own marketplace no longer carry tests and dev files.
 
 ### Fixed
 

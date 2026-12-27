@@ -1,0 +1,128 @@
+"""Read the script targets of a hook command, in shell form and in exec form."""
+
+from __future__ import annotations
+
+import os
+import posixpath
+import re
+import shlex
+
+_UNRECOGNIZED = "compound command or unrecognized launcher"
+_UNEXPANDED = "single-quoted variable is not expanded"
+_NO_SHELL = "no shell expands ~ or $HOME in exec form"
+
+_SHELL_SYNTAX = frozenset(";&|<>()`\n\\")
+_INTERPRETERS = frozenset(("python", "python3", "node", "bun", "bash", "sh", "zsh"))
+_SCRIPT_SUFFIXES = (".sh", ".bash", ".py", ".mjs", ".js", ".cjs", ".ts")
+_ASSIGNMENT = re.compile(r"[A-Za-z_]\w*=")
+_QUOTED = re.compile(r""""[^"]*"|'([^']*)'""")
+_PART_BREAK = re.compile(r"""[\s="']+""")
+_SCRIPT_BREAK = re.compile(r"""[\s="';&|<>()`]+""")
+_PROGRAM_END = re.compile(r"[;&|<>()`]")
+_URL = re.compile(r"""[A-Za-z][\w+.-]*://[^\s"';|<>()`]*""")
+_HOME = re.compile(r"~|\$HOME(?!\w)|\$\{HOME\}")
+
+
+def _is_excluded(raw: str, dependency: bool = False) -> bool:
+    home = os.path.expanduser("~")
+    for part in filter(None, _PART_BREAK.split(raw)):
+        expanded = re.sub(r"^(\$HOME(?!\w)|\$\{HOME\})", lambda _: home, os.path.expanduser(part))
+        path = posixpath.normpath(expanded)
+        names = path.split("/")
+        if ("dev", "local") in zip(names, names[1:]):
+            return True
+        if any(a == "projects" and b == "memory" for a, b in zip(names, names[2:])):
+            return True
+        if names[-1] == "MEMORY.md":
+            return True
+        if dependency and not path.startswith("/") and names[0] == "memory":
+            return True
+    return False
+
+
+def _split_command(command: str) -> tuple[list[str], bool]:
+    """Return (words, plain); only a plain command's words can be checked."""
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return command.split(), False
+    return words, not _SHELL_SYNTAX.intersection(command)
+
+
+def _skip_assignments(words: list[str], start: int) -> int:
+    while start < len(words) and _ASSIGNMENT.match(words[start]):
+        start += 1
+    return start
+
+
+def _skip_env(words: list[str]) -> tuple[list[str], int]:
+    """Return ([the env word] or [], index of the program word)."""
+    start = _skip_assignments(words, 0)
+    if start < len(words) and posixpath.basename(words[start]) == "env":
+        return [words[start]], _skip_assignments(words, start + 1)
+    return [], start
+
+
+def _launch_targets(command: str, words: list[str]) -> list[tuple[str, str, str | None]]:
+    """Return (raw word, target, unverified reason) for the programs a plain command launches."""
+    env, start = _skip_env(words)
+    head = words[start:start + 2]
+    literal = [span for span in _QUOTED.findall(command) if "$" in span]
+
+    def path_target(word: str) -> tuple[str, str, str | None]:
+        return word, word, _UNEXPANDED if any(span in word for span in literal) else None
+
+    found = [path_target(word) for word in env + head[:1] if "/" in word]
+    program = posixpath.basename(head[0]) if head else ""
+    if program in _INTERPRETERS and len(head) > 1:
+        if head[1].startswith("-"):
+            found.append((head[0], program, _UNRECOGNIZED))
+        elif "/" in head[1]:
+            found.append(path_target(head[1]))
+    return [entry for entry in found if not _URL.search(entry[1])]
+
+
+def _script_parts(word: str) -> list[str]:
+    """Script-like parts of a word, with its URLs removed first."""
+    return [part for part in _SCRIPT_BREAK.split(_URL.sub(" ", word))
+            if part.endswith(_SCRIPT_SUFFIXES) and not _is_excluded(part)]
+
+
+def _first_program(words: list[str]) -> str:
+    """The first program of a shell command, cut at shell syntax and without quotes."""
+    _, start = _skip_env(words)
+    if start >= len(words):
+        return ""
+    program = _PROGRAM_END.split(_URL.sub(" ", words[start]), maxsplit=1)[0]
+    return program.replace('"', "").replace("'", "")
+
+
+def _command_targets(command: str) -> dict[str, str | None]:
+    """Map each script target in a shell-form hook command to its unverified reason."""
+    words, plain = _split_command(command)
+    launched = _launch_targets(command, words) if plain else []
+    targets = {target: reason for raw, target, reason in launched if not _is_excluded(raw)}
+    launch_words = {target for _, target, _ in launched}
+    for word in words:
+        if word in launch_words or _is_excluded(word):
+            continue
+        for part in _script_parts(word):
+            targets.setdefault(part, _UNRECOGNIZED)
+    program = "" if plain else _first_program(words)
+    if "/" in program and not _is_excluded(program):
+        targets.setdefault(program, _UNRECOGNIZED)
+    return targets
+
+
+def _exec_targets(command: str, args: list[str]) -> dict[str, str | None]:
+    """Like _command_targets for exec form: every word is literal and is never split by a shell."""
+    launched = _launch_targets("", [command, *args])
+    targets = {target: reason for raw, target, reason in launched if not _is_excluded(raw)}
+    launch_words = {target for _, target, _ in launched}
+    for word in args:
+        if word in launch_words or not word.endswith(_SCRIPT_SUFFIXES) or _is_excluded(word):
+            continue
+        whole = word.startswith(("/", "~/", "$")) and not _URL.search(word)
+        for part in [word] if whole else _script_parts(word):
+            targets.setdefault(part, _UNRECOGNIZED)
+    return {target: _NO_SHELL if _HOME.search(target) else reason for target, reason in targets.items()}
