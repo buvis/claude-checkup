@@ -6,6 +6,7 @@ import io
 import json
 import os
 import signal
+import sys
 from pathlib import Path
 
 import pytest
@@ -135,6 +136,8 @@ def _record_opens(monkeypatch, target: Path, refuse: bool = False) -> list:
 
     monkeypatch.setattr(io, "open", spy)
     monkeypatch.setattr(builtins, "open", spy)
+    if sys.version_info[:2] == (3, 10):  # 3.10's Path.open keeps io.open from import time
+        monkeypatch.setattr("pathlib._NormalAccessor.open", staticmethod(spy))
     return opened
 
 
