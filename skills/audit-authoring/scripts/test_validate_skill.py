@@ -441,10 +441,31 @@ def test_link_into_unreadable_references_dir_is_not_broken(tmp_path: Path) -> No
 
         assert validate_skill(skill) == (
             [],
-            ["references/ could not be read: Permission denied"],
+            [
+                "Reference could not be checked: [references/a.md] - Permission denied",
+                "references/ could not be read: Permission denied",
+            ],
         )
     finally:
         references.chmod(0o700)
+
+
+def test_link_into_an_unreadable_subdirectory_is_reported_as_unchecked(tmp_path: Path) -> None:
+    skill = make_skill(tmp_path, skill_text(body="See [a](references/locked/a.md)."))
+    locked = skill / "references" / "locked"
+    locked.mkdir(parents=True)
+    (locked / "a.md").write_text("x")
+    locked.chmod(0)
+    try:
+        if os.access(locked, os.R_OK):
+            pytest.skip("this user can read a mode-000 directory")
+
+        assert validate_skill(skill) == (
+            [],
+            ["Reference could not be checked: [references/locked/a.md] - Permission denied"],
+        )
+    finally:
+        locked.chmod(0o700)
 
 
 def run_cli(path: Path) -> subprocess.CompletedProcess[str]:
