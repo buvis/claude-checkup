@@ -13,6 +13,7 @@ Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25
    Why: master is more than 400 commits ahead of origin, so the workflow `.github/workflows/test.yml` (Python 3.9, 3.10, 3.14) never ran on this code. The push guard refuses a push while the custody of PRD 00005 is open.
    Do: `git push origin master`. Then watch the run of `test.yml` with `gh run watch`.
    Check: the Python 3.9 job is green.
+   Done 2026-12-27: pushed 9a0c62f..13504e9. The first run (52119141509) failed in two places. The 3.9 job could not install Python 3.9 on Ubuntu 26.04. The 3.10 job failed two tests, because the open spy of `test_audit_context.py` cannot see `Path.open` on Python 3.10. Product code was correct. Fixes: one `test(audit-context)` commit and one `ops(ci)` commit (the 3.9 job runs on ubuntu-24.04).
 - [ ] Run the backlog PRDs with the autopilot loop (waiting for the autopilot loop)
    Wait check: `! ls docs/dev/project-management/prds/backlog/*.md && ! ls docs/dev/project-management/prds/wip/*.md`
    Why: seven PRDs are in `prds/backlog/`. Four can run now: 00021 (one open task: merge `feature/payload-release-wiring`; the payload is built on the branch), 00029, 00031 and 00033 (fix PRDs for the review findings that stopped 00015, 00016 and 00026). 00017 opens after 00029. 00018 and 00020 open after 00033.
