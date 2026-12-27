@@ -1070,3 +1070,13 @@
 {"id":"aa18fcf3","kind":"pat","task":"2","queued_at":1798395688,"prompt_bytes":11698}
 {"id":"aa18fcf3","ended_at":1798395706,"elapsed_s":18,"outcome":"ok","detail":"native sonnet agent: sonnet-run.sh Keychain OAuth unavailable"}
 {"kind":"handoff","site":"build","edge":"leave","at":1798395754,"phase":"review","prd":"00033-close-frontmatter-confinement-gaps-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798395768,"phase":"review","prd":"00033-close-frontmatter-confinement-gaps-v1.md"}
+{"id":"350eaa1b","kind":"bob","task":"review-00033-c1-20261227","queued_at":1798395819,"prompt_bytes":13595}
+{"id":"ea0f83b4","kind":"carl","task":"review-00033-c1-20261227","queued_at":1798395819,"prompt_bytes":6759}
+{"id":"350eaa1b","ended_at":1798396440,"elapsed_s":621,"outcome":"ok","detail":null}
+{"id":"ea0f83b4","ended_at":1798396441,"elapsed_s":622,"outcome":"error","detail":"exit 1"}
+{"id":"954bb1a4","kind":"carl","task":"review-00033-c1-20261227","queued_at":1798396443,"detail":"retry of ea0f83b4"}
+{"id":"954bb1a4","ended_at":1798396453,"elapsed_s":10,"outcome":"error","detail":"retry: exit 1"}
+{"id":"350eaa1b","ended_at":1798396511,"elapsed_s":692,"outcome":"ok","detail":null}
+{"id":"954bb1a4","ended_at":1798396511,"elapsed_s":68,"outcome":"error","detail":null}
+{"kind":"handoff","site":"review","edge":"leave","at":1798396527,"phase":"done","prd":"00033-close-frontmatter-confinement-gaps-v1.md"}
