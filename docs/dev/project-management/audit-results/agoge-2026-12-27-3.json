@@ -1,0 +1,75 @@
+{
+  "fixture": "feature-00029-fix-tombstone-candidates-in-nested-commands",
+  "findings": [
+    {
+      "domain": "journey",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-tombstones/scripts/tombstones.py",
+        "skills/audit-tombstones/SKILL.md"
+      ],
+      "status": "verified",
+      "title": "The tombstones audit says \"green\" when a hook still names a retired path in a PATH list or joined to an option",
+      "lanes": ["olivia"],
+      "symbols": ["_word_candidates"]
+    },
+    {
+      "domain": "security",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-tombstones/scripts/tombstones.py"
+      ],
+      "status": "verified",
+      "title": "An untrusted project can put terminal codes into the tombstones report through a hook event name",
+      "lanes": ["olivia", "master"],
+      "symbols": ["_survivors"]
+    }
+  ],
+  "authorization": {
+    "route": "invocation",
+    "source": "autoclaude-drain"
+  },
+  "target_integrity": {
+    "status": "changed",
+    "violations": [
+      {
+        "phase": "recon",
+        "kind": "ref",
+        "ref": "refs/heads/feature/00033-close-frontmatter-confinement-gaps",
+        "before": "e7521745b1493247a8532be4a116a9daa0921bd6",
+        "after": "713214d74be53f57d2787d8b89293e229ad97c8f",
+        "commit": {
+          "author": "Agent ran by Tom\u00e1\u0161 Bou\u0161ka <tomas@buvis.net>",
+          "committer": "autopilot-loop/202612271910 <tomas@buvis.net>",
+          "date": "2026-12-27T19:49:22+01:00",
+          "subject": "test(audit-context): strengthen model-window tests"
+        },
+        "reflog": "autopilot-loop/202612271910 <tomas@buvis.net> | commit: test(audit-context): strengthen model-window tests",
+        "restore": "git -C /Users/bob/git/src/worktrees/claude-checkup/feature-00029-fix-tombstone-candidates-in-nested-commands update-ref refs/heads/feature/00033-close-frontmatter-confinement-gaps e7521745b1493247a8532be4a116a9daa0921bd6 713214d74be53f57d2787d8b89293e229ad97c8f"
+      },
+      {
+        "phase": "recon",
+        "kind": "ref",
+        "ref": "refs/heads/master",
+        "before": "2cec49af1402710bdfb886e4fb768378b5b565c2",
+        "after": "5c1d4e8573023fdf52c4eec1687ed54a5f15ef5f",
+        "commit": {
+          "author": "Agent ran by Tom\u00e1\u0161 Bou\u0161ka <tomas@buvis.net>",
+          "committer": "autopilot-loop/202612271909 <tomas@buvis.net>",
+          "date": "2026-12-27T19:43:25+01:00",
+          "subject": "chore(autopilot): record drained state for 00031-keep-shell-commands-out-of-reference-pointers-v1.md"
+        },
+        "reflog": "Agent ran by Tom\u00e1\u0161 Bou\u0161ka <tomas@buvis.net> | merge feature/00031-keep-shell-commands-out-of-reference-pointers: Fast-forward",
+        "restore": "git -C /Users/bob/git/src/worktrees/claude-checkup/feature-00029-fix-tombstone-candidates-in-nested-commands update-ref refs/heads/master 2cec49af1402710bdfb886e4fb768378b5b565c2 5c1d4e8573023fdf52c4eec1687ed54a5f15ef5f"
+      },
+      {
+        "phase": "recon",
+        "kind": "worktree-head",
+        "path": "/Users/bob/git/src/worktrees/claude-checkup/feature-00033-close-frontmatter-confinement-gaps",
+        "before": "HEAD e7521745b1493247a8532be4a116a9daa0921bd6\nbranch refs/heads/feature/00033-close-frontmatter-confinement-gaps\n",
+        "after": "HEAD 713214d74be53f57d2787d8b89293e229ad97c8f\nbranch refs/heads/feature/00033-close-frontmatter-confinement-gaps\n"
+      }
+    ],
+    "touched": []
+  }
+}

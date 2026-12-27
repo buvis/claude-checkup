@@ -1,0 +1,83 @@
+{
+  "phase": "done",
+  "next_phase": "",
+  "schema_version": 1,
+  "batch": {
+    "id": "202612271909",
+    "mode": "autopilot",
+    "completed_prds": [
+      {
+        "filename": "00029-fix-tombstone-candidates-in-nested-commands-v1.md",
+        "cycles": 1,
+        "autonomous_decisions": 0,
+        "escalated_decisions": 0,
+        "tasks_completed": 1,
+        "tasks_total": 1,
+        "lane": "fast-track",
+        "lane_reason": "card_sized",
+        "lane_effective": "fast-track",
+        "lane_escalated": null
+      }
+    ],
+    "plugin_versions": {
+      "aegis@buvis-plugins": "0.6.0",
+      "warden@buvis-plugins": "0.14.3"
+    },
+    "parks_consecutive": 0,
+    "catchup_completed_at": "2026-12-27T18:28:18Z",
+    "catchup_head_sha": "ad3d58d9161b40dafd8f620d893f1677adb3a88a",
+    "skips": [
+      {
+        "prd": "00018-fix-audit-accuracy-and-add-dimensions-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00033-close-frontmatter-confinement-gaps-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-27T18:42:23Z"
+      },
+      {
+        "prd": "00020-fix-false-sessions-context-authoring-signals-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00003-make-audits-fail-loud-on-unreadable-inputs-v1.md && test -f docs/dev/project-management/prds/done/00033-close-frontmatter-confinement-gaps-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-27T18:42:23Z"
+      }
+    ]
+  },
+  "prd": "00017-add-fix-findings-apply-layer-v1.md",
+  "catchup_mode": "run",
+  "doubt_reviewer": "codex",
+  "consensus_engine": "legacy",
+  "session_model": "sonnet",
+  "rework_cap": 2,
+  "lane": "full",
+  "lane_reason": "design",
+  "lane_effective": "full",
+  "tasks_total": 0,
+  "tasks_completed": 0,
+  "phases_completed": [],
+  "cycle": 1,
+  "replan_count": 0,
+  "catchup_probe": {
+    "batch_id": "202612271909",
+    "gh": "ok",
+    "engram": "ok",
+    "checked_at": "2026-12-27T18:27:05Z"
+  },
+  "loop_entry": {
+    "entered_by": "loop",
+    "prd": null,
+    "result": {
+      "stop": "drained",
+      "detail": "no selectable PRD in wip/ or backlog/",
+      "prd": null,
+      "source": null,
+      "parked": null,
+      "custody_pending": 0,
+      "lane_effective": null,
+      "catchup": null,
+      "design": null,
+      "resume_target": "build: catchup then planning",
+      "batch": null
+    }
+  }
+}
