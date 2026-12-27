@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 from pathlib import Path
 
 import pytest
 
-from check_authoring import dead_references, discover_skills
+from check_authoring import dead_references, discover_skills, non_executable_scripts
 
 REPO = Path(__file__).resolve().parents[3]
 CONVENTIONS = "reference/" + "conventions" + ".md"
@@ -331,3 +332,198 @@ def test_discovers_sorted_personal_and_active_plugin_skills(
 def test_config_without_skills_or_plugins_discovers_nothing(tmp_path: Path) -> None:
     assert discover_skills(tmp_path) == []
     assert discover_skills(tmp_path / "absent") == []
+
+
+def add_script(skill: Path, relative: str, mode: int = 0o644) -> Path:
+    touch(skill, relative)
+    (skill / relative).chmod(mode)
+    return skill / relative
+
+
+def fenced(*lines: str) -> str:
+    return "```bash\n" + "".join(f"{line}\n" for line in lines) + "```\n"
+
+
+def flagged_files(skill: Path, plugin_root: Path | None = None) -> list[str]:
+    return sorted(f.file for f in non_executable_scripts(skill, plugin_root))
+
+
+def test_each_non_executable_script_run_by_path_is_one_low_finding(
+    tmp_path: Path,
+) -> None:
+    body = fenced("scripts/run.sh --all", "  ./scripts/sub/deep.py", "scripts/run.sh")
+    skill = make_skill(tmp_path / "my skills", body)
+    run = add_script(skill, "scripts/run.sh")
+    deep = add_script(skill, "scripts/sub/deep.py", 0o600)
+
+    found = sorted(non_executable_scripts(skill), key=lambda f: f.title)
+
+    assert [
+        (f.severity, f.title, f.fix, f.file, f.line, f.audit) for f in found
+    ] == [
+        (
+            "LOW",
+            f"script {rel} is run by path but is not executable",
+            f"chmod +x {shlex.quote(str(path))}",
+            str(path),
+            None,
+            "authoring",
+        )
+        for rel, path in (("scripts/run.sh", run), ("scripts/sub/deep.py", deep))
+    ]
+
+
+@pytest.mark.parametrize(
+    ("mode", "count"),
+    [(0o644, 1), (0o600, 1), (0o755, 0), (0o744, 0), (0o654, 0), (0o645, 0)],
+)
+def test_any_execute_bit_makes_a_script_executable(
+    tmp_path: Path, mode: int, count: int
+) -> None:
+    skill = make_skill(tmp_path, fenced("scripts/run.sh"))
+    add_script(skill, "scripts/run.sh", mode)
+
+    assert len(non_executable_scripts(skill)) == count
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        '"scripts/run.sh" --flag',
+        "'./scripts/run.sh'",
+        "${CLAUDE_SKILL_DIR}/scripts/run.sh",
+        '"${CLAUDE_SKILL_DIR}/scripts/run.sh" arg',
+        "${CLAUDE_PLUGIN_ROOT}/skills/demo/scripts/run.sh",
+        "~/plugin/skills/demo/scripts/run.sh",
+        "{skill}/scripts/run.sh",
+        "{skill}/scripts/../scripts/run.sh",
+        "{link}",
+    ],
+)
+def test_every_way_of_naming_the_file_as_first_word_is_flagged(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, line: str
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    plugin = tmp_path / "plugin"
+    link = tmp_path / "shortcut"
+    skill = plugin / "skills" / "demo"
+    word = line.replace("{skill}", str(skill)).replace("{link}", str(link))
+    make_skill(plugin / "skills", fenced(word))
+    script = add_script(skill, "scripts/run.sh")
+    link.symlink_to(script)
+
+    assert flagged_files(skill, plugin) == [str(script)]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "python3 scripts/run.sh",
+        "bash ${CLAUDE_SKILL_DIR}/scripts/run.sh",
+        "echo ./scripts/run.sh",
+        "run.sh",
+        "scripts/run.sh.bak",
+        "myscripts/run.sh",
+        "other/scripts/run.sh",
+        "../demo/scripts/run.sh",
+        "$CLAUDE_SKILL_DIR/scripts/run.sh",
+        "$HOME/demo/scripts/run.sh",
+        "${CLAUDE_PLUGIN_ROOT}/scripts/run.sh",
+        "~/.claude/skills/demo/scripts/run.sh",
+        "/scripts/run.sh",
+    ],
+)
+def test_lines_that_do_not_run_this_very_file_are_not_flagged(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, line: str
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.chdir(tmp_path)
+    plugin = tmp_path / "plugin"
+    skill = make_skill(plugin / "skills", fenced(line))
+    add_script(skill, "scripts/run.sh")
+    add_script(plugin, "scripts/run.sh", 0o755)
+    add_script(tmp_path / ".claude" / "skills" / "demo", "scripts/run.sh", 0o755)
+
+    assert non_executable_scripts(skill, plugin) == []
+
+
+def test_plugin_root_word_matches_nothing_without_a_plugin_root(
+    tmp_path: Path,
+) -> None:
+    skill = make_skill(tmp_path, fenced("${CLAUDE_PLUGIN_ROOT}/demo/scripts/run.sh"))
+    script = add_script(skill, "scripts/run.sh")
+
+    assert flagged_files(skill, tmp_path) == [str(script)]
+    assert non_executable_scripts(skill, None) == []
+
+
+def test_only_the_same_named_skill_that_is_run_is_flagged(tmp_path: Path) -> None:
+    first, second = tmp_path / "one" / "demo", tmp_path / "two" / "demo"
+    body = fenced(f"{first}/scripts/run.sh")
+    make_skill(first.parent, body)
+    make_skill(second.parent, body)
+    script = add_script(first, "scripts/run.sh")
+    add_script(second, "scripts/run.sh")
+
+    assert flagged_files(first) == [str(script)]
+    assert non_executable_scripts(second) == []
+
+
+def test_interpreted_and_unrun_scripts_and_readme_are_not_flagged(
+    tmp_path: Path,
+) -> None:
+    body = "Inline `scripts/x.py` and prose scripts/x.py run nothing.\n" + fenced(
+        "python3 ${CLAUDE_SKILL_DIR}/scripts/x.py",
+        "python3 -m pytest scripts/test_x.py",
+        "",
+    )
+    skill = make_skill(tmp_path, body)
+    add_script(skill, "scripts/x.py")
+    add_script(skill, "scripts/test_x.py")
+    add_script(skill, "README.md")
+
+    assert non_executable_scripts(skill) == []
+
+
+def test_skill_without_scripts_or_skill_file_yields_nothing(tmp_path: Path) -> None:
+    no_scripts = make_skill(tmp_path, fenced("scripts/run.sh"))
+    no_skill_file = tmp_path / "bare"
+    add_script(no_skill_file, "scripts/run.sh")
+
+    assert non_executable_scripts(no_scripts) == []
+    assert non_executable_scripts(no_skill_file) == []
+
+
+def test_unresolvable_first_word_does_not_hide_other_scripts(tmp_path: Path) -> None:
+    loop = tmp_path / "loop"
+    loop.symlink_to(loop)
+    skill = make_skill(tmp_path, fenced(str(loop), "scripts/run.sh"))
+    script = add_script(skill, "scripts/run.sh")
+
+    assert flagged_files(skill) == [str(script)]
+
+
+def test_oserror_on_stat_yields_no_finding_for_that_script(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    skill = make_skill(tmp_path, fenced("scripts/locked.sh", "scripts/open.sh"))
+    add_script(skill, "scripts/locked.sh")
+    script = add_script(skill, "scripts/open.sh")
+    real_stat, real_path_stat = os.stat, Path.stat
+
+    def fail(path: object) -> None:
+        if str(path).endswith("locked.sh"):
+            raise OSError(5, "Input/output error", str(path))
+
+    def stat(path, *args, **kwargs):
+        fail(path)
+        return real_stat(path, *args, **kwargs)
+
+    def path_stat(self, *args, **kwargs):
+        fail(self)
+        return real_path_stat(self, *args, **kwargs)
+
+    monkeypatch.setattr(os, "stat", stat)
+    monkeypatch.setattr(Path, "stat", path_stat)
+
+    assert flagged_files(skill) == [str(script)]
