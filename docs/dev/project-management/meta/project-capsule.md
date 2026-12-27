@@ -18,6 +18,12 @@ Generated: 2026-12-27
 
 ## Active Work
 
+### Batch 202612271909 (branch feature/00029-fix-tombstone-candidates-in-nested-commands)
+- [x] 00029-fix-tombstone-candidates-in-nested-commands-v1 (1 cycle, fast-track; 2834 passed; nothing deferred)
+- [ ] 00017, 00018, 00020: in this worktree's backlog
+
+Observations: the gemini review lane did not report (copilot rejects model gemini-3.8-flash).
+
 ### Batch 202612271510 (complete; 1 done, drained)
 - [x] 00021-exclude-dev-files-from-plugin-payload-v1 (2 cycles; 1 high finding deferred to hold stub 00037)
 - [ ] 00029, 00031, 00033: in prds/wip of their own worktrees
