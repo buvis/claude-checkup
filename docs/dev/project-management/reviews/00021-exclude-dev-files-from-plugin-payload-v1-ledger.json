@@ -22,5 +22,61 @@
     "issue": "Unspecified additions: a `.build-payload` marker is generated and shipped to users, extra skip patterns (`.*`, `*.pyo`/`*.pyd`, `*.egg-info`, `htmlcov`) are applied, and source symlink/missing checks abort the build. `.*` would silently drop any hidden file a skill needs later (none is tracked now)",
     "file": "dev/bin/build-payload:124",
     "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "high",
+    "issue": "PRD hand-off steps 3-4 will fail the central repo's CI. `validate-versions.mjs` rejects any claude-checkup source other than `url` (line 56) and any `path` pin (line 59), and `.github/workflows/validate-versions.yml` runs it. The `git-subdir` object with `path: dist/claude-checkup` turns it red. The validator must accept `git-subdir` before that commit, or the hand-off must say so",
+    "file": "docs/dev/project-management/prds/wip/00021-exclude-dev-files-from-plugin-payload-v1.md:118",
+    "reason": "rework cap reached with this finding unresolved"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "high",
+    "issue": "The diff deletes three unrelated backlog PRDs required by the active batch. List `docs/dev/project-management/prds/` at f15e88c with `git ls-tree` to confirm that 00029, 00031 and 00033 survive elsewhere. Restore any missing PRD from `cd7aaaf`.",
+    "file": "docs/dev/project-management/prds/backlog/00029-fix-tombstone-candidates-in-nested-commands-v1.md:1",
+    "reason": "refuted: the PRDs are committed at HEAD; the deletions are uncommitted and each PRD is in prds/wip of its worktree"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The rework adds `is_test_side()` but the same test-file predicate (`conftest.py` or `test_*.py`) stays written inline twice in the same file, at lines 160-161 and 190-191. Use `not is_test_side(name)` in `tracked_sources` and `is_test_side(path)` in the banned-path check. Behavior is unchanged.",
+    "file": "dev/tests/test_build_payload.py:242",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The fixture rename resolves cycle 1 R1, but the new regression test passes against `cd7aaaf`. Updated test imports leave the old helpers without importers, so the comprehension excludes them. Assert directly that both original fixture paths are absent from the built payload.",
+    "file": "dev/tests/test_build_payload.py:264",
+    "reason": "refuted: the test fails at c4d159e, before the rename; the replay overlay removes the importers"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`repo_importers` parses every tracked and untracked Python file outside `dist/`. An unrelated unfinished Python file can break release checks. Limit the scan to tracked Python sources and tests relevant to the payload.",
+    "file": "dev/tests/test_build_payload.py:227",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The builder skips more than the PRD lists (`.*`, `*.egg-info`, `htmlcov`, `*.pyo`/`*.pyd`). A hidden file that a skill later needs under `lib/`, `reference/` or `skills/` would be dropped with no message. No tracked file is affected today",
+    "file": "dev/bin/build-payload:125",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "`claude plugin validate` fails on the self-ref marketplace and on the built payload because the name `claude-checkup` is reserved. The name looks older than this work. No test or check of mine performed a real install, so the success metric \"self-ref marketplace installs from the payload dir\" is unverified",
+    "file": ".claude-plugin/marketplace.json:9",
+    "reason": "single-voice"
   }
 ]
