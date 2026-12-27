@@ -190,5 +190,69 @@
     "issue": "Fileless `head` and `tail` pipelines can receive false MEDIUM findings under newer aegis versions. The PRD explicitly requires matching literal DENY keys.",
     "file": "skills/audit-authoring/scripts/check_authoring.py:348",
     "reason": "single-voice; accepted limit, the PRD asks for the literal DENY keys"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The listing budget check is skipped without saying so when `permissions` or `permissions.deny` has the wrong shape, or settings.json is unreadable. The only note says deny rules are not checked. Reproduced: `{\"permissions\": null, \"skillListingBudgetFraction\": 0.0001}` with an over-budget description gave no budget finding",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:421",
+    "reason": "single-voice; the reviewer reproduced it, so the gap is real, not refuted"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "An unreadable SKILL.md drops the dead-path, script and denied-command checks without saying so. The only note is \"1 skill descriptions unreadable, not counted\", with no file name. Reproduced with mode 000 and a dead path in the body. reference/conventions.md:53 says an unreadable input is never dropped silently",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:68",
+    "reason": "single-voice; the reviewer reproduced it, so the gap is real, not refuted"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The module-level `_changelog_findings` import prevents both test modules from collecting against the previous revision. Move the import inside the changelog test so the FIFO regression tests can execute against the old implementation.",
+    "file": "skills/audit-authoring/scripts/test_authoring_checks.py:13",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_changelog_findings` creates a list and appends at most one finding. Return `[]` when the changelog is absent and return `[Finding(...)]` otherwise.",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:183",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The exported interface differs from the PRD. `non_executable_scripts` does not return the LOW for CHANGELOG.md (a direct call returns `[]`; a private `_changelog_findings` emits it, so the CLI output is still right). It also takes an extra `plugin_root` parameter",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:212",
+    "reason": "single-voice; the CHANGELOG helper is the cycle 1 fix, plugin_root is by design"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "A non-executable script run by path as `$HOME/.claude/skills/<name>/scripts/x.sh` is not flagged, because any `$` left in the first word rejects it. The PRD asks to flag a first token whose path ends in `scripts/<name>`",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:204",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Extra behavior not in the PRD: SKILL.md tells the model to drop HIGH dead-path hits by paragraph judgment. A bare `reference/conventions.md` hit (the R1 defect class) is not protected from being dropped, because only `${CLAUDE_PLUGIN_ROOT}` hits are",
+    "file": "skills/audit-authoring/SKILL.md:73",
+    "reason": "single-voice; same SKILL.md rule as cycle 1 R7, not refuted"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Dispatch IDs `465e1775` and `4fcbb9f1` each have two completion records with conflicting durations. The workflow generates these metrics outside the authoring audit's scope.",
+    "file": "docs/dev/project-management/autopilot/dispatch-metrics.jsonl:1246",
+    "reason": "single-voice; autopilot metrics, outside this PRD"
   }
 ]
