@@ -497,7 +497,7 @@ def test_skill_without_scripts_or_skill_file_yields_nothing(tmp_path: Path) -> N
 def test_unresolvable_first_word_does_not_hide_other_scripts(tmp_path: Path) -> None:
     loop = tmp_path / "loop"
     loop.symlink_to(loop)
-    skill = make_skill(tmp_path, fenced(str(loop), "scripts/run.sh"))
+    skill = make_skill(tmp_path, fenced(str(loop), "/nul\0byte", "scripts/run.sh"))
     script = add_script(skill, "scripts/run.sh")
 
     assert flagged_files(skill) == [str(script)]

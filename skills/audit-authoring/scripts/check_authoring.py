@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import os
 import re
+import shlex
+import stat
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -154,6 +157,56 @@ def dead_references(skill_dir: Path, plugin_root: Path | None) -> list[Finding]:
                 title="skill dir holds CHANGELOG.md",
                 fix="move the history to the repo CHANGELOG and delete this file",
                 file=str(changelog),
+                audit="authoring",
+            )
+        )
+    return found
+
+
+def _run_target(word: str, skill_dir: Path, plugin_root: Path | None) -> Path | None:
+    """The file an absolute or placeholder command word names; None if no match."""
+    word = word.replace(_SKILL_DIR[:-1], str(skill_dir))
+    if plugin_root is not None:
+        word = word.replace(_PLUGIN_ROOT[:-1], str(plugin_root))
+    if word.startswith("~"):
+        word = os.path.expanduser(word)
+    if "$" in word or not os.path.isabs(word):
+        return None
+    try:
+        return Path(word).resolve()
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+
+def non_executable_scripts(
+    skill_dir: Path, plugin_root: Path | None = None
+) -> list[Finding]:
+    """Scripts a fenced line runs by path that have no execute bit."""
+    from findings import Finding
+
+    words = {
+        text.split()[0].strip("\"'")
+        for _, language, text in _scan(skill_dir)
+        if language is not None and text.strip()
+    }
+    targets = {_run_target(word, skill_dir, plugin_root) for word in words}
+    found: list[Finding] = []
+    for file in sorted((skill_dir / "scripts").rglob("*")):
+        try:
+            mode = file.stat().st_mode
+        except OSError:
+            continue
+        if not stat.S_ISREG(mode) or mode & 0o111:
+            continue
+        rel = file.relative_to(skill_dir).as_posix()
+        if words.isdisjoint((rel, f"./{rel}")) and file.resolve() not in targets:
+            continue
+        found.append(
+            Finding(
+                severity="LOW",
+                title=f"script {rel} is run by path but is not executable",
+                fix=f"chmod +x {shlex.quote(str(file))}",
+                file=str(file),
                 audit="authoring",
             )
         )
