@@ -1,6 +1,6 @@
 # Project Capsule: claude-checkup
 
-Generated: 2026-12-26
+Generated: 2026-12-27
 
 ## Key Invariants
 
@@ -17,6 +17,10 @@ Generated: 2026-12-26
 - `audit-sessions` parses session JSONL transcripts (`scripts/parser.py`) and emits workflow-improvement findings + a skill-usage summary (`scripts/analyze.py`). `test_analyze.py` covers analyze.
 
 ## Active Work
+
+### Batch 202612271510 (active)
+- wip: 00021-exclude-dev-files-from-plugin-payload-v1 (one open task: merge `feature/payload-release-wiring`; a dry-run merge on b6515ff has no conflict)
+- [ ] backlog: 00029, 00031, 00033, then 00017 (after 00029), 00018 and 00020 (after 00033)
 
 ### Batch 202612251821 (complete; 7 done, 4 stalled; the hold and backlog lines below show the state at batch end)
 - [x] 00023-fix-python-39-crash-and-false-mcp-disconnects-v1 (1 cycle, fast-track)
@@ -75,13 +79,13 @@ Observations: codex was usage-limited at Phase 8 (exit 4) for PRD 00002 — doub
 
 ## Related context
 
-- `prds/done/00014-add-audit-native-parity-skill-v1.md:5 — 0.0164`: sibling PRD from the same setup review.
-- `reviews/00013-add-audit-prefix-skill-v1-review-2.md:19 — 0.0164`, `-review-1.md:18 — 0.0161`, `reviews/00011-add-audit-spend-skill-v1-review-2.md:18 — 0.0159`: reviews of earlier "add a new audit skill" PRDs with the same wiring.
-- Portfolio: no hits outside this repo. Topic: "Add audit-references Skill". Portfolio index is partly stale (prd stale=13, code stale=197, memory stale=24; 2026-12-26).
+- `prds/wip/00021-exclude-dev-files-from-plugin-payload-v1.md:5 - 0.0328`, `dev/tests/test_build_payload.py:1 - 0.0161`: the PRD and its builder tests.
+- Portfolio: `mkdocs-zettelkasten/.../reviews/00015-exclude-development-docs-from-site-v1-review-01.md:18 - 0.0164`: a similar "keep dev files out of the shipped output" change.
+- Topic: "Exclude Dev Files From The Plugin Payload". Portfolio index partly stale (memory stale=20, prd stale=9, code stale=173; 2026-12-27).
 
 ## GitHub State
 
-- 0 open issues, 0 open PRs. No GitHub releases (latest release commit v0.2.2). CodeQL on master green (2026-12-23).
+- 0 open issues, 0 open PRs, no GitHub releases. `test` and CodeQL are green on master (2026-12-27). The failed `test` run 52119141509 was fixed by the next push.
 
 ## Project Health
 
