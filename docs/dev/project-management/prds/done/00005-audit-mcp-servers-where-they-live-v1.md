@@ -4,6 +4,8 @@ ledger: deferred/202612241520-deferred.json#9aec9b268740
 ---
 # Audit MCP Servers Where They Actually Live
 
+> Closed 2026-12-27: the user accepted the custody of the commit range above (`autopilot custody resolve --choice accept`). The critical finding of its last review (the audits crashed on Python 3.9) and its other open findings are fixed by PRD 00023. The whole suite passes on Python 3.9 (2820 passed on 2026-12-27).
+
 > Source: evolution assessment 2026-07-08, finding C5 (MED); source locations re-probed live 2026-07-09.
 > Target repo: **claude-checkup** plugin (`audit-config` script + `audit-mcp-health` skill).
 

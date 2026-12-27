@@ -41,7 +41,8 @@ Observations: the 3.9 CI leg has not run yet (push pending). `render report` nee
 - 00029, 00031, 00033: fix PRDs, promoted from the triage stubs 00029 to 00036 (they own all eight ledger keys). They close the HIGH review findings that stopped 00015, 00016 and 00026. Each fix and each regression test was proven in a throwaway worktree on Python 3.9: 2863 passed with the fixes, and 41 of the new test cases fail without them.
 - Not in 00033: a frontmatter line that starts with a tab still makes the whole block unreadable (MEDIUM; the validator prints a warning; three tests of 00026 pin it). Accepted limit.
 - Closed without a PRD: stubs 00027 and 00028 (in `done/`, each with a closing note).
-- hold: 00005 (custody pending; plan step 1), 00015, 00016, 00026 and 00008 (their code is on master; they move to done/ after their fix PRDs, plan step 4), 00010 (re-elicit, plan step 5).
+- done: 00005 (the user accepted its custody on 2026-12-27; PRD 00023 fixed its findings).
+- hold: 00015, 00016, 00026 and 00008 (their code is on master; they move to done/ after their fix PRDs, plan step 4), 00010 (re-elicit, plan step 5).
 - Python floor: 3.9 (PRD 00023). The whole suite passes on 3.9 on master (2820 passed on 2026-12-27). The CI leg for 3.9 runs at the first push (plan step 2).
 - Not done: no review dispatch ran on the hand-repaired designs of 00018 and 00020.
 - Open items outside this repo (reported to the user, nothing filed):
