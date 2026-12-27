@@ -413,16 +413,16 @@ def test_cli_fails_loudly_when_the_shared_lib_is_absent(tmp_path: Path) -> None:
 
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs named pipes")
 @pytest.mark.parametrize(
-    "pipe",
+    ("pipe", "note"),
     [
-        "settings.json",
-        "skills/demo/SKILL.md",
-        "plugins/installed_plugins.json",
-        "plugins/cache/market/aegis/1.0.0/hooks/prefer_tools.py",
+        ("settings.json", SETTINGS_NOTE),
+        ("skills/demo/SKILL.md", unreadable(1)),
+        ("plugins/installed_plugins.json", MANIFEST_NOTE),
+        ("plugins/cache/market/aegis/1.0.0/hooks/prefer_tools.py", AEGIS_NOTE),
     ],
 )
-def test_a_named_pipe_in_place_of_a_file_does_not_hang_the_audit(
-    tmp_path: Path, pipe: str
+def test_a_named_pipe_in_place_of_a_file_is_noted_without_hanging_the_audit(
+    tmp_path: Path, pipe: str, note: str
 ) -> None:
     aegis_config(tmp_path, "DENY = {}")
     target = tmp_path / pipe
@@ -434,4 +434,5 @@ def test_a_named_pipe_in_place_of_a_file_does_not_hang_the_audit(
     result = cli(env_config=tmp_path)
 
     assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout)["audit"] == "authoring"
+    found = json.loads(result.stdout)["findings"]
+    assert ("INFO", note) in [(f["severity"], f["title"]) for f in found]
