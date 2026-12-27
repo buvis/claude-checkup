@@ -7,6 +7,8 @@ import json
 import os
 import signal
 import sys
+import tracemalloc
+import uuid
 from pathlib import Path
 
 import audit_context
@@ -121,9 +123,22 @@ def test_closed_fence_splits_frontmatter_from_body(tmp_path):
     good.write_text(
         "---\nname: foo\ndescription: a b c\n---\nbody word one two three\n"
     )
-    fm, body = audit_context._split_frontmatter(good)
-    assert fm > 0
-    assert body > 0
+    assert audit_context._split_frontmatter(good) == (6, 5)
+
+
+def test_components_are_listed_largest_first(tmp_path):
+    (tmp_path / "CLAUDE.md").write_text(" ".join(["w"] * 10))
+    _skill(tmp_path / "skills", "foo", desc_words=20, body_words=300)
+
+    res = audit_context.run(tmp_path, mcp_tools=2, window=200_000)
+
+    # The scan meets them in another order: CLAUDE.md, snippet, body, MCP.
+    assert [(c["label"], c["tokens"]) for c in res["components"]] == [
+        ("skill:foo (body)", 390),
+        ("MCP tool names (2)", 100),
+        ("skill:foo", 30),
+        ("~/.claude/CLAUDE.md", 13),
+    ]
 
 
 def _config_with_neighbour(config: Path) -> Path:
@@ -251,8 +266,25 @@ def test_absent_or_dangling_claude_md_is_silent(tmp_path, link_to):
     assert res["components"] == baseline["components"]
 
 
-@pytest.mark.parametrize("words", [30, 900])
-def test_regular_claude_md_is_read_once_and_counted(tmp_path, monkeypatch, words):
+def test_claude_md_linked_to_a_regular_file_counts_like_a_plain_file(tmp_path):
+    config = tmp_path / "config"
+    target = _config_with_neighbour(config)
+    target.write_text(" ".join(["word"] * 70))
+    plain = audit_context.run(config, mcp_tools=3, window=200_000)
+    target.rename(tmp_path / "AGENTS.md")
+    target.symlink_to(tmp_path / "AGENTS.md")
+
+    linked = audit_context.run(config, mcp_tools=3, window=200_000)
+
+    tokens = {c["label"]: c["tokens"] for c in linked["components"]}
+    assert tokens["~/.claude/CLAUDE.md"] == 91
+    assert linked == plain
+
+
+@pytest.mark.parametrize("words, tokens", [(30, 39), (900, 1170)])
+def test_regular_claude_md_is_read_once_and_counted(
+    tmp_path, monkeypatch, words, tokens
+):
     target = _config_with_neighbour(tmp_path)
     baseline = audit_context.run(tmp_path, mcp_tools=3, window=200_000)
     target.write_text(" ".join(["word"] * words))
@@ -264,7 +296,7 @@ def test_regular_claude_md_is_read_once_and_counted(tmp_path, monkeypatch, words
     assert len(added) == 1
     assert len(res["components"]) == len(baseline["components"]) + 1
     assert added[0]["classification"] == "always_loaded"
-    assert added[0]["tokens"] >= words  # scales with the file, not a constant
+    assert added[0]["tokens"] == tokens  # scales with the file, not a constant
     assert res["totals"]["loaded_overhead"] == (
         baseline["totals"]["loaded_overhead"] + added[0]["tokens"]
     )
@@ -288,6 +320,9 @@ def _assert_window(res: dict, window: int, skipped: list[Path]) -> None:
     [
         ({"model": "opus[1m]"}, 1_000_000),
         ({"env": {}, "model": "claude-sonnet-4-5[1m]", "x": "opus"}, 1_000_000),
+        ({"model": "sonnet[1m]"}, 1_000_000),
+        ({"model": "[1m]opus"}, 1_000_000),
+        ({"model": "opus[1m]-x"}, 1_000_000),
         ({"model": "opus"}, 200_000),
         ({"model": "claude-opus-1m"}, 200_000),
         ({"model": "opus[1m"}, 200_000),
@@ -313,6 +348,106 @@ def test_explicit_window_wins_over_the_model(tmp_path, model, window):
     (tmp_path / "settings.json").write_text(json.dumps({"model": model}))
 
     _assert_window(audit_context.run(tmp_path, _MCP_TOOLS, window), window, [])
+
+
+def test_any_model_name_with_the_marker_gets_the_large_window(tmp_path):
+    name = uuid.uuid4().hex  # unknown to every list of model names
+    settings = tmp_path / "settings.json"
+
+    settings.write_text(json.dumps({"model": f"{name}[1m]"}))
+    _assert_window(audit_context.run(tmp_path, _MCP_TOOLS), 1_000_000, [])
+
+    settings.write_text(json.dumps({"model": name}))
+    _assert_window(audit_context.run(tmp_path, _MCP_TOOLS), 200_000, [])
+
+
+@pytest.mark.parametrize(
+    "break_it",
+    [
+        pytest.param(lambda path: path.write_text("not json"), id="malformed"),
+        pytest.param(lambda path: path.write_text("[]"), id="non-object"),
+        pytest.param(lambda path: path.mkdir(), id="directory"),
+        pytest.param(lambda path: path.write_bytes(b"{}".ljust(5_000_001)), id="large"),
+    ],
+)
+@pytest.mark.parametrize("window", [200_000, 500_000, 1_000_000])
+def test_explicit_window_wins_over_bad_settings(tmp_path, break_it, window):
+    break_it(tmp_path / "settings.json")
+
+    # The file is not read, so it is not listed as skipped either.
+    _assert_window(audit_context.run(tmp_path, _MCP_TOOLS, window), window, [])
+
+
+def _fail_access(monkeypatch, target: Path, code: int) -> None:
+    """Fail each stat and each open of target, whichever call the audit uses."""
+
+    def guard(real):
+        def call(file, *args, **kwargs):
+            if not isinstance(file, int) and os.fsdecode(file) == str(target):
+                raise OSError(code, os.strerror(code), str(target))
+            return real(file, *args, **kwargs)
+
+        return call
+
+    guarded_open = guard(io.open)
+    monkeypatch.setattr(Path, "stat", guard(Path.stat))
+    monkeypatch.setattr(os, "stat", guard(os.stat))
+    monkeypatch.setattr(os, "open", guard(os.open))
+    monkeypatch.setattr(io, "open", guarded_open)
+    monkeypatch.setattr(builtins, "open", guarded_open)
+    # Python 3.10 only: see _record_opens.
+    if sys.version_info[:2] == (3, 10):
+        monkeypatch.setattr(
+            "pathlib._NormalAccessor.open", staticmethod(guarded_open)
+        )
+
+
+@pytest.mark.parametrize(
+    "code, is_skipped",
+    [
+        (errno.EACCES, True),
+        (errno.EIO, True),
+        (errno.ENOENT, False),
+        (errno.ENOTDIR, False),
+    ],
+)
+def test_settings_access_failure_is_skipped_unless_missing(
+    tmp_path, monkeypatch, code, is_skipped
+):
+    settings = tmp_path / "settings.json"
+    settings.write_text('{"model": "opus[1m]"}')
+    _fail_access(monkeypatch, settings, code)
+
+    res = audit_context.run(tmp_path, _MCP_TOOLS)
+
+    _assert_window(res, 200_000, [settings] if is_skipped else [])
+
+
+def test_explicit_window_never_touches_failing_settings(tmp_path, monkeypatch):
+    settings = tmp_path / "settings.json"
+    settings.write_text('{"model": "opus[1m]"}')
+    _fail_access(monkeypatch, settings, errno.EIO)
+
+    _assert_window(audit_context.run(tmp_path, _MCP_TOOLS, 500_000), 500_000, [])
+
+
+def test_settings_link_loop_is_skipped_with_the_default_window(tmp_path):
+    settings = tmp_path / "settings.json"
+    settings.symlink_to(settings)  # a real stat failure (ELOOP), not a missing file
+
+    _assert_window(audit_context.run(tmp_path, _MCP_TOOLS), 200_000, [settings])
+
+
+@pytest.mark.parametrize("exists, window", [(True, 1_000_000), (False, 200_000)])
+def test_settings_link_is_followed_and_silent_when_dangling(tmp_path, exists, window):
+    config = tmp_path / "config"
+    config.mkdir()
+    real = tmp_path / "shared.json"
+    if exists:
+        real.write_text('{"model": "opus[1m]"}')
+    (config / "settings.json").symlink_to(real)
+
+    _assert_window(audit_context.run(config, _MCP_TOOLS), window, [])
 
 
 def test_missing_settings_gives_the_default_window_silently(tmp_path):
@@ -391,6 +526,22 @@ def test_settings_is_read_up_to_the_size_limit(tmp_path, size, window, is_skippe
 
     assert audit_context.MAX_INPUT_BYTES == 5_000_000
     _assert_window(res, window, [settings] if is_skipped else [])
+
+
+def test_oversize_settings_is_not_loaded_into_memory(tmp_path):
+    settings = tmp_path / "settings.json"
+    with settings.open("wb") as file:
+        file.truncate(100_000_000)  # sparse: takes almost no disk space
+
+    tracemalloc.start()
+    try:
+        res = audit_context.run(tmp_path, _MCP_TOOLS)
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+
+    _assert_window(res, 200_000, [settings])
+    assert peak < 20_000_000  # room for a capped 5 MB read, not for the whole file
 
 
 def test_skipped_settings_shares_the_list_with_other_skipped_files(tmp_path):
