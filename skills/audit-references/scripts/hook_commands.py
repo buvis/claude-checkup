@@ -122,7 +122,8 @@ def _exec_targets(command: str, args: list[str]) -> dict[str, str | None]:
     for word in args:
         if word in launch_words or not word.endswith(_SCRIPT_SUFFIXES) or _is_excluded(word):
             continue
-        whole = word.startswith(("/", "~/", "$")) and not _URL.search(word)
+        whole = (word.startswith(("/", "~/", "$")) and not _URL.search(word)
+                 and not _SHELL_SYNTAX.intersection(word) and " -" not in word)
         for part in [word] if whole else _script_parts(word):
             targets.setdefault(part, _UNRECOGNIZED)
     return {target: _NO_SHELL if _HOME.search(target) else reason for target, reason in targets.items()}
