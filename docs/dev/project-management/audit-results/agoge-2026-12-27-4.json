@@ -1,0 +1,374 @@
+{
+  "fixture": "feature-00033-close-frontmatter-confinement-gaps",
+  "authorization": {
+    "route": "invocation",
+    "source": "autoclaude-drain"
+  },
+  "target_integrity": {
+    "status": "unchanged",
+    "violations": [],
+    "touched": []
+  },
+  "findings": [
+    {
+      "domain": "release",
+      "severity": "HIGH",
+      "paths": [
+        "skills/audit-context/scripts/audit_context.py",
+        "skills/audit-context/SKILL.md",
+        "CHANGELOG.md"
+      ],
+      "status": "verified",
+      "title": "The context audit uses the wrong window for every current model, so its percentage is wrong for most users",
+      "lanes": [
+        "wendy",
+        "walter"
+      ]
+    },
+    {
+      "domain": "release",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-context/scripts/audit_context.py",
+        "skills/audit-context/SKILL.md"
+      ],
+      "status": "verified",
+      "title": "The context budget misses imported files that Claude Code loads, and counts files that it does not load",
+      "lanes": [
+        "wendy",
+        "heidi"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "MEDIUM",
+      "paths": [
+        "lib/plugins.py",
+        "skills/audit-config/scripts/checks_security.py",
+        "skills/audit-filesystem/scripts/checks_plugins.py",
+        "skills/audit-context/scripts/audit_context.py",
+        "skills/audit-sessions/scripts/parser.py"
+      ],
+      "status": "verified",
+      "title": "A plugin with a `+`, a space or a `/` in its version is skipped by three audits, and the filesystem audit offers to delete its live folder",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-authoring/scripts/validate_skill.py"
+      ],
+      "status": "verified",
+      "title": "A skill with a table of contents or a link to a section fails validation",
+      "lanes": [
+        "walter"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-context/scripts/audit_context.py",
+        "lib/tokens.py"
+      ],
+      "status": "verified",
+      "title": "Rules in Japanese or Chinese, or any text without spaces, count as 1 token",
+      "lanes": [
+        "walter"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-context/SKILL.md",
+        "skills/audit-context/scripts/audit_context.py",
+        "skills/audit-prefix/scripts/audit_prefix.py",
+        "skills/audit-spend/scripts/audit_spend.py"
+      ],
+      "status": "verified",
+      "title": "On a 1M model the context audit is quiet while two other audits warn about the same setup",
+      "lanes": [
+        "walter"
+      ]
+    },
+    {
+      "domain": "performance",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-authoring/scripts/validate_skill.py"
+      ],
+      "status": "verified",
+      "title": "A skill file with many code fences that never close makes the validator very slow",
+      "lanes": [
+        "peggy",
+        "walter",
+        "trudy"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "LOW",
+      "paths": [
+        "lib/plugins.py",
+        "skills/audit-config/scripts/checks_security.py"
+      ],
+      "status": "verified",
+      "title": "For a plugin from a local folder, the config audit checks an old copy and not the files in use",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-authoring/scripts/validate_skill.py"
+      ],
+      "status": "verified",
+      "title": "Text in a skill can forge result lines of the skill validator",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-authoring/scripts/validate_skill.py"
+      ],
+      "status": "verified",
+      "title": "A skill that links to files outside its own folder passes as valid",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "lib/frontmatter.py",
+        "skills/audit-authoring/scripts/validate_skill.py"
+      ],
+      "status": "verified",
+      "title": "The skill validator fails a working skill when an unquoted text holds a colon and a space",
+      "lanes": [
+        "heidi"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "lib/frontmatter.py",
+        "skills/audit-authoring/scripts/validate_skill.py",
+        "skills/audit-sessions/scripts/parser.py"
+      ],
+      "status": "verified",
+      "title": "A byte order mark, or a space after the opening dashes, makes a working skill look as if it had no header",
+      "lanes": [
+        "heidi"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "lib/frontmatter.py",
+        "skills/audit-sessions/scripts/parser.py"
+      ],
+      "status": "verified",
+      "title": "The session audit misreads skill headers that the validator reads",
+      "lanes": [
+        "heidi"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-context/scripts/audit_context.py",
+        "skills/audit-context/SKILL.md",
+        "skills/audit-claude-config/SKILL.md"
+      ],
+      "status": "verified",
+      "title": "With more than 10,000 files in a folder, the \"newest session\" can be an old one and the report says \"not read\"",
+      "lanes": [
+        "heidi"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-context/scripts/audit_context.py",
+        "skills/audit-context/SKILL.md"
+      ],
+      "status": "verified",
+      "title": "A locked skills or plugins folder disappears from the context audit without a word",
+      "lanes": [
+        "heidi"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-context/scripts/audit_context.py",
+        "skills/audit-context/SKILL.md",
+        "skills/audit-claude-config/SKILL.md"
+      ],
+      "status": "verified",
+      "title": "The context audit does not say why a file was skipped",
+      "lanes": [
+        "heidi"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-context/scripts/audit_context.py",
+        "skills/audit-context/SKILL.md"
+      ],
+      "status": "verified",
+      "title": "One locked project gives three skipped entries, two of them for paths that may not exist",
+      "lanes": [
+        "heidi"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-claude-config/SKILL.md",
+        "skills/audit-context/SKILL.md"
+      ],
+      "status": "unverified",
+      "title": "The full audit may say \"Setup is clean\" when the context budget is far over its limit",
+      "lanes": [
+        "heidi"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-context/scripts/audit_context.py",
+        "skills/audit-context/SKILL.md"
+      ],
+      "status": "verified",
+      "title": "The line for start hooks grows with each resume, can come from another project, and stays after you remove the hook",
+      "lanes": [
+        "walter"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-authoring/scripts/validate_skill.py",
+        "CHANGELOG.md"
+      ],
+      "status": "verified",
+      "title": "A TODO inside an indented block or an open fence still warns, although the changelog says that quoted TODOs do not",
+      "lanes": [
+        "walter",
+        "wendy"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-prefix/scripts/audit_prefix.py",
+        "skills/audit-context/scripts/audit_context.py"
+      ],
+      "status": "verified",
+      "title": "The prefix audit and the context audit list different files as your rules",
+      "lanes": [
+        "walter"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-context/scripts/audit_context.py"
+      ],
+      "status": "verified",
+      "title": "A negative context window gives a negative percentage and no error",
+      "lanes": [
+        "walter"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-native-parity/scripts/parity_report.py"
+      ],
+      "status": "mocked",
+      "title": "The native-parity report stops with a codec error on a terminal that is not UTF-8",
+      "lanes": [
+        "walter"
+      ]
+    },
+    {
+      "domain": "release",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-context/scripts/test_audit_context_components.py"
+      ],
+      "status": "verified",
+      "title": "The test suite is red on Homebrew Python 3.14",
+      "lanes": [
+        "wendy",
+        "olivia"
+      ]
+    },
+    {
+      "domain": "release",
+      "severity": "LOW",
+      "paths": [
+        "CHANGELOG.md"
+      ],
+      "status": "verified",
+      "title": "Two new entries under Fixed describe problems that the last release did not have",
+      "lanes": [
+        "wendy"
+      ]
+    },
+    {
+      "domain": "release",
+      "severity": "LOW",
+      "paths": [
+        "lib/frontmatter.py",
+        "skills/audit-authoring/scripts/validate_skill.py",
+        "CHANGELOG.md"
+      ],
+      "status": "verified",
+      "title": "The skill validator no longer says which header line is wrong",
+      "lanes": [
+        "wendy"
+      ]
+    },
+    {
+      "domain": "release",
+      "severity": "LOW",
+      "paths": [
+        ".claude-plugin/plugin.json",
+        ".claude-plugin/marketplace.json",
+        "README.md"
+      ],
+      "status": "verified",
+      "title": "Three different programs are all called 0.2.2, and the update command says \"latest\" for each",
+      "lanes": [
+        "wendy"
+      ]
+    }
+  ]
+}

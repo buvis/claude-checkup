@@ -207,37 +207,35 @@ def settings_commands(
 # --- command candidates -----------------------------------------------------
 
 
-def _split_words(text: str) -> tuple[list[str], bool]:
-    """Shell words of `text`, and whether it holds an unquoted operator."""
+def _split_words(text: str) -> list[str]:
+    """Shell words of `text`, without its unquoted operators."""
     lexer = shlex.shlex(text, posix=True, punctuation_chars=True)
     lexer.whitespace_split = True
     lexer.commenters = ""
     try:
         tokens = list(lexer)
     except ValueError:  # unbalanced quote
-        return _UNBALANCED_SPLIT.split(text), True
-    words = [token for token in tokens if not _OPERATOR.fullmatch(token)]
-    return words, len(words) < len(tokens)
+        return _UNBALANCED_SPLIT.split(text)
+    return [token for token in tokens if not _OPERATOR.fullmatch(token)]
 
 
-def _text_candidates(text: str, depth: int) -> tuple[set[str], bool]:
-    words, has_operator = _split_words(text)
-    return set().union(*(_word_candidates(word, text, depth) for word in words)), has_operator
+def _text_candidates(text: str, depth: int) -> set[str]:
+    return set().union(*(_word_candidates(word, text, depth) for word in _split_words(text)))
 
 
 def _word_candidates(word: str, source: str | None, depth: int) -> set[str]:
     """Candidates of one word of `source`; an args element has no source."""
-    nested, is_command_line = set(), False
+    nested = set()
     if depth < MAX_NESTING and word != source and _MAYBE_SHELL.search(word):
-        nested, is_command_line = _text_candidates(word, depth + 1)
-    pieces = [] if is_command_line else _PIECE_SPLIT.split(word)
+        nested = _text_candidates(word, depth + 1)
+    pieces = _PIECE_SPLIT.split(word)
     values = {word[match.end():] for match in re.finditer("=", word)}
     return ({word, *pieces} | values | nested) - {""}
 
 
 def command_candidates(command: str) -> set[str]:
     """Every string in a shell command that may be a path or a program name."""
-    return _text_candidates(command, 0)[0]
+    return _text_candidates(command, 0)
 
 
 def path_matches(pattern: str, path: str) -> bool:

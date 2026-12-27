@@ -25,6 +25,18 @@ Generated: 2026-12-27
 - backlog: 00017 (waits for 00029 in done/)
 - Observations: `dev/bin/release-checks` prints no PASS/FAIL line; Carl was unavailable (`gemini-3.8-flash` not on copilot)
 - `dist/claude-checkup/` is regenerated only by `dev/bin/release-build`; no test compares its bytes with the committed sources, and PRD 00033 does not list it
+### Batch 202612271909 (branch feature/00029-fix-tombstone-candidates-in-nested-commands)
+- [x] 00029-fix-tombstone-candidates-in-nested-commands-v1 (1 cycle, fast-track; 2834 passed; nothing deferred)
+- hold: 00017-add-fix-findings-apply-layer-v1 (stalled, sub_skill_fail: design failed twice; draft in designs/00017-...-design-failed.md with 3 open blockers and their proposed fixes; to resume, apply them and move the PRD to backlog/)
+- [ ] 00018, 00020: in this worktree's backlog
+- `dist/claude-checkup/` is a committed built payload (`dev/bin/build-payload`); a source change under `skills/` or `lib/` must be rebuilt into it
+
+Observations: the gemini review lane did not report (copilot rejects model gemini-3.8-flash).
+### Batch 202612271909 (complete; 1 done, drained; this worktree, branch feature/00031-keep-shell-commands-out-of-reference-pointers)
+- [x] 00031-keep-shell-commands-out-of-reference-pointers-v1 (1 cycle, fast-track; 1 medium finding deferred)
+- [ ] backlog: 00017, 00018 and 00020; preconditions unmet in this worktree
+
+Observations: not merged into master and not pushed at batch end. PRD 00016 stays in hold/ until this branch is on master.
 
 ### Batch 202612271510 (complete; 1 done, drained)
 - [x] 00021-exclude-dev-files-from-plugin-payload-v1 (2 cycles; 1 high finding deferred to hold stub 00037)
@@ -91,6 +103,9 @@ Observations: codex was usage-limited at Phase 8 (exit 4) for PRD 00002 — doub
 ## Related context
 
 - Not queried on 2026-12-27: this run was told to run no `engram` command (catchup probe). Topic would be "Fix Audit-Authoring Accuracy And Add Its Missing Checks".
+- `reviews/00001-add-safe-delete-remediation-to-claude-checkup-v1-review-1.md:18 — 0.0161` and `...-review-2.md:18 — 0.0156`: reviews of the trash/journal contract that PRD 00017 scripts.
+- Portfolio: no further relevant hits (same files).
+- Topic: "Add a fix-findings apply layer to claude-checkup". Index partly stale (memory stale=18, prd stale=5 dead=853, code stale=177; 2026-12-27).
 
 ## GitHub State
 

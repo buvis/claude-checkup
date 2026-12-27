@@ -1,0 +1,23 @@
+**Partly done.** The goal was an agoge run on `claude-checkup`, in the worktree `feature/00031-keep-shell-commands-out-of-reference-pointers`. Recon ran, but the five armed specialists did not, so this run is not a pass for any of them.
+
+**Why it stopped:** the integrity check after recon failed. Another autopilot loop (batch `202612271910`) made six commits on the 00033 branch, and all worktrees share one repository. The skill then allows no dispatch. Recon did not cause the change, and the 00031 branch did not move.
+
+**Findings: 3, all from recon. I ran each one again.**
+1. **HIGH:** the config audit ignores the `args` list of a hook. A hook with a missing script, or with a script that downloads and runs code, gives a clean report.
+2. **LOW:** the references audit lists no script when a shell command in `args` does not end with a script name. The new changelog line says that it does.
+3. **LOW:** PRD 00031 added a pattern that is slow on one very long option (3.7 s at 40,000 characters). Only a crafted settings file triggers it.
+
+**Verification**
+- The test suite passes: 2840 tests on Python 3.14 and 2834 on 3.9. Python 3.10 did not run.
+- The PRD 00031 fixes work for the hook command that the PRD names and for a settings file that links to a device.
+- No script ran on a real pipe, because a guard refused `mkfifo`. Only the project's own test covers that case.
+
+**Decided:** I did not start the run again now. Why: the other loop still commits, so the check would fail again. Undo: run the skill again.
+
+**Files:** the report, its JSON file and the refreshed profile are in the worktree, not committed. The loop wrapper committed these files after the last run. About 200 MB of scratch data stays in the temp folder.
+
+**Call to action**
+- **Required** (you):
+  1. Do not run the `restore` command in the report. It would remove the six commits of the other loop from its branch.
+  2. Walk the findings: `/run-agoge --resume /Users/bob/git/src/worktrees/claude-checkup/feature-00031-keep-shell-commands-out-of-reference-pointers/docs/dev/project-management/audit-results/agoge-2026-12-27-2.md`
+- **Follow-up:** run agoge once on the merged code, after branches 00029, 00031 and 00033 are merged and no loop runs. Location: "How to proceed" in `docs/dev/project-management/audit-results/agoge-2026-12-27-2.md`.

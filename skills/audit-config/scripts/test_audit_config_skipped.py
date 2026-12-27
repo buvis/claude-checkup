@@ -1,7 +1,9 @@
 """Tests for the settings loader's error channel and the report's scanned.skipped list."""
 
 import json
+import os
 import sys
+import threading
 
 import pytest
 
@@ -133,6 +135,22 @@ def test_load_reports_a_directory_in_place_of_the_file(tmp_path):
     assert (data, raw) == ({}, "")
     assert error.startswith("unreadable: ")
     assert str(path) in error
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs POSIX FIFOs")
+def test_load_reports_a_fifo_without_blocking(tmp_path):
+    path = tmp_path / "settings.json"
+    os.mkfifo(path)
+    result = []
+    worker = threading.Thread(target=lambda: result.append(audit_config._load(path)), daemon=True)
+    worker.start()
+    worker.join(5)
+
+    assert result, "_load blocked on the FIFO"
+    data, raw, error = result[0]
+    assert (data, raw) == ({}, "")
+    assert error.startswith("unreadable: ")
+    assert "not a regular file" in error and str(path) in error
 
 
 def test_load_reports_a_permission_error(tmp_path, write, refuse_read):
