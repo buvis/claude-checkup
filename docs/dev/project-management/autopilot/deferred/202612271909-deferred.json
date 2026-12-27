@@ -1,0 +1,12 @@
+{
+  "batch_id": "202612271909",
+  "items": [
+    {
+      "type": "stall",
+      "site": "sub_skill_fail",
+      "detail": "design-solution failed twice (3 open blockers after dispatch 3 of the retry, each with a proposed fix): docs/dev/project-management/designs/00017-add-fix-findings-apply-layer-v1-design-failed.md",
+      "op_id": "aaa4b9816587",
+      "prd": "00017-add-fix-findings-apply-layer-v1.md"
+    }
+  ]
+}

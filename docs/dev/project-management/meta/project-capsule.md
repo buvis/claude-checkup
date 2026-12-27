@@ -20,7 +20,9 @@ Generated: 2026-12-27
 
 ### Batch 202612271909 (branch feature/00029-fix-tombstone-candidates-in-nested-commands)
 - [x] 00029-fix-tombstone-candidates-in-nested-commands-v1 (1 cycle, fast-track; 2834 passed; nothing deferred)
-- [ ] 00017, 00018, 00020: in this worktree's backlog
+- hold: 00017-add-fix-findings-apply-layer-v1 (stalled, sub_skill_fail: design failed twice; draft in designs/00017-...-design-failed.md with 3 open blockers and their proposed fixes; to resume, apply them and move the PRD to backlog/)
+- [ ] 00018, 00020: in this worktree's backlog
+- `dist/claude-checkup/` is a committed built payload (`dev/bin/build-payload`); a source change under `skills/` or `lib/` must be rebuilt into it
 
 Observations: the gemini review lane did not report (copilot rejects model gemini-3.8-flash).
 
@@ -88,9 +90,9 @@ Observations: codex was usage-limited at Phase 8 (exit 4) for PRD 00002 — doub
 
 ## Related context
 
-- `prds/wip/00021-exclude-dev-files-from-plugin-payload-v1.md:5 - 0.0328`, `dev/tests/test_build_payload.py:1 - 0.0161`: the PRD and its builder tests.
-- Portfolio: `mkdocs-zettelkasten/.../reviews/00015-exclude-development-docs-from-site-v1-review-01.md:18 - 0.0164`: a similar "keep dev files out of the shipped output" change.
-- Topic: "Exclude Dev Files From The Plugin Payload". Portfolio index partly stale (memory stale=20, prd stale=9, code stale=173; 2026-12-27).
+- `reviews/00001-add-safe-delete-remediation-to-claude-checkup-v1-review-1.md:18 — 0.0161` and `...-review-2.md:18 — 0.0156`: reviews of the trash/journal contract that PRD 00017 scripts.
+- Portfolio: no further relevant hits (same files).
+- Topic: "Add a fix-findings apply layer to claude-checkup". Index partly stale (memory stale=18, prd stale=5 dead=853, code stale=177; 2026-12-27).
 
 ## GitHub State
 
