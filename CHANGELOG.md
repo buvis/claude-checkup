@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **audit-authoring**: a named pipe in place of a settings, skill, hook or manifest file no longer hangs the check script.
 - **audits**: skills now cite the shared conventions file by its plugin-root path, so it is found from any working directory.
 - **audit-authoring**: skill discovery now uses `rg --files` commands that run when the build registers no Glob tool, and honors `CLAUDE_CONFIG_DIR`.
 - **audit-sessions**: the rule-addition advice now points at the user-global instructions file (`AGENTS.md` when `CLAUDE.md` imports it) instead of always `CLAUDE.md`.

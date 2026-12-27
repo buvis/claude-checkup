@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import errno
 import json
 import os
 import re
@@ -44,10 +45,26 @@ _BLANKET = re.compile(r"Bash\(([^\s:()*]+)(?::\*| \*|\*)\)")
 _COMMENT = re.compile(r"""\\.|'[^']*'|"(?:\\.|[^"\\])*"|((?<!\S)#)""")
 
 
+def _read_text(path: Path, errors: str = "strict") -> str:
+    """read_text that refuses a named pipe or device, which could block forever."""
+    if not stat.S_ISREG(path.stat().st_mode):
+        raise OSError(errno.EINVAL, "not a regular file", str(path))
+    return path.read_text(encoding="utf-8", errors=errors)
+
+
+def _installed(config: Path) -> dict:
+    """The install manifest, read only if it is a regular file."""
+    from plugins import read_installed_plugins
+
+    if not os.path.isfile(config / "plugins" / "installed_plugins.json"):
+        return {}
+    return read_installed_plugins(config)
+
+
 def _body(skill_dir: Path) -> list[tuple[int, str]]:
     """Numbered SKILL.md lines after the frontmatter; [] if it cannot be read."""
     try:
-        text = (skill_dir / "SKILL.md").read_text(encoding="utf-8", errors="replace")
+        text = _read_text(skill_dir / "SKILL.md", "replace")
     except OSError:
         return []
     lines = text.split("\n")
@@ -84,13 +101,13 @@ def _scan(skill_dir: Path) -> Iterator[tuple[int, str | None, str]]:
 
 def discover_skills(config: Path) -> list[tuple[Path, Path | None]]:
     """Skill dirs with their plugin root (None for a personal skill)."""
-    from plugins import enumerate_plugins, read_installed_plugins
+    from plugins import enumerate_plugins
 
     found: list[tuple[Path, Path | None]] = [
         (skill.parent, None) for skill in sorted(config.glob("skills/*/SKILL.md"))
     ]
     cache = config / "plugins" / "cache"
-    for info in enumerate_plugins(cache, read_installed_plugins(config)):
+    for info in enumerate_plugins(cache, _installed(config)):
         if info.active_version is None:
             continue
         root = info.cache_dir / info.active_version
@@ -134,7 +151,7 @@ def _target(word: str, skill_dir: Path, plugin_root: Path | None) -> Path | None
 
 
 def dead_references(skill_dir: Path, plugin_root: Path | None) -> list[Finding]:
-    """Paths the SKILL.md code names that do not exist, and a stray CHANGELOG."""
+    """Paths the SKILL.md code names that do not exist."""
     from findings import Finding
 
     found: list[Finding] = []
@@ -156,6 +173,14 @@ def dead_references(skill_dir: Path, plugin_root: Path | None) -> list[Finding]:
                         audit="authoring",
                     )
                 )
+    return found
+
+
+def _changelog_findings(skill_dir: Path) -> list[Finding]:
+    """A changelog kept inside the skill folder."""
+    from findings import Finding
+
+    found: list[Finding] = []
     changelog = skill_dir / "CHANGELOG.md"
     if _exists(changelog):
         found.append(
@@ -229,7 +254,7 @@ def _note(title: str, file: Path | None = None) -> Finding:
 def _read_settings(config: Path) -> object:
     """Parsed settings.json: {} if it is missing, None if it cannot be read."""
     try:
-        return json.loads((config / "settings.json").read_text(encoding="utf-8"))
+        return json.loads(_read_text(config / "settings.json"))
     except FileNotFoundError:
         return {}
     except (OSError, ValueError, RecursionError):
@@ -253,7 +278,7 @@ def _settings_words(settings: object) -> list[str] | None:
 def _deny_table(hook: Path) -> tuple[list[str], bool]:
     """Literal keys of the hook's DENY dict, and whether that is all of it."""
     try:
-        tree = ast.parse(hook.read_text(encoding="utf-8"))
+        tree = ast.parse(_read_text(hook))
     except (SyntaxError, ValueError, RecursionError, OSError):
         return [], False
     table = None
@@ -283,7 +308,7 @@ def deny_words(config: Path) -> tuple[dict[str, str], list[Finding]]:
 
 def _deny_words(config: Path, settings: object) -> tuple[dict[str, str], list[Finding]]:
     """`deny_words` over an already parsed settings.json."""
-    from plugins import enumerate_plugins, read_installed_plugins
+    from plugins import enumerate_plugins
 
     notes: list[Finding] = []
     listed = _settings_words(settings)
@@ -292,7 +317,7 @@ def _deny_words(config: Path, settings: object) -> tuple[dict[str, str], list[Fi
         notes.append(_note(title, config / "settings.json"))
     words = dict.fromkeys(listed or [], "settings")
     cache = config / "plugins" / "cache"
-    for info in enumerate_plugins(cache, read_installed_plugins(config)):
+    for info in enumerate_plugins(cache, _installed(config)):
         if info.name != "aegis" or info.active_version is None:
             continue
         hook = info.cache_dir / info.active_version / "hooks" / "prefer_tools.py"
@@ -411,9 +436,7 @@ def _descriptions(skills: list[tuple[Path, Path | None]]) -> tuple[list[str], in
     unreadable = 0
     for skill_dir, _ in skills:
         try:
-            text = (skill_dir / "SKILL.md").read_text(
-                encoding="utf-8", errors="replace"
-            )
+            text = _read_text(skill_dir / "SKILL.md", "replace")
         except OSError:
             unreadable += 1
             continue
@@ -433,7 +456,7 @@ def _manifest_notes(config: Path) -> list[Finding]:
         return []
     manifest = config / "plugins" / "installed_plugins.json"
     try:
-        data = json.loads(manifest.read_text(encoding="utf-8"))
+        data = json.loads(_read_text(manifest))
     except (OSError, ValueError, RecursionError):
         data = None
     # `read_installed_plugins` returns {} for a broken and for an empty manifest.
@@ -453,6 +476,7 @@ def run(config: Path) -> dict:
     skills = discover_skills(config)
     for skill_dir, plugin_root in skills:
         findings += dead_references(skill_dir, plugin_root)
+        findings += _changelog_findings(skill_dir)
         findings += non_executable_scripts(skill_dir, plugin_root)
         findings += denied_instructions(skill_dir, words)
     descriptions, unreadable = _descriptions(skills)

@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from check_authoring import (
+    _changelog_findings,
     dead_references,
     denied_instructions,
     deny_words,
@@ -269,7 +270,7 @@ def test_changelog_in_skill_dir_is_low_and_readme_is_not_flagged(
     clean = make_skill(tmp_path, "", "clean")
     touch(clean, "README.md", "CHANGELOG.txt", "OLD-CHANGELOG.md")
 
-    found = dead_references(flagged, None)
+    found = _changelog_findings(flagged)
 
     assert [
         (f.severity, f.title, f.fix, f.file, f.line, f.audit) for f in found
@@ -283,7 +284,7 @@ def test_changelog_in_skill_dir_is_low_and_readme_is_not_flagged(
             "authoring",
         )
     ]
-    assert dead_references(clean, None) == []
+    assert _changelog_findings(clean) == []
 
 
 def test_this_repos_skills_have_no_dead_references() -> None:

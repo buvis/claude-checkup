@@ -409,3 +409,29 @@ def test_cli_fails_loudly_when_the_shared_lib_is_absent(tmp_path: Path) -> None:
     assert result.returncode != 0
     assert result.stdout == ""
     assert str(root / "lib") in result.stderr
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="needs named pipes")
+@pytest.mark.parametrize(
+    "pipe",
+    [
+        "settings.json",
+        "skills/demo/SKILL.md",
+        "plugins/installed_plugins.json",
+        "plugins/cache/market/aegis/1.0.0/hooks/prefer_tools.py",
+    ],
+)
+def test_a_named_pipe_in_place_of_a_file_does_not_hang_the_audit(
+    tmp_path: Path, pipe: str
+) -> None:
+    aegis_config(tmp_path, "DENY = {}")
+    target = tmp_path / pipe
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        target.unlink()
+    os.mkfifo(target)
+
+    result = cli(env_config=tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["audit"] == "authoring"
