@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import ast
 import json
 import os
@@ -218,10 +219,11 @@ def non_executable_scripts(
     return found
 
 
-def _note(title: str, file: Path) -> Finding:
+def _note(title: str, file: Path | None = None) -> Finding:
     from findings import Finding
 
-    return Finding(severity="INFO", title=title, file=str(file), audit="authoring")
+    path = None if file is None else str(file)
+    return Finding(severity="INFO", title=title, file=path, audit="authoring")
 
 
 def _read_settings(config: Path) -> object:
@@ -276,10 +278,15 @@ def _deny_table(hook: Path) -> tuple[list[str], bool]:
 
 def deny_words(config: Path) -> tuple[dict[str, str], list[Finding]]:
     """Command words that settings or aegis deny, each with its source, and notes."""
+    return _deny_words(config, _read_settings(config))
+
+
+def _deny_words(config: Path, settings: object) -> tuple[dict[str, str], list[Finding]]:
+    """`deny_words` over an already parsed settings.json."""
     from plugins import enumerate_plugins, read_installed_plugins
 
     notes: list[Finding] = []
-    listed = _settings_words(_read_settings(config))
+    listed = _settings_words(settings)
     if listed is None:
         title = "settings.json unreadable; its deny rules are not checked"
         notes.append(_note(title, config / "settings.json"))
@@ -356,3 +363,129 @@ def denied_instructions(skill_dir: Path, deny_words: dict[str, str]) -> list[Fin
                 )
             )
     return found
+
+
+def listing_budget(descriptions: list[str], fraction: float | None) -> list[Finding]:
+    """Whether the skill descriptions fit the listing budget."""
+    from findings import Finding
+    from tokens import prose_tokens
+
+    if fraction is None:
+        return [_note("listing budget not set")]
+    tokens = prose_tokens(sum(len(text.split()) for text in descriptions))
+    budget = fraction * 200000
+    if tokens <= budget:
+        return []
+    # int.is_integer() does not exist before 3.12.
+    shown = repr(int(budget)) if budget == int(budget) else repr(budget)
+    return [
+        Finding(
+            severity="MEDIUM",
+            title=f"skill descriptions use {tokens} tokens, budget {shown} (estimate)",
+            fix="shorten skill descriptions or raise skillListingBudgetFraction",
+            audit="authoring",
+        )
+    ]
+
+
+def _budget_findings(
+    config: Path, settings: object, descriptions: list[str]
+) -> list[Finding]:
+    """The budget check against settings.json; nothing if that was not readable."""
+    # The deny check has already noted a settings.json of the wrong shape.
+    if _settings_words(settings) is None:
+        return []
+    value = settings.get("skillListingBudgetFraction")
+    valid = type(value) in (int, float) and 0 < value < float("inf")
+    if "skillListingBudgetFraction" in settings and not valid:
+        title = "listing budget setting is invalid"
+        return [_note(title, config / "settings.json")]
+    return listing_budget(descriptions, value if valid else None)
+
+
+def _descriptions(skills: list[tuple[Path, Path | None]]) -> tuple[list[str], int]:
+    """The text descriptions of the skills, and how many could not be read."""
+    from frontmatter import DOCUMENT, typed_fields
+
+    found: list[str] = []
+    unreadable = 0
+    for skill_dir, _ in skills:
+        try:
+            text = (skill_dir / "SKILL.md").read_text(
+                encoding="utf-8", errors="replace"
+            )
+        except OSError:
+            unreadable += 1
+            continue
+        values, too_complex = typed_fields(text)
+        if values is None or {"description", DOCUMENT}.intersection(too_complex):
+            unreadable += 1
+        elif isinstance(values.get("description"), str):
+            found.append(values["description"])
+    return found, unreadable
+
+
+def _manifest_notes(config: Path) -> list[Finding]:
+    """A note when plugins are cached but the install manifest cannot be used."""
+    from plugins import enumerate_plugins
+
+    if not enumerate_plugins(config / "plugins" / "cache", {}):
+        return []
+    manifest = config / "plugins" / "installed_plugins.json"
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError):
+        data = None
+    # `read_installed_plugins` returns {} for a broken and for an empty manifest.
+    if isinstance(data, dict) and isinstance(data.get("plugins", {}), dict):
+        return []
+    title = "plugin manifest unreadable; plugin skills and aegis rules are not checked"
+    return [_note(title, manifest)]
+
+
+def run(config: Path) -> dict:
+    """Every authoring check over the skills of one config dir."""
+    from findings import SEVERITIES, sort_findings, to_dict
+
+    settings = _read_settings(config)
+    words, findings = _deny_words(config, settings)
+    findings += _manifest_notes(config)
+    skills = discover_skills(config)
+    for skill_dir, plugin_root in skills:
+        findings += dead_references(skill_dir, plugin_root)
+        findings += non_executable_scripts(skill_dir, plugin_root)
+        findings += denied_instructions(skill_dir, words)
+    descriptions, unreadable = _descriptions(skills)
+    findings += _budget_findings(config, settings, descriptions)
+    if unreadable:
+        title = f"{unreadable} skill descriptions unreadable, not counted"
+        findings.append(_note(title))
+
+    ordered = sort_findings(findings)
+    summary = {sev: sum(1 for f in ordered if f.severity == sev) for sev in SEVERITIES}
+    return {
+        "audit": "authoring",
+        "scanned": {"config_dir": str(config), "skills": len(skills)},
+        "findings": [to_dict(f) for f in ordered],
+        "summary": summary,
+    }
+
+
+def main() -> int:
+    from claude_paths import config_dir
+
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=config_dir(),
+        help="Claude config dir (default: $CLAUDE_CONFIG_DIR or ~/.claude)",
+    )
+    args = parser.parse_args()
+    json.dump(run(args.config), sys.stdout, indent=2)
+    sys.stdout.write("\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
