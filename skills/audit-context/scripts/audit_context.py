@@ -13,10 +13,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import stat
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import BinaryIO
 
 # Bootstrap shared lib; fail loud if missing.
 _LIB = Path(__file__).resolve().parents[3] / "lib"
@@ -29,6 +31,8 @@ ALWAYS = "always_loaded"
 HIDDEN = "hidden_tax"
 ON_DEMAND = "on_demand"
 
+MAX_INPUT_BYTES = 5_000_000
+
 
 @dataclass(frozen=True)
 class Component:
@@ -36,6 +40,65 @@ class Component:
     kind: str
     classification: str
     tokens: int
+
+
+def _record_skip(path: Path | str, skipped: list[str]) -> None:
+    if str(path) not in skipped:
+        skipped.append(str(path))
+
+
+def _open_regular(path: Path, limit: int, skipped: list[str]) -> BinaryIO | None:
+    """Open a regular file of at most limit bytes; a missing file is silent, others are skipped."""
+    try:
+        # O_NONBLOCK: opening a FIFO must not wait for a writer.
+        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except (OSError, RuntimeError, ValueError):
+        _record_skip(path, skipped)
+        return None
+    try:
+        info = os.fstat(fd)
+        if stat.S_ISREG(info.st_mode) and info.st_size <= limit:
+            return os.fdopen(fd, "rb")
+    except (OSError, RuntimeError, ValueError):
+        pass  # recorded below
+    os.close(fd)
+    _record_skip(path, skipped)
+    return None
+
+
+def _read_bounded(path: Path, skipped: list[str]) -> str | None:
+    """Return the text of a UTF-8 file within MAX_INPUT_BYTES, else None."""
+    file = _open_regular(path, MAX_INPUT_BYTES, skipped)
+    if file is None:
+        return None
+    try:
+        with file:
+            data = file.read(MAX_INPUT_BYTES + 1)
+        if len(data) <= MAX_INPUT_BYTES:  # the file can grow after fstat
+            return data.decode("utf-8")
+    except (OSError, RuntimeError, ValueError):
+        pass  # recorded below
+    _record_skip(path, skipped)
+    return None
+
+
+def _context_window(config: Path, skipped: list[str]) -> int:
+    """Return the window of the model in settings.json: 1M for a [1m] model, else 200K."""
+    path = config / "settings.json"
+    text = _read_bounded(path, skipped)
+    if text is None:
+        return 200_000
+    try:
+        settings = json.loads(text)
+    except (RuntimeError, ValueError):  # RecursionError on deep nesting
+        settings = None
+    if not isinstance(settings, dict):
+        _record_skip(path, skipped)
+        return 200_000
+    model = settings.get("model")
+    return 1_000_000 if isinstance(model, str) and "[1m]" in model else 200_000
 
 
 def _counts(path: Path) -> tuple[int, int] | None:
@@ -131,11 +194,13 @@ def _scan_plugins(config: Path, skipped: list[str]) -> list[Component]:
     return components
 
 
-def run(config: Path, mcp_tools: int, window: int) -> dict:
+def run(config: Path, mcp_tools: int, window: int | None = None) -> dict:
     from tokens import mcp_name_tokens
 
     components: list[Component] = []
     skipped: list[str] = []
+    if window is None:
+        window = _context_window(config, skipped)
     claude_md = config / "CLAUDE.md"
     try:
         mode = claude_md.stat().st_mode
@@ -170,8 +235,8 @@ def run(config: Path, mcp_tools: int, window: int) -> dict:
     components.sort(key=lambda c: c.tokens, reverse=True)
     return {
         "audit": "context",
-        "note": "token counts are estimates (word x 1.3, MCP name x 50); settings.json is "
-                "excluded because it is runtime config, not loaded into the context window",
+        "note": "token counts are estimates (word x 1.3, MCP name x 50); "
+                "settings.json is read only for the model's window",
         "components": [vars(c) for c in components],
         "skipped": skipped,
         "totals": {**totals, "loaded_overhead": loaded},
@@ -187,8 +252,9 @@ def main() -> int:
     parser.add_argument("--config-dir", type=Path, default=config_dir())
     parser.add_argument("--mcp-tools", type=int, default=0,
                         help="count of live mcp__* tool names (the skill reads this from the session)")
-    parser.add_argument("--context-window", type=int, default=200_000,
-                        help="context window size for the percentage (use 1000000 on the 1M model)")
+    parser.add_argument("--context-window", type=int, default=None,
+                        help="override; default follows the model in settings.json "
+                             "(1000000 for [1m], else 200000)")
     args = parser.parse_args()
     json.dump(run(args.config_dir, args.mcp_tools, args.context_window), sys.stdout, indent=2)
     sys.stdout.write("\n")
