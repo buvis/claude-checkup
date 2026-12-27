@@ -1,5 +1,5 @@
 ---
-eligibility: test -f docs/dev/project-management/prds/done/00003-make-audits-fail-loud-on-unreadable-inputs-v1.md && test -f docs/dev/project-management/prds/done/00026-confine-unreadable-frontmatter-values-v1.md
+eligibility: test -f docs/dev/project-management/prds/done/00003-make-audits-fail-loud-on-unreadable-inputs-v1.md && test -f docs/dev/project-management/prds/done/00033-close-frontmatter-confinement-gaps-v1.md
 ---
 
 # Fix False Sessions, Context And Authoring Audit Signals

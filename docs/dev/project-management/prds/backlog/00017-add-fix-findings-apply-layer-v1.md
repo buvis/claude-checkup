@@ -1,5 +1,5 @@
 ---
-eligibility: test -f docs/dev/project-management/prds/done/00001-add-safe-delete-remediation-to-claude-checkup-v1.md && test -f docs/dev/project-management/prds/done/00015-add-audit-tombstones-skill-v1.md
+eligibility: test -f docs/dev/project-management/prds/done/00001-add-safe-delete-remediation-to-claude-checkup-v1.md && test -f docs/dev/project-management/prds/done/00029-fix-tombstone-candidates-in-nested-commands-v1.md
 ---
 
 # Add a fix-findings apply layer to claude-checkup

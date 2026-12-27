@@ -18,7 +18,7 @@ Generated: 2026-12-26
 
 ## Active Work
 
-### Batch 202612251821 (complete; 7 done, 4 stalled)
+### Batch 202612251821 (complete; 7 done, 4 stalled; the hold and backlog lines below show the state at batch end)
 - [x] 00023-fix-python-39-crash-and-false-mcp-disconnects-v1 (1 cycle, fast-track)
 - [x] 00001-add-safe-delete-remediation-to-claude-checkup-v1 (2 cycles, full lane; 3 medium findings deferred)
 - [x] 00003-make-audits-fail-loud-on-unreadable-inputs-v1 (2 cycles, full lane; 2 high findings deferred to hold stubs 00027, 00028)
@@ -34,19 +34,19 @@ Generated: 2026-12-26
 
 Observations: the 3.9 CI leg has not run yet (push pending). `render report` needs an `issue` field on every deferred record. 00005 custody can now be resolved (attended only). The codex probe was unhealthy (nested sandbox).
 
-### Backlog state 2026-12-25 (attended unblock; no product code changed)
-- Order: 00023 runs first. It fixes the critical finding on master (Python 3.9 crash) and the false MCP disconnect findings. Every other backlog PRD waits for it through `eligibility:`, except 00026.
-- backlog, after 00023: 00001, 00003, 00011, 00012, 00014 (each PRD tree now lists every planned file, so the plan-expansion gate passes), 00015, 00016, 00021 (open design blockers closed by hand; designs renamed to `-design.md`; not re-reviewed by a dispatch)
-- backlog, with a dependency gate: 00009 and 00017 wait for 00001 (00017 also for 00015); 00018 waits for 00026; 00020 waits for 00003 and 00026 (00018 and 00020 have hand-repaired designs too)
-- backlog: 00026 (fix PRD for the four HIGH `typed_fields` findings of 00008 and its unguarded `iterdir()`; full lane by frontmatter)
-- hold: 00005 (custody pending: choose `accept` after 00023 is done, then move it to done/), 00008 (move it to done/ after 00026 is done), 00010 (user decision open: re-elicit here, move to agent-plugins, or close)
-- Triage stubs 00023-00030 are gone. 00023 and 00026 are the promoted fix PRDs and own all eight ledger keys.
-- Assumption to confirm: the Python floor becomes 3.9 (PRD 00023, Risks). PRD 00007 named 3.10 as an unproven guess.
-- Not done: no review dispatch ran on the five hand-repaired designs (00015, 00016, 00018, 00020, 00021), and no `/review-prd-backlog` ran on the new backlog.
+### Backlog state 2026-12-27 (attended unblock; no product code changed on master)
+- Open work is in `docs/dev/project-management/plans/next-master.md`.
+- Run order of the loop: 00021, 00029, 00031, 00033, then 00017 (opens after 00029), 00018 and 00020 (open after 00033). Checked with autopilot's own selection, lane and plan-expansion rules, and with the create-prd grounding gate.
+- 00021: Phase 1 is complete on branch `feature/payload-release-wiring` (e7b63f7): master is merged in, `dev/bin/release-build` has mode 755, `dist/claude-checkup/` is built and committed, and the whole suite passes there on Python 3.9 (2825 passed). One task is open: merge the branch (see the resume note in the PRD). The approval request 0c5e70a6aea8cf98c7bcf257585606e9 is obsolete: do not approve it.
+- 00029, 00031, 00033: fix PRDs, promoted from the triage stubs 00029 to 00036 (they own all eight ledger keys). They close the HIGH review findings that stopped 00015, 00016 and 00026. Each fix and each regression test was proven in a throwaway worktree on Python 3.9: 2863 passed with the fixes, and 41 of the new test cases fail without them.
+- Not in 00033: a frontmatter line that starts with a tab still makes the whole block unreadable (MEDIUM; the validator prints a warning; three tests of 00026 pin it). Accepted limit.
+- Closed without a PRD: stubs 00027 and 00028 (in `done/`, each with a closing note).
+- hold: 00005 (custody pending; plan step 1), 00015, 00016, 00026 and 00008 (their code is on master; they move to done/ after their fix PRDs, plan step 4), 00010 (re-elicit, plan step 5).
+- Python floor: 3.9 (PRD 00023). The whole suite passes on 3.9 on master (2820 passed on 2026-12-27). The CI leg for 3.9 runs at the first push (plan step 2).
+- Not done: no review dispatch ran on the hand-repaired designs of 00018 and 00020.
 - Open items outside this repo (reported to the user, nothing filed):
   - create-prd and the autopilot plan-expansion gate: a `feat` or `fix` PRD must list `CHANGELOG.md` in its tree, or the repo root counts as an unlisted module and one more unlisted file stalls the PRD. Six PRDs stalled on it.
   - design-solution: a blocker that the reviewer finds at dispatch 3 fails the design, because no dispatch is left to confirm the fix. Five PRDs stalled on it, each with the fix already named.
-  - After 00023, only the CI leg checks the Python 3.9 floor; the local gate runs the default interpreter.
 
 ### Batch 202612241520 (complete; the hold lines below show the state at batch end)
 - [x] 00004-fix-permission-classifier-fail-open-v1 (1 cycle) - audit-config classifier: unrecognized grants -> INFO, bare tools -> CRITICAL, rm/dd/shred -> HIGH; KNOWN_KEYS refresh, unknown key -> INFO

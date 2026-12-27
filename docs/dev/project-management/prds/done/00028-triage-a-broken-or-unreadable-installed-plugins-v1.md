@@ -9,6 +9,8 @@ severity: high
 
 # Triage: A broken or unreadable installed_plugins.json makes every plugin skill, agent...
 
+> Closed 2026-12-27 (attended triage, no PRD): the approved design of PRD 00003 keeps the plugin manifest reader outside its five sites, the config audit already reports a broken `installed_plugins.json` as HIGH, and no such file state was seen in a config. Open it again with a new PRD if the context audit understates a real config.
+
 ## Problem
 
 Deferred finding with no PRD owner when this stub was minted: batch `202612251821`, ledger `deferred/202612251821-deferred.json`, type `deferral`, cycle `1`, raised against `00003-make-audits-fail-loud-on-unreadable-inputs-v1.md`.

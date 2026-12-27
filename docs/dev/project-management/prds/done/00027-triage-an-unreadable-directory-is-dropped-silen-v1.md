@@ -9,6 +9,8 @@ severity: high
 
 # Triage: An unreadable directory is dropped silently by every glob. Reproduced with ch...
 
+> Closed 2026-12-27 (attended triage, no PRD): the approved design of PRD 00003 accepts this limit (its review log: a glob yields nothing for a directory that cannot be listed), and no such directory exists in a config today; the reproduction needs `chmod 000` on a project directory. Open it again with a new PRD if a real config shows it.
+
 ## Problem
 
 Deferred finding with no PRD owner when this stub was minted: batch `202612251821`, ledger `deferred/202612251821-deferred.json`, type `deferral`, cycle `1`, raised against `00003-make-audits-fail-loud-on-unreadable-inputs-v1.md`.
