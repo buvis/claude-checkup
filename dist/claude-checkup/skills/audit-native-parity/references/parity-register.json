@@ -1,0 +1,33 @@
+[
+  {
+    "component": "notify.py",
+    "twin": "agentPushNotifEnabled setting",
+    "verdict": "partial",
+    "setting": "agentPushNotifEnabled",
+    "min_version": "2.1.119"
+  },
+  {
+    "component": "review-fanout.workflow.js",
+    "twin": "native Workflow tool",
+    "verdict": "partial",
+    "setting": "disableWorkflows"
+  },
+  {
+    "component": "track_cost.py",
+    "twin": "native telemetry",
+    "verdict": "partial",
+    "env": "CLAUDE_CODE_ENABLE_TELEMETRY"
+  },
+  {
+    "component": "autoclaude loop",
+    "twin": "native cron/scheduled agents",
+    "verdict": "partial",
+    "env": "CLAUDE_CODE_DISABLE_CRON"
+  },
+  {
+    "component": "warden ask surface",
+    "twin": "autoMode classifier",
+    "verdict": "partial",
+    "setting": "autoMode"
+  }
+]
