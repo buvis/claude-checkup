@@ -94,6 +94,22 @@ def test_exec_form_reports_other_script_args_as_unverified(tree):
 
 
 @pytest.mark.parametrize(
+    "word",
+    [
+        "/opt/a.sh --password=EXAMPLEVALUE ; /opt/b.sh",
+        "/opt/a.sh --password=EXAMPLEVALUE /opt/b.sh",
+        "/opt/a.sh --password=EXAMPLEVALUE && /opt/b.sh",
+    ],
+)
+def test_exec_form_shell_command_argument_is_split_and_never_a_pointer(tree, word):
+    _hooks(tree, _exec("bash", "-c", word))
+
+    pointers, _ = tree.extract()
+
+    assert _verdicts(pointers) == [("/opt/a.sh", True), ("/opt/b.sh", True), ("bash", True)]
+
+
+@pytest.mark.parametrize(
     ("command", "args", "target"),
     [
         ("~/h/a.sh", [], "~/h/a.sh"),
