@@ -4,11 +4,12 @@ Scope: the whole repository
 
 Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25 parked in `prds/hold/`.
 
-- [ ] Decide: custody of PRD 00005
+- [x] Decide: custody of PRD 00005
    Why: batch 202612241520 stopped PRD 00005 on a CRITICAL finding (the audits crashed on Python 3.9). Its 21 commits are on master (9675b04..f3d048b). PRD 00023 fixed the crash: the whole suite passes on Python 3.9 (2820 passed on 2026-12-27).
    Do: after the answer of the user, run `autopilot custody resolve --prd 00005-audit-mcp-servers-where-they-live-v1 --choice <choice>`. For `accept`, move the PRD from `prds/hold/` to `prds/done/`.
    Check: `autopilot custody list` prints no line.
-- [ ] Push master and check the CI run on Python 3.9
+   Answer of the user, 2026-12-27: `accept`. The other options were `branch-and-revert` and `revert`.
+>>> - [ ] Push master and check the CI run on Python 3.9
    Why: master is more than 400 commits ahead of origin, so the workflow `.github/workflows/test.yml` (Python 3.9, 3.10, 3.14) never ran on this code. The push guard refuses a push while the custody of PRD 00005 is open.
    Do: `git push origin master`. Then watch the run of `test.yml` with `gh run watch`.
    Check: the Python 3.9 job is green.
