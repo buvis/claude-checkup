@@ -720,7 +720,8 @@ def test_session_filter_short(tmp_path: Path) -> None:
 # -----------------------------------------------------------------------------
 
 
-def test_full_pipeline_minimal_fixture(tmp_path: Path) -> None:
+def _build_pipeline_fixture(tmp_path: Path) -> tuple[Path, Path]:
+    """One never-invoked skill and two identical sessions; returns the roots."""
     claude_dir = tmp_path / "claude"
     projects = claude_dir / "projects"
     skills_dir = claude_dir / "skills"
@@ -756,6 +757,12 @@ def test_full_pipeline_minimal_fixture(tmp_path: Path) -> None:
     ]
     _write_jsonl(sess_a, common_entries)
     _write_jsonl(sess_b, common_entries)
+
+    return claude_dir, projects
+
+
+def test_full_pipeline_minimal_fixture(tmp_path: Path) -> None:
+    claude_dir, projects = _build_pipeline_fixture(tmp_path)
 
     result = analyze.analyze(claude_dir, projects, days=30)
 
