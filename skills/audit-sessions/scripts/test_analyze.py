@@ -767,7 +767,7 @@ def test_full_pipeline_minimal_fixture(tmp_path: Path) -> None:
     rule_titles = {
         f["title"] for f in result["findings"] if f["category"] == "rule_violation"
     }
-    assert any("Grep tool" in t for t in rule_titles)
+    assert "Use rg instead of Bash(grep/ag)" in rule_titles
     assert any("Read tool" in t for t in rule_titles)
 
     unused = [f for f in result["findings"] if f["category"] == "skill_unused"]
