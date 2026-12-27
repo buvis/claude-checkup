@@ -1,13 +1,17 @@
-## 1: Close the stray-line and closer-line gaps in lib/frontmatter.py
+## 2: Count against the real context window and bound input reads
 
-- Tess: the point-8 cases use key `name` instead of `first`, because that test already puts "first: x" before the `earlier` lines.
-- Tess: "- more" and "- a: b" in `STRAY_LINES` cover the "- item" case.
-- Ivan: no code outside `lib/frontmatter.py` uses `_DOCUMENT_END` (confirmed afterwards with `rg` over lib and skills).
-- Ivan: the CHANGELOG bullet goes at the end of the `### Fixed` list.
+- Tess: the report key `window`, the JSON output on stdout and `main()` returning 0 were taken from running the current CLI.
+- Ivan: ran only the named test file, not the contract's whole-directory command.
 
-## 2: Warn on a skill link that cannot be checked in validate_skill.py
+## 3: Count rules, imports and SessionStart output
 
-- Tess: the validator reaches the link target through `os.stat` or `Path.stat`, so the EIO and EPERM cases patch both.
-- Tess: unchecked-link warnings appear in document order, and EPERM does not mean "missing".
-- Tess: the locked-directory tests skip when the user can read a mode-000 directory.
-- Ivan: the CHANGELOG bullet goes at the end of the `### Fixed` list.
+- The rule label keeps the extension (`rules/x.md`), like the existing memory labels.
+- The 20 MB budget is a module-level counter (`_input_bytes`) that `run` resets; it is not thread-safe.
+- Project memory listing goes through `_list_dir`, so the entry limit applies there.
+- An unresolvable import is recorded as the joined unresolved path, not the raw text.
+- `os.O_NONBLOCK` does not exist on Windows (the contract mandates it).
+
+## 5: Ignore quoted TODO markers in the skill validator
+
+- Tess: TODO cases are one-liners in `CASES`, to keep the test file under 800 lines.
+- Tess: unclosed fences, unmatched backticks, indented blocks and multi-line spans are unspecified and not tested.
