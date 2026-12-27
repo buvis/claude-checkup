@@ -1,0 +1,26 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The committed payload test duplicates only part of the exclusion check at line 183. It accepts standalone `.pyc` files and files under `dev/`, `docs/` and `lib/tests/`. Extract the existing exclusion check and apply it to both payloads using relative paths.",
+    "file": "dev/tests/test_build_payload.py:595",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "\"Delete the out dir first\" is conditional. A non-empty `--out` dir without an exact `.build-payload` marker, or one holding a `.git` entry, exits 2 and keeps its stale files. Any dir the builder made is rebuilt as specified. The guard is protective, so record it in the PRD rather than remove it",
+    "file": "dev/bin/build-payload:96",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Unspecified additions: a `.build-payload` marker is generated and shipped to users, extra skip patterns (`.*`, `*.pyo`/`*.pyd`, `*.egg-info`, `htmlcov`) are applied, and source symlink/missing checks abort the build. `.*` would silently drop any hidden file a skill needs later (none is tracked now)",
+    "file": "dev/bin/build-payload:124",
+    "reason": "single-voice"
+  }
+]
