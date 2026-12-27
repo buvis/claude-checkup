@@ -184,9 +184,9 @@ def _check_pipe(cmd: str) -> bool:
 def detect_rule_violations(sessions: Iterable[SessionData]) -> list[dict]:
     """Find Bash usages that should have used dedicated tools."""
     rules = (
-        ("bash_grep", "Use Grep tool instead of Bash(grep/ag)", _check_grep),
+        ("bash_grep", "Use rg instead of Bash(grep/ag)", _check_grep),
         ("bash_cat", "Use Read tool instead of Bash(cat/head/tail/less/more)", _check_cat),
-        ("bash_find", "Use Glob tool instead of Bash(find)", _check_find),
+        ("bash_find", "Use rg --files instead of Bash(find)", _check_find),
         ("bash_echo_redirect", "Use Write tool instead of Bash(echo/printf > file)", _check_echo),
         ("bash_multiline", "Split multi-line Bash into separate calls", _check_multiline),
         ("bash_heterogeneous_pipe", "Avoid pipe between heterogeneous commands", _check_pipe),
