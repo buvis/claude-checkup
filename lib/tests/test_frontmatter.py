@@ -489,6 +489,7 @@ STRAY_LINES = [
     *("just text", "just text # note: x", "9 lives", "_x", "(note)", "/usr/bin", "$HOME", "-x"),
     *("- more", "- a: b", "-", "name:x", "just http://x", "name :x", "name:x # note: y"),
     *("name:1", "see http://x:80/y", "a:b:c", "9:30 standup", "_x:y", "-x:y", "\u010de\u0161tina text"),
+    *("-1", "--flag", "?query", ":text"),
 ]
 
 
