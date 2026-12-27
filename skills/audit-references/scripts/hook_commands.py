@@ -13,7 +13,9 @@ _NO_SHELL = "no shell expands ~ or $HOME in exec form"
 
 _SHELL_SYNTAX = frozenset(";&|<>()`\n\\")
 _INTERPRETERS = frozenset(("python", "python3", "node", "bun", "bash", "sh", "zsh"))
-_SCRIPT_SUFFIXES = (".sh", ".bash", ".py", ".mjs", ".js", ".cjs", ".ts")
+_SHELLS = frozenset(("bash", "sh", "zsh"))
+_COMMAND_OPTION = re.compile(r"-[A-Za-z]*c[A-Za-z]*")
+_SCRIPT_SUFFIXES = (".sh",".bash", ".py", ".mjs", ".js", ".cjs", ".ts")
 _ASSIGNMENT = re.compile(r"[A-Za-z_]\w*=")
 _QUOTED = re.compile(r""""[^"]*"|'([^']*)'""")
 _PART_BREAK = re.compile(r"""[\s="']+""")
@@ -119,11 +121,15 @@ def _exec_targets(command: str, args: list[str]) -> dict[str, str | None]:
     launched = _launch_targets("", [command, *args])
     targets = {target: reason for raw, target, reason in launched if not _is_excluded(raw)}
     launch_words = {target for _, target, _ in launched}
+    words = [command, *args]
+    _, start = _skip_env(words)
+    program = posixpath.basename(words[start]) if start < len(words) else ""
+    command_string = program in _SHELLS and any(_COMMAND_OPTION.fullmatch(word) for word in words[start + 1:])
     for word in args:
         if word in launch_words or not word.endswith(_SCRIPT_SUFFIXES) or _is_excluded(word):
             continue
         whole = (word.startswith(("/", "~/", "$")) and not _URL.search(word)
                  and not _SHELL_SYNTAX.intersection(word) and " -" not in word)
-        for part in [word] if whole else _script_parts(word):
+        for part in [word] if whole and not command_string else _script_parts(word):
             targets.setdefault(part, _UNRECOGNIZED)
     return {target: _NO_SHELL if _HOME.search(target) else reason for target, reason in targets.items()}
