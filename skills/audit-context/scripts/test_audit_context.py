@@ -9,9 +9,8 @@ import signal
 import sys
 from pathlib import Path
 
-import pytest
-
 import audit_context
+import pytest
 
 
 def _skill(skills_dir: Path, name: str, desc_words: int, body_words: int) -> None:
@@ -24,7 +23,9 @@ def _skill(skills_dir: Path, name: str, desc_words: int, body_words: int) -> Non
 
 def test_run_classifies_totals_and_excludes_settings(tmp_path):
     (tmp_path / "CLAUDE.md").write_text("alpha beta gamma")
-    (tmp_path / "settings.json").write_text('{"x": "' + "y" * 5000 + '"}')  # must be ignored
+    (tmp_path / "settings.json").write_text(
+        '{"x": "' + "y" * 5000 + '"}'
+    )  # must be ignored
     _skill(tmp_path / "skills", "foo", desc_words=4, body_words=100)
 
     res = audit_context.run(tmp_path, mcp_tools=10, window=100_000)
@@ -43,15 +44,19 @@ def test_run_classifies_totals_and_excludes_settings(tmp_path):
 
     assert res["totals"]["always_loaded"] >= 500
     assert res["pct_of_window"] == round(
-        100 * res["totals"]["loaded_overhead"] / 100_000, 1)
+        100 * res["totals"]["loaded_overhead"] / 100_000, 1
+    )
 
 
 def test_plugin_agent_description_is_hidden_tax(tmp_path):
     cache = tmp_path / "plugins" / "cache" / "official" / "p" / "1.0.0"
     (cache / "agents").mkdir(parents=True)
-    (cache / "agents" / "a.md").write_text("---\nname: a\ndescription: d d d\n---\nbody body")
+    (cache / "agents" / "a.md").write_text(
+        "---\nname: a\ndescription: d d d\n---\nbody body"
+    )
     (tmp_path / "plugins" / "installed_plugins.json").write_text(
-        json.dumps({"plugins": {"p@official": [{"version": "1.0.0"}]}}))
+        json.dumps({"plugins": {"p@official": [{"version": "1.0.0"}]}})
+    )
 
     res = audit_context.run(tmp_path, mcp_tools=0, window=200_000)
     agent = next(c for c in res["components"] if c["label"] == "p:a")
@@ -66,11 +71,16 @@ def test_run_scans_project_memory_and_plugin_command(tmp_path):
     (proj / "memory" / "note.md").write_text("some memory content")
     cache = tmp_path / "plugins" / "cache" / "mp" / "pl" / "1.0.0"
     (cache / "commands").mkdir(parents=True)
-    (cache / "commands" / "do.md").write_text("---\nname: do\ndescription: d\n---\nbody words")
+    (cache / "commands" / "do.md").write_text(
+        "---\nname: do\ndescription: d\n---\nbody words"
+    )
     (cache / "skills" / "s").mkdir(parents=True)
-    (cache / "skills" / "s" / "SKILL.md").write_text("---\nname: s\ndescription: d\n---\nbody")
+    (cache / "skills" / "s" / "SKILL.md").write_text(
+        "---\nname: s\ndescription: d\n---\nbody"
+    )
     (tmp_path / "plugins" / "installed_plugins.json").write_text(
-        json.dumps({"plugins": {"pl@mp": [{"version": "1.0.0"}]}}))
+        json.dumps({"plugins": {"pl@mp": [{"version": "1.0.0"}]}})
+    )
 
     labels = [c["label"] for c in audit_context.run(tmp_path, 0, 200_000)["components"]]
     assert any("-proj/CLAUDE.md" in label for label in labels)
@@ -108,7 +118,9 @@ def test_closed_fence_splits_frontmatter_from_body(tmp_path):
     # control for the over-count fix: a well-formed file must still split so the
     # body is not folded into frontmatter (kills an all-frontmatter shortcut).
     good = tmp_path / "good.md"
-    good.write_text("---\nname: foo\ndescription: a b c\n---\nbody word one two three\n")
+    good.write_text(
+        "---\nname: foo\ndescription: a b c\n---\nbody word one two three\n"
+    )
     fm, body = audit_context._split_frontmatter(good)
     assert fm > 0
     assert body > 0
@@ -136,7 +148,8 @@ def _record_opens(monkeypatch, target: Path, refuse: bool = False) -> list:
 
     monkeypatch.setattr(io, "open", spy)
     monkeypatch.setattr(builtins, "open", spy)
-    if sys.version_info[:2] == (3, 10):  # 3.10's Path.open keeps io.open from import time
+    # Python 3.10 only: Path.open keeps the io.open that it saw at import time.
+    if sys.version_info[:2] == (3, 10):
         monkeypatch.setattr("pathlib._NormalAccessor.open", staticmethod(spy))
     return opened
 
@@ -146,7 +159,9 @@ def _fail_stat(monkeypatch, target: Path, code: int) -> None:
 
     def stat(self, *args, **kwargs):
         if str(self) == str(target):
-            raise OSError(code, os.strerror(code), str(self))  # errno picks the subclass
+            raise OSError(
+                code, os.strerror(code), str(self)
+            )  # errno picks the subclass
         return real_stat(self, *args, **kwargs)
 
     monkeypatch.setattr(Path, "stat", stat)
@@ -167,7 +182,9 @@ def _assert_skipped_unopened(config: Path, baseline: dict, opened: list) -> None
 
 
 @pytest.mark.parametrize("code", [errno.EACCES, errno.EIO])
-def test_claude_md_with_failing_stat_is_skipped_and_not_opened(tmp_path, monkeypatch, code):
+def test_claude_md_with_failing_stat_is_skipped_and_not_opened(
+    tmp_path, monkeypatch, code
+):
     target = _config_with_neighbour(tmp_path)
     baseline = audit_context.run(tmp_path, mcp_tools=3, window=200_000)
     target.write_text("alpha beta gamma")
@@ -249,6 +266,7 @@ def test_regular_claude_md_is_read_once_and_counted(tmp_path, monkeypatch, words
     assert added[0]["classification"] == "always_loaded"
     assert added[0]["tokens"] >= words  # scales with the file, not a constant
     assert res["totals"]["loaded_overhead"] == (
-        baseline["totals"]["loaded_overhead"] + added[0]["tokens"])
+        baseline["totals"]["loaded_overhead"] + added[0]["tokens"]
+    )
     assert not _is_skipped(res, target)
     assert len(opened) == 1
