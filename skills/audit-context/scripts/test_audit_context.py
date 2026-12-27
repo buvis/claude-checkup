@@ -65,6 +65,13 @@ def test_plugin_agent_description_is_hidden_tax(tmp_path):
     assert agent["classification"] == "hidden_tax"
 
 
+def test_run_lists_project_memory_once(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(audit_context, "_project_memory", lambda *args: calls.append(args) or [])
+    audit_context.run(tmp_path, mcp_tools=0, window=200_000)
+    assert len(calls) == 1
+
+
 def test_run_scans_project_memory_and_plugin_command(tmp_path):
     proj = tmp_path / "projects" / "-proj"
     (proj).mkdir(parents=True)
