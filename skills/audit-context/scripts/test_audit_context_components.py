@@ -2,6 +2,7 @@
 
 import json
 import os
+import signal
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -44,6 +45,21 @@ def _locked(path: Path):
         path.chmod(0o700)
 
 
+@contextmanager
+def _deadline(seconds: int):
+    """Fail instead of hanging; pytest.fail raises a BaseException, so no handler swallows it."""
+    def expire(_signum, _frame):
+        pytest.fail(f"still blocked after {seconds} s")
+
+    previous = signal.signal(signal.SIGALRM, expire)
+    signal.alarm(seconds)
+    try:
+        yield
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, previous)
+
+
 def _run(config: Path) -> dict:
     return audit_context.run(config, mcp_tools=0, window=100_000)
 
@@ -60,6 +76,12 @@ def _loaded(label: str, kind: str, words: int) -> tuple:
 
 def _hook_tokens(report: dict) -> list:
     return [c["tokens"] for c in report["components"] if c["kind"] == "hook-output"]
+
+
+def test_default_limits():
+    assert audit_context.MAX_TRANSCRIPT_BYTES == 200_000_000
+    assert audit_context.MAX_DIR_ENTRIES == 10_000
+    assert audit_context.MAX_TOTAL_INPUT_BYTES == 20_000_000
 
 
 @pytest.mark.parametrize("with_transcript", [True, False])
@@ -135,6 +157,26 @@ def test_counts_only_whole_line_imports_outside_code_fences(tmp_path):
     assert report["skipped"] == []  # a missing target is silent
 
 
+@pytest.mark.parametrize("opener, inner", [
+    ("```", "~~~"),
+    ("~~~", "```"),
+    ("````", "```"),
+    ("`````text", "````"),
+])
+def test_fence_is_not_closed_by_another_or_a_shorter_marker(tmp_path, opener, inner):
+    _write(tmp_path / "fenced.md", _words(50))
+    _write(tmp_path / "after.md", _words(10))
+    closer = opener.removesuffix("text")
+    text = "\n".join([opener, inner, "@fenced.md", closer, "@after.md"])
+    _write(tmp_path / "CLAUDE.md", text)
+
+    report = _run(tmp_path)
+
+    assert _found(report) == sorted([
+        _loaded("~/.claude/CLAUDE.md", "memory", 5), _loaded("import:after.md", "memory", 10)])
+    assert report["skipped"] == []
+
+
 def test_resolves_imports_against_the_config_dir_and_home(tmp_path, monkeypatch):
     config, home, cwd = tmp_path / "config", tmp_path / "home", tmp_path / "cwd"
     _write(config / "docs" / "a.md", _words(10))
@@ -159,6 +201,7 @@ def test_resolves_imports_against_the_config_dir_and_home(tmp_path, monkeypatch)
     ("locked/notes.md", "locked"),
     ("locked/../notes.md", "locked"),
     ("nul\0byte.md", "nul"),
+    ("~nosuchuser/x.md", "nosuchuser"),
 ])
 def test_lists_an_import_that_cannot_be_resolved(tmp_path, target, named):
     _write(tmp_path / "locked" / "notes.md", _words(70))
@@ -233,6 +276,59 @@ def test_unreadable_global_memory_gives_no_component_and_no_imports(tmp_path, mo
     assert report["skipped"] == [str(memory)]
 
 
+@pytest.mark.parametrize("relative", ["rules/bad.md", "bad.md"])
+@pytest.mark.parametrize("make_bad", [
+    lambda path: path.write_bytes(b"w " * 50 + b"w"),  # 101 bytes
+    lambda path: path.write_bytes(b"words \xff\xfe"),
+    os.mkfifo,
+], ids=["oversize", "invalid-utf8", "fifo"])
+def test_rules_and_imports_must_be_small_utf8_regular_files(
+        tmp_path, monkeypatch, relative, make_bad):
+    monkeypatch.setattr(audit_context, "MAX_INPUT_BYTES", 100)
+    _write(tmp_path / "rules" / "good.md", _words(50))  # 100 bytes, at the limit
+    _write(tmp_path / "good.md", _words(50))
+    _write(tmp_path / "CLAUDE.md", "@bad.md\n@good.md\n")
+    make_bad(tmp_path / relative)
+
+    with _deadline(10):
+        report = _run(tmp_path)
+
+    assert _found(report) == sorted([
+        _loaded("~/.claude/CLAUDE.md", "memory", 2),
+        _loaded("rules/good.md", "rule", 50),
+        _loaded("import:good.md", "memory", 50),
+    ])
+    assert report["skipped"] == [str(tmp_path / relative)]
+
+
+@pytest.mark.parametrize("names", [
+    ["CLAUDE.md"],
+    ["settings.json"],
+    ["CLAUDE.md", "AGENTS.md"],
+    ["CLAUDE.md", "rules/x.md"],
+    ["settings.json", "rules/x.md"],
+    ["settings.json", "CLAUDE.md", "AGENTS.md", "rules/x.md"],
+], ids="+".join)
+def test_input_budget_covers_every_kind_of_bounded_read(tmp_path, monkeypatch, names):
+    texts = {"CLAUDE.md": "@AGENTS.md\n", "AGENTS.md": _words(40),
+             "rules/x.md": _words(30), "settings.json": '{"model": "opus"}'}
+    paths = [str(_write(tmp_path / name, texts[name])) for name in names]
+    total = sum(os.path.getsize(path) for path in paths)
+    prose = {path for path in paths if path.endswith(".md")}
+
+    monkeypatch.setattr(audit_context, "MAX_TOTAL_INPUT_BYTES", total)
+    at_limit = audit_context.run(tmp_path, mcp_tools=0)  # no window: settings.json is read
+    assert len(_found(at_limit)) == len(prose)
+    assert at_limit["skipped"] == []
+
+    # One byte less: whatever the read order, only the file that is read last passes the budget.
+    monkeypatch.setattr(audit_context, "MAX_TOTAL_INPUT_BYTES", total - 1)
+    report = audit_context.run(tmp_path, mcp_tools=0)
+    assert len(report["skipped"]) == 1
+    assert report["skipped"][0] in paths
+    assert len(_found(report)) == len(prose - set(report["skipped"]))
+
+
 def test_input_budget_is_cumulative_and_starts_again_for_each_run(tmp_path, monkeypatch):
     first = _loaded("rules/a.md", "rule", 50)
     _write(tmp_path / "rules" / "a.md", _words(50))  # 100 bytes
@@ -264,6 +360,29 @@ def test_directory_over_the_entry_limit_is_listed_and_truncated(tmp_path, monkey
 
     assert len(_found(report)) == 3
     assert report["skipped"] == [str(rules)]
+
+
+@pytest.mark.parametrize("directory, entry, counted", [
+    ("projects", "{}/memory/m.md", 3),
+    ("projects/p/memory", "{}.md", 3),
+    ("projects/p", "{}.jsonl", 1),  # equal transcripts: one component, whichever are kept
+])
+def test_entry_limit_applies_to_every_project_directory(
+        tmp_path, monkeypatch, directory, entry, counted):
+    monkeypatch.setattr(audit_context, "MAX_DIR_ENTRIES", 3)
+    limited = tmp_path / directory
+    for name in ("c", "b", "a"):
+        _write(limited / entry.format(name), _attachment(_words(10)))
+    at_limit = _run(tmp_path)
+    assert len(_found(at_limit)) == counted
+    assert at_limit["skipped"] == []
+
+    _write(limited / entry.format("d"), _attachment(_words(10)))
+    report = _run(tmp_path)
+
+    assert _found(report) != []
+    assert len(_found(report)) == counted
+    assert report["skipped"] == [str(limited)]
 
 
 @pytest.mark.parametrize("relative, siblings", [
@@ -316,7 +435,7 @@ def test_reads_only_the_newest_transcript_directly_inside_a_project(tmp_path, ne
     projects = tmp_path / "projects"
     for name, count in (("a", 10), ("b", 30), ("c", 50)):
         _transcript(projects / name / "s.jsonl", _attachment(_words(count)),
-                    mtime=5_000 if name == newest else 1_000)
+                    mtime=5_003 if name == newest else 5_002)  # one second apart
     for decoy in ("a/s/subagents.jsonl", "b/s.jsonl.bak", "b/s.json", "top.jsonl"):
         _transcript(projects / decoy, _attachment(_words(500)), mtime=9_000)
 
@@ -356,12 +475,49 @@ def test_transcript_over_the_size_limit_is_listed_and_not_counted(tmp_path, monk
     assert report["skipped"] == [str(transcript)]
 
 
-def test_transcript_with_invalid_utf8_is_listed(tmp_path):
-    transcript = _transcript(tmp_path / "projects" / "p" / "s.jsonl", _attachment(_words(10)))
-    assert _run(tmp_path)["skipped"] == []  # control
-    transcript.write_bytes(transcript.read_bytes() + b'{"text": "\xff\xfe"}\n')
+@pytest.mark.parametrize("before, after", [
+    (b"", b'{"text": "\xff\xfe"}\n'),
+    (b'{"text": "\xff\xfe"}\n', b""),
+])
+def test_transcript_with_invalid_utf8_is_listed_and_not_counted(tmp_path, before, after):
+    project = tmp_path / "projects" / "p"
+    _transcript(project / "old.jsonl", _attachment(_words(30)), mtime=1_000)
+    newest = _transcript(project / "new.jsonl", _attachment(_words(10)), mtime=2_000)
+    control = _run(tmp_path)
+    assert _hook_tokens(control) == [prose_tokens(10)]
+    assert control["skipped"] == []
 
-    assert _run(tmp_path)["skipped"] == [str(transcript)]
+    newest.write_bytes(before + newest.read_bytes() + after)  # the mtime is now later still
+    report = _run(tmp_path)
+
+    assert _found(report) == []  # neither a part of this one nor the older transcript
+    assert report["skipped"] == [str(newest)]
+
+
+def test_newest_transcript_that_cannot_be_read_is_listed_and_not_replaced(tmp_path):
+    project = tmp_path / "projects" / "p"
+    _transcript(project / "old.jsonl", _attachment(_words(30)), mtime=1_000)
+    newest = _transcript(project / "new.jsonl", _attachment(_words(10)), mtime=2_000)
+
+    with _locked(newest):
+        report = _run(tmp_path)
+
+    assert _found(report) == []
+    assert report["skipped"] == [str(newest)]
+
+
+def test_deeply_nested_transcript_line_is_passed_over(tmp_path):
+    nested = "[" * 100_000 + "]" * 100_000
+    line = _attachment("DEEP").replace('"DEEP"', nested)
+    with pytest.raises(RecursionError):  # control: the parser refuses this line
+        json.loads(line)
+    _transcript(tmp_path / "projects" / "p" / "s.jsonl",
+                _attachment(_words(10)), line, _attachment(_words(20)))
+
+    report = _run(tmp_path)
+
+    assert _hook_tokens(report) == [prose_tokens(30)]
+    assert report["skipped"] == []
 
 
 def test_transcript_that_vanished_is_ignored(tmp_path):
