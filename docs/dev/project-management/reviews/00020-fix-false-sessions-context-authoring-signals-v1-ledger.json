@@ -1,0 +1,122 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "`test_analyze.py` is 833 lines, over the 800-line limit. It was already over (826) and this diff added 7.",
+    "file": "skills/audit-sessions/scripts/test_analyze.py:723",
+    "reason": "pre-existing: the file was over the limit (826 lines) before this PRD; the split is unrelated work"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_open_regular` uses `os.O_NONBLOCK`, which does not exist on Windows. The `AttributeError` is not caught, so every audit-context run there ends in a traceback, where the old code ran.",
+    "file": "skills/audit-context/scripts/audit_context.py:91",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Duplicate imports consume the cumulative byte budget before deduplication. Repeated `@CLAUDE.md` also violates the single-read requirement.",
+    "file": "skills/audit-context/scripts/audit_context.py:283",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Truncating the project memory directory can drop `MEMORY.md` and lose its required always-loaded component.",
+    "file": "skills/audit-context/scripts/audit_context.py:244",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "A file that grows beyond the read limit consumes bytes without debiting `_input_bytes`.",
+    "file": "skills/audit-context/scripts/audit_context.py:117",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`json.loads` accepts `NaN` and `Infinity`. Invalid settings containing either value alongside a `[1m]` model select 1M without reporting a skip.",
+    "file": "skills/audit-context/scripts/audit_context.py:134",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The descriptor cleanup call sits outside the exception handler. An `os.close` failure terminates the audit before recording the skipped input.",
+    "file": "skills/audit-context/scripts/audit_context.py:103",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "An unexpandable import such as `~nosuchuser/x.md` is reported with the config directory prepended.",
+    "file": "skills/audit-context/scripts/audit_context.py:59",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_newest_transcript` retains every candidate tuple to select one maximum.",
+    "file": "skills/audit-context/scripts/audit_context.py:292",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The size-limit tests exercise rejection by `fstat` but omit the specified growth case.",
+    "file": "skills/audit-context/scripts/test_audit_context_components.py:285",
+    "reason": "single-voice; the gap is real (no test covers growth after fstat), but the code handles it"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`test_no_sessions_yield_no_rule_findings` passes against the old implementation and cannot detect either title regression.",
+    "file": "skills/audit-sessions/scripts/test_analyze_rule_titles.py:48",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The replay reports 30 context tests passing against the old implementation. Confirm each changed behavior has a failing baseline case.",
+    "file": "skills/audit-context/scripts/test_audit_context.py:358",
+    "reason": "single-voice; the replay counts touched functions, and 97 touched tests fail on the base"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Limits the PRD does not ask for (20 MB cumulative read budget, 10000-entry directory cap) can drop readable files from the totals. The cap also keeps an arbitrary scandir-order subset, so the newest transcript can be missed in a very large project directory (the path is listed in skipped).",
+    "file": "skills/audit-context/scripts/audit_context.py:76",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "All nine trigger-split tests pass against the baseline. The PRD explicitly requires locking previously shipped descriptions without changing them.",
+    "file": "skills/audit-authoring/scripts/test_trigger_split.py:51",
+    "reason": "single-voice; the PRD asks for a lock on shipped behavior, so it passes on day one"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Path-scoped rules contribute to always-loaded totals even when loaded on demand. The approved design explicitly requires every matching rules file to count as always loaded.",
+    "file": "skills/audit-context/scripts/audit_context.py:273",
+    "reason": "single-voice; the approved design counts every rules file as always loaded"
+  }
+]
