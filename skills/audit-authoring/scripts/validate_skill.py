@@ -210,7 +210,7 @@ def _check_typed_fields(frontmatter: dict, errors: list[str]) -> None:
 
 # A fence opens at a line start and closes on the same character, at least as long.
 _FENCED_BLOCK = re.compile(
-    r"^[ \t>]*(?:(?:[-*+]|\d+\.)[ \t]+)?(?:(`{3,})[^`\n]*|(~{3,})[^\n]*)\n"
+    r"^[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)?(?:(`{3,})[^`\n]*|(~{3,})(?!~)[^\n]*)\n"
     r"(?:.*?\n)??[ \t>]*(?:\1`*|\2~*)[ \t]*$",
     flags=re.DOTALL | re.MULTILINE,
 )
