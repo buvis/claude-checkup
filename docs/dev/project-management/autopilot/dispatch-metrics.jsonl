@@ -1076,3 +1076,5 @@
 {"id":"f65128ab","kind":"fast-track:delta","task":"00031-keep-shell-commands-out-of-reference-pointers-v1-c1","queued_at":1798395930,"prompt_bytes":4951}
 {"id":"f65128ab","ended_at":1798396262,"elapsed_s":332,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1798396323,"phase":"done","prd":"00031-keep-shell-commands-out-of-reference-pointers-v1.md"}
+{"kind":"handoff","site":"done","edge":"resume","at":1798396338,"phase":"done","prd":"00031-keep-shell-commands-out-of-reference-pointers-v1.md"}
+{"kind":"handoff","site":"done","edge":"leave","at":1798396361,"phase":"done","prd":"00031-keep-shell-commands-out-of-reference-pointers-v1.md"}

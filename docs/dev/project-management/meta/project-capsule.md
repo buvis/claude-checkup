@@ -18,6 +18,12 @@ Generated: 2026-12-27
 
 ## Active Work
 
+### Batch 202612271909 (complete; 1 done, drained; this worktree, branch feature/00031-keep-shell-commands-out-of-reference-pointers)
+- [x] 00031-keep-shell-commands-out-of-reference-pointers-v1 (1 cycle, fast-track; 1 medium finding deferred)
+- [ ] backlog: 00017, 00018 and 00020; preconditions unmet in this worktree
+
+Observations: not merged into master and not pushed at batch end. PRD 00016 stays in hold/ until this branch is on master.
+
 ### Batch 202612271510 (complete; 1 done, drained)
 - [x] 00021-exclude-dev-files-from-plugin-payload-v1 (2 cycles; 1 high finding deferred to hold stub 00037)
 - [ ] 00029, 00031, 00033: in prds/wip of their own worktrees
