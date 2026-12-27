@@ -1,0 +1,1063 @@
+{
+  "fixture": "claude-checkup",
+  "authorization": {
+    "route": "invocation",
+    "source": "autoclaude-drain"
+  },
+  "target_integrity": {
+    "status": "unchanged",
+    "violations": [],
+    "touched": []
+  },
+  "findings": [
+    {
+      "domain": "security",
+      "severity": "HIGH",
+      "paths": [
+        "skills/audit-spend/scripts/audit_spend.py",
+        "skills/audit-frictions/scripts/audit_frictions.py"
+      ],
+      "status": "verified",
+      "title": "Running the spend or frictions audit in a hostile folder overwrites a file outside that folder",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "HIGH",
+      "paths": [
+        "skills/audit-frictions/scripts/audit_frictions.py",
+        "skills/audit-frictions/SKILL.md"
+      ],
+      "status": "verified",
+      "title": "The frictions audit prints secrets from tool errors and saves them in the project",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "HIGH",
+      "paths": [
+        "skills/audit-sessions/scripts/analyze.py"
+      ],
+      "status": "verified",
+      "title": "The session audit prints secrets from past prompts and commands",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "HIGH",
+      "paths": [
+        "skills/audit-config/scripts/checks_permissions.py",
+        "skills/audit-config/scripts/checks_hooks.py",
+        "skills/audit-references/scripts/references.py",
+        "skills/audit-native-parity/scripts/parity_report.py"
+      ],
+      "status": "verified",
+      "title": "The config audits print secrets stored in permission grants and hook addresses, and do not report them",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "HIGH",
+      "paths": [
+        "lib/plugins.py",
+        "skills/audit-filesystem/scripts/checks_plugins.py"
+      ],
+      "status": "verified",
+      "title": "The filesystem audit offers to delete real work behind a linked plugin cache entry",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "HIGH",
+      "paths": [
+        "skills/audit-config/scripts/checks_hooks.py"
+      ],
+      "status": "verified",
+      "title": "A startup hook that downloads and runs code is not reported",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "HIGH",
+      "paths": [
+        "skills/audit-config/scripts/checks_permissions.py",
+        "skills/audit-config/scripts/checks_settings.py"
+      ],
+      "status": "verified",
+      "title": "Wide-open permissions pass the config audit as MEDIUM, INFO or nothing",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "HIGH",
+      "paths": [
+        "skills/audit-config/scripts/checks_security.py"
+      ],
+      "status": "verified",
+      "title": "The secret scan reports clean for common token shapes and common places",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "HIGH",
+      "paths": [
+        "lib/claude_paths.py",
+        "skills/audit-filesystem/scripts/checks_projects.py"
+      ],
+      "status": "verified",
+      "title": "The filesystem audit calls a live project an orphan and offers to move away its history and memory",
+      "lanes": [
+        "walter"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "HIGH",
+      "paths": [
+        "skills/audit-config/scripts/checks_hooks.py"
+      ],
+      "status": "verified",
+      "title": "Working hooks are reported as CRITICAL \"script not found\", with the advice to remove them",
+      "lanes": [
+        "walter",
+        "heidi",
+        "olivia"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "HIGH",
+      "paths": [
+        "skills/audit-context/scripts/audit_context.py"
+      ],
+      "status": "verified",
+      "title": "The context budget leaves out the largest files that are always loaded",
+      "lanes": [
+        "walter"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "HIGH",
+      "paths": [
+        "skills/audit-sessions/scripts/parser.py",
+        "skills/audit-sessions/scripts/analyze.py"
+      ],
+      "status": "verified",
+      "title": "A skill that you start with a slash command is listed as never invoked",
+      "lanes": [
+        "walter"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "HIGH",
+      "paths": [
+        "skills/audit-config/scripts/checks_security.py",
+        "skills/audit-mcp-health/SKILL.md"
+      ],
+      "status": "verified",
+      "title": "MCP servers in a plugin's own .mcp.json file are never audited",
+      "lanes": [
+        "heidi",
+        "wendy"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "HIGH",
+      "paths": [
+        "skills/audit-config/scripts/checks_permissions.py",
+        "CHANGELOG.md"
+      ],
+      "status": "mocked",
+      "title": "Bash grants that were used inside a longer command are reported as unused",
+      "lanes": [
+        "heidi",
+        "wendy"
+      ]
+    },
+    {
+      "domain": "performance",
+      "severity": "HIGH",
+      "paths": [
+        "skills/audit-sessions/scripts/parser.py",
+        "skills/audit-sessions/scripts/analyze.py"
+      ],
+      "status": "verified",
+      "title": "The session audit misses rule violations in commands longer than 185 characters",
+      "lanes": [
+        "peggy"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-config/scripts/audit_config.py",
+        "skills/audit-config/scripts/checks_security.py",
+        "lib/plugins.py",
+        "lib/claude_paths.py",
+        "skills/audit-filesystem/scripts/checks_memory.py",
+        "skills/audit-context/scripts/audit_context.py",
+        "skills/audit-sessions/scripts/parser.py",
+        "skills/audit-prefix/scripts/audit_prefix.py",
+        "skills/audit-authoring/scripts/validate_skill.py",
+        "skills/audit-tombstones/scripts/tombstones.py",
+        "skills/audit-native-parity/scripts/parity_report.py",
+        "skills/audit-frictions/scripts/audit_frictions.py",
+        "skills/audit-spend/scripts/audit_spend.py",
+        "CHANGELOG.md"
+      ],
+      "status": "verified",
+      "title": "A pipe in place of an input file hangs ten of the eleven audit scripts",
+      "lanes": [
+        "heidi",
+        "wendy",
+        "trudy",
+        "walter"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "MEDIUM",
+      "paths": [
+        "lib/claude_paths.py",
+        "skills/audit-filesystem/scripts/checks_projects.py"
+      ],
+      "status": "verified",
+      "title": "One damaged file in one project stops the whole filesystem audit",
+      "lanes": [
+        "walter",
+        "heidi"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-filesystem/scripts/checks_memory.py"
+      ],
+      "status": "verified",
+      "title": "A memory file that cannot be opened stops the filesystem audit",
+      "lanes": [
+        "walter",
+        "heidi"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-config/scripts/audit_config.py",
+        "skills/audit-config/scripts/checks_permissions.py",
+        "skills/audit-config/scripts/checks_hooks.py"
+      ],
+      "status": "verified",
+      "title": "One wrongly typed settings value stops the whole config audit",
+      "lanes": [
+        "heidi",
+        "walter",
+        "wendy"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-context/scripts/audit_context.py",
+        "lib/plugins.py",
+        "skills/audit-sessions/scripts/parser.py"
+      ],
+      "status": "verified",
+      "title": "The context audit drops every plugin without a word when the plugin list is damaged",
+      "lanes": [
+        "heidi",
+        "walter"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "MEDIUM",
+      "paths": [
+        "lib/plugins.py",
+        "skills/audit-config/scripts/checks_security.py",
+        "CHANGELOG.md"
+      ],
+      "status": "verified",
+      "title": "A plugin install record of the wrong type is skipped silently",
+      "lanes": [
+        "heidi",
+        "wendy",
+        "walter"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-sessions/scripts/analyze.py"
+      ],
+      "status": "verified",
+      "title": "The session audit does not say that it could not open a project folder",
+      "lanes": [
+        "heidi",
+        "wendy"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-config/scripts/audit_config.py",
+        "skills/audit-filesystem/scripts/audit_filesystem.py",
+        "skills/audit-context/scripts/audit_context.py",
+        "skills/audit-references/scripts/references.py",
+        "skills/audit-tombstones/scripts/tombstones.py",
+        "skills/audit-native-parity/scripts/parity_report.py"
+      ],
+      "status": "verified",
+      "title": "A mistyped folder name gives a clean report",
+      "lanes": [
+        "walter",
+        "heidi"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "MEDIUM",
+      "paths": [
+        "lib/plugins.py",
+        "skills/audit-filesystem/scripts/checks_plugins.py"
+      ],
+      "status": "verified",
+      "title": "A plugin version that is in use is called stale when the plugin is installed in two scopes",
+      "lanes": [
+        "walter"
+      ]
+    },
+    {
+      "domain": "release",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-filesystem/scripts/checks_plugins.py",
+        "skills/audit-claude-config/SKILL.md",
+        "reference/conventions.md",
+        "CHANGELOG.md"
+      ],
+      "status": "verified",
+      "title": "The filesystem audit still prints delete commands for old plugin versions, although the changelog says moves",
+      "lanes": [
+        "wendy"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-filesystem/scripts/checks_plugins.py"
+      ],
+      "status": "verified",
+      "title": "Plugin cleanup commands are not quoted, so a folder name can split or inject a command",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-config/scripts/checks_hooks.py"
+      ],
+      "status": "verified",
+      "title": "A hook with a quoted script path is not checked",
+      "lanes": [
+        "trudy",
+        "walter"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-config/scripts/checks_hooks.py",
+        "skills/audit-references/scripts/references.py"
+      ],
+      "status": "verified",
+      "title": "With CLAUDE_CONFIG_DIR set, a working hook under ~/.claude is called missing",
+      "lanes": [
+        "heidi"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-filesystem/scripts/checks_memory.py"
+      ],
+      "status": "verified",
+      "title": "The filesystem audit prints a whole memory line, with any token in it",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-prefix/scripts/audit_prefix.py",
+        "skills/audit-native-parity/scripts/parity_report.py"
+      ],
+      "status": "mocked",
+      "title": "A failed prefix probe prints the error text of claude, with any secret in it",
+      "lanes": [
+        "trudy",
+        "heidi"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-mcp-health/SKILL.md",
+        "skills/audit-claude-config/SKILL.md",
+        "skills/audit-sessions/SKILL.md"
+      ],
+      "status": "unverified",
+      "title": "Skill instructions may pull secret values into the model and into a saved report",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-context/scripts/audit_context.py"
+      ],
+      "status": "verified",
+      "title": "The context budget counts disabled plugins and memory topic files as always loaded",
+      "lanes": [
+        "walter"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-sessions/scripts/analyze.py",
+        "skills/audit-sessions/SKILL.md"
+      ],
+      "status": "verified",
+      "title": "A skill used only in short sessions is reported as never invoked",
+      "lanes": [
+        "walter"
+      ]
+    },
+    {
+      "domain": "performance",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-sessions/scripts/analyze.py",
+        "skills/audit-sessions/SKILL.md",
+        "skills/audit-context/scripts/audit_context.py"
+      ],
+      "status": "verified",
+      "title": "The output of the session audit grows with each session, beyond what a model can read",
+      "lanes": [
+        "peggy"
+      ]
+    },
+    {
+      "domain": "performance",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-sessions/scripts/analyze.py"
+      ],
+      "status": "verified",
+      "title": "One long hyphenated string in a prompt makes the session audit very slow",
+      "lanes": [
+        "peggy"
+      ]
+    },
+    {
+      "domain": "performance",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-authoring/scripts/validate_skill.py"
+      ],
+      "status": "verified",
+      "title": "The skill validator hangs on a few KB of unclosed links",
+      "lanes": [
+        "peggy"
+      ]
+    },
+    {
+      "domain": "release",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-authoring/scripts/validate_skill.py",
+        "lib/frontmatter.py",
+        "CHANGELOG.md"
+      ],
+      "status": "verified",
+      "title": "The skill validator now passes a skill whose header is broken",
+      "lanes": [
+        "wendy"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-authoring/scripts/validate_skill.py",
+        "skills/audit-authoring/SKILL.md"
+      ],
+      "status": "unverified",
+      "downgraded": "heidi claimed verified for exit code and streams only; the effect on the audit, which the title states, was inferred by both lanes",
+      "title": "The authoring audit may stop at the first invalid skill with nothing to show",
+      "lanes": [
+        "walter",
+        "heidi"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-config/scripts/checks_security.py"
+      ],
+      "status": "verified",
+      "title": "Servers in .claude.json vanish from the config audit for some spellings of the config folder",
+      "lanes": [
+        "heidi"
+      ]
+    },
+    {
+      "domain": "release",
+      "severity": "MEDIUM",
+      "paths": [
+        "CHANGELOG.md",
+        "README.md",
+        "skills/audit-claude-config/SKILL.md",
+        "skills/audit-frictions/scripts/audit_frictions.py",
+        "skills/audit-spend/scripts/audit_spend.py"
+      ],
+      "status": "verified",
+      "title": "Reports moved to a new folder, and the changelog says something else",
+      "lanes": [
+        "wendy"
+      ]
+    },
+    {
+      "domain": "release",
+      "severity": "MEDIUM",
+      "paths": [
+        ".claude-plugin/plugin.json",
+        ".claude-plugin/marketplace.json"
+      ],
+      "status": "verified",
+      "title": "claude plugin validate rejects the plugin name as reserved",
+      "lanes": [
+        "wendy",
+        "olivia"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-prefix/scripts/audit_prefix.py"
+      ],
+      "status": "verified",
+      "title": "The prefix audit fails after an aborted session and ignores rules in subfolders",
+      "lanes": [
+        "walter"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-prefix/scripts/audit_prefix.py"
+      ],
+      "status": "verified",
+      "title": "One bad byte in the history file blocks each later run of the prefix audit",
+      "lanes": [
+        "heidi",
+        "walter"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-sessions/scripts/parser.py",
+        "skills/audit-sessions/scripts/analyze.py"
+      ],
+      "status": "verified",
+      "title": "One odd transcript record stops the whole session audit",
+      "lanes": [
+        "heidi",
+        "walter"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-sessions/scripts/parser.py",
+        "lib/claude_paths.py"
+      ],
+      "status": "verified",
+      "title": "The session audit hides damaged lines that two other audits count",
+      "lanes": [
+        "heidi"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-config/scripts/checks_security.py",
+        "skills/audit-context/scripts/audit_context.py"
+      ],
+      "status": "verified",
+      "title": "The config and context audits say nothing about a project folder that they cannot open",
+      "lanes": [
+        "heidi"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-config/scripts/checks_security.py",
+        "skills/audit-claude-config/SKILL.md"
+      ],
+      "status": "verified",
+      "title": "The config audit leaves unread server files out of its skipped list, so the full audit can miss them",
+      "lanes": [
+        "heidi",
+        "wendy"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-spend/scripts/audit_spend.py"
+      ],
+      "status": "verified",
+      "title": "Anyone with fewer than about 20 sessions always gets a spend warning",
+      "lanes": [
+        "walter"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-native-parity/references/parity-register.json",
+        "skills/audit-native-parity/scripts/parity_report.py"
+      ],
+      "status": "verified",
+      "title": "On an empty setup, native-parity tells you to stop extending tools that you do not have",
+      "lanes": [
+        "walter",
+        "wendy"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-references/scripts/references.py",
+        "skills/audit-frictions/scripts/audit_frictions.py"
+      ],
+      "status": "verified",
+      "title": "Reports send users to documents that only the author has",
+      "lanes": [
+        "walter",
+        "wendy"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-prefix/scripts/audit_prefix.py"
+      ],
+      "status": "mocked",
+      "title": "The prefix audit reports growth between runs that measured in different ways",
+      "lanes": [
+        "heidi"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-frictions/scripts/audit_frictions.py"
+      ],
+      "status": "verified",
+      "title": "The frictions audit does not find a project whose name has an underscore or a space",
+      "lanes": [
+        "heidi"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-sessions/scripts/analyze.py",
+        "skills/audit-claude-config/SKILL.md"
+      ],
+      "status": "verified",
+      "title": "Findings of the session audit have no severity and no fix",
+      "lanes": [
+        "heidi"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-spend/scripts/audit_spend.py",
+        "skills/audit-frictions/scripts/audit_frictions.py",
+        "skills/audit-sessions/scripts/analyze.py"
+      ],
+      "status": "verified",
+      "title": "On a setup with no history, three audits end with an error",
+      "lanes": [
+        "heidi"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-sessions/scripts/analyze.py"
+      ],
+      "status": "verified",
+      "title": "The session audit accepts zero or negative days and crashes on a very large number",
+      "lanes": [
+        "heidi"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-spend/scripts/audit_spend.py",
+        "skills/audit-frictions/scripts/audit_frictions.py"
+      ],
+      "status": "verified",
+      "title": "Spend and frictions lose their result in a folder that is read-only",
+      "lanes": [
+        "heidi",
+        "walter"
+      ]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-authoring/SKILL.md"
+      ],
+      "status": "unverified",
+      "title": "The authoring audit may ignore CLAUDE_CONFIG_DIR",
+      "lanes": [
+        "heidi"
+      ]
+    },
+    {
+      "domain": "release",
+      "severity": "LOW",
+      "paths": [
+        "README.md",
+        "CHANGELOG.md",
+        "skills/audit-native-parity/scripts/parity_report.py",
+        "skills/audit-claude-config/SKILL.md"
+      ],
+      "status": "verified",
+      "title": "The native-parity audit fails without a network, and the README does not say that it needs one",
+      "lanes": [
+        "wendy"
+      ]
+    },
+    {
+      "domain": "release",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-config/scripts/checks_settings.py",
+        "CHANGELOG.md"
+      ],
+      "status": "verified",
+      "title": "Most current settings keys are reported as unknown",
+      "lanes": [
+        "wendy"
+      ]
+    },
+    {
+      "domain": "release",
+      "severity": "LOW",
+      "paths": [
+        ".claude-plugin/marketplace.json",
+        ".claude-plugin/plugin.json"
+      ],
+      "status": "verified",
+      "title": "The plugin listing says 6 audit skills; there are 12",
+      "lanes": [
+        "wendy",
+        "olivia"
+      ]
+    },
+    {
+      "domain": "release",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-config/scripts/checks_permissions.py",
+        "CHANGELOG.md"
+      ],
+      "status": "verified",
+      "title": "A finding about a grant can point to the wrong line",
+      "lanes": [
+        "wendy"
+      ]
+    },
+    {
+      "domain": "release",
+      "severity": "LOW",
+      "paths": [
+        "CHANGELOG.md",
+        "lib/frontmatter.py"
+      ],
+      "status": "verified",
+      "title": "Two changelog entries say that field checks are no longer skipped, but they are",
+      "lanes": [
+        "wendy"
+      ]
+    },
+    {
+      "domain": "release",
+      "severity": "LOW",
+      "paths": [
+        "README.md",
+        "skills/audit-frictions/SKILL.md",
+        "skills/audit-mcp-health/SKILL.md"
+      ],
+      "status": "verified",
+      "title": "Two skills need the jq program, and the README does not list it",
+      "lanes": [
+        "wendy"
+      ]
+    },
+    {
+      "domain": "release",
+      "severity": "LOW",
+      "paths": [
+        "CHANGELOG.md"
+      ],
+      "status": "verified",
+      "title": "Two entries under Fixed describe crashes that the last release did not have",
+      "lanes": [
+        "wendy"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-references/scripts/references.py"
+      ],
+      "status": "verified",
+      "title": "A crafted skill file stalls the references audit",
+      "lanes": [
+        "trudy",
+        "peggy"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-frictions/scripts/audit_frictions.py"
+      ],
+      "status": "verified",
+      "title": "Text in a tool error can forge a finding in the frictions report",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "LOW",
+      "paths": [
+        "dev/bin/build-payload"
+      ],
+      "status": "verified",
+      "title": "The payload builder deletes a user folder that holds a copied marker file",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-tombstones/scripts/tombstones.py"
+      ],
+      "status": "verified",
+      "title": "The tombstones report prints raw terminal codes from its list",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "security",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-prefix/scripts/audit_prefix.py",
+        "skills/audit-native-parity/scripts/parity_report.py"
+      ],
+      "status": "mocked",
+      "title": "If the program path contains the current folder, the audits run a claude file from the project",
+      "lanes": [
+        "trudy"
+      ]
+    },
+    {
+      "domain": "performance",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-frictions/scripts/audit_frictions.py"
+      ],
+      "status": "verified",
+      "title": "One long unbroken string in a hook error stalls the frictions audit",
+      "lanes": [
+        "peggy"
+      ]
+    },
+    {
+      "domain": "performance",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-frictions/scripts/audit_frictions.py"
+      ],
+      "status": "verified",
+      "title": "The frictions report file repeats whole hook errors with no limit",
+      "lanes": [
+        "peggy"
+      ]
+    },
+    {
+      "domain": "performance",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-sessions/scripts/analyze.py"
+      ],
+      "status": "verified",
+      "title": "The session audit reads all old transcripts, although --days excludes them",
+      "lanes": [
+        "peggy"
+      ]
+    },
+    {
+      "domain": "performance",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-config/scripts/checks_permissions.py"
+      ],
+      "status": "verified",
+      "title": "The time of the config audit grows with the square of the number of grants",
+      "lanes": [
+        "peggy"
+      ]
+    },
+    {
+      "domain": "performance",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-references/scripts/references.py"
+      ],
+      "status": "verified",
+      "title": "The references audit repeats work for each permission rule",
+      "lanes": [
+        "peggy"
+      ]
+    },
+    {
+      "domain": "performance",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-tombstones/scripts/tombstones.py"
+      ],
+      "status": "verified",
+      "title": "The tombstones audit lists the same folder again for each wildcard entry",
+      "lanes": [
+        "peggy"
+      ]
+    },
+    {
+      "domain": "performance",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-filesystem/scripts/checks_memory.py"
+      ],
+      "status": "verified",
+      "title": "The filesystem audit lists a folder once for each missing path in a memory",
+      "lanes": [
+        "peggy"
+      ]
+    },
+    {
+      "domain": "journey",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-authoring/SKILL.md",
+        "skills/audit-context/SKILL.md",
+        "skills/audit-frictions/SKILL.md",
+        "skills/audit-native-parity/SKILL.md",
+        "skills/audit-prefix/SKILL.md",
+        "skills/audit-spend/SKILL.md",
+        "skills/audit-tombstones/SKILL.md"
+      ],
+      "status": "unverified",
+      "title": "Seven skills name the conventions file by a path that does not exist from the skill folder",
+      "lanes": [
+        "walter"
+      ]
+    },
+    {
+      "domain": "release",
+      "severity": "LOW",
+      "paths": [
+        "README.md",
+        ".claude-plugin/marketplace.json"
+      ],
+      "status": "verified",
+      "title": "The main install route still ships tests, development files and internal reports",
+      "lanes": [
+        "wendy",
+        "olivia"
+      ]
+    }
+  ]
+}

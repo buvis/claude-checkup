@@ -1,126 +1,149 @@
 # Agoge strategy profile: claude-checkup
 
-Claude Code plugin (version still 0.2.2, much unreleased work): 12 audit skills plus 1 orchestrator (`skills/*/SKILL.md`), stdlib Python helpers (`skills/*/scripts/`, `lib/`), and a release payload builder (`dev/bin/build-payload`).
+Claude Code plugin (version still 0.2.2, much unreleased work): 12 audit skills plus 1 orchestrator (`skills/*/SKILL.md`), stdlib Python helpers (`skills/*/scripts/`, `lib/`), and a committed release payload (`dist/claude-checkup/`, built by `dev/bin/build-payload`).
 
-In all commands below, `<S>` is the specialist's own scratch root, written out as a literal path. First run `git clone /Users/bob/git/src/github.com/buvis/claude-checkup <S>/clone` and `mkdir -p <S>/home/.claude <S>/proj`.
-
-"Previous run" means `docs/dev/project-management/audit-results/agoge-2026-12-25.md` (38 findings at `b48e3a1`). `#n` is its finding number.
+`<S>` is the specialist's own scratch root, written out as a literal path. `D#n` is finding n of `docs/dev/project-management/audit-results/agoge-2026-12-25.md` (mostly verified at `b48e3a1`). `E#n` is finding n of `agoge-2026-12-26.md` (almost all unverified: the disk was full). Between the last stamp and this one, no product script under `skills/` or `lib/` changed, only tests and release wiring.
 
 ## Surfaces
 
-### Test suite (runs; 2 failures on Python 3.10)
-
-From `<S>/clone`:
+### Lane setup (every lane reads this first)
 
 ```
-env HOME=<S>/home UV_CACHE_DIR=<S>/uvcache UV_PYTHON_INSTALL_DIR=<S>/uvpy uv run --no-project --python 3.14 --with pytest python -m pytest . -q -p no:cacheprovider
+git clone /Users/bob/git/src/github.com/buvis/claude-checkup <S>/clone
+mkdir -p <S>/home/.claude <S>/proj
 ```
 
-Results on 2026-12-26 (macOS):
+Then, with `<S>/proj` as the current directory:
+
+```
+env -u CLAUDE_CONFIG_DIR -u CLAUDE_CODE_SESSION_ID HOME=<S>/home PYTHONDONTWRITEBYTECODE=1 python3 <S>/clone/dist/claude-checkup/skills/<skill>/scripts/<script>.py <flags>
+```
+
+- Always unset `CLAUDE_CODE_SESSION_ID`: a lane inherits it, and `audit_spend.py` then stops with rc 1 ("running session ... not found").
+- Old version for comparison: `mkdir -p <S>/old`, then `git -C <target> archive v0.2.2 | tar -x -C <S>/old`. Its config audit ran on the same seeded home.
+- Transcripts go to `<S>/home/.claude/projects/<P>/<session>.jsonl`. `<P>` is the resolved project path (on macOS it starts with `/private`) with every non-alphanumeric character replaced by `-`.
+- Rows that all transcript scripts accepted: `{"type":"user","cwd":..,"sessionId":..,"timestamp":"2026-12-27T10:00:00.000Z","message":{"role":"user","content":"text"}}`, and `"type":"assistant"` with `"message":{"id":..,"role":"assistant","model":"claude-sonnet-4-5","usage":{"input_tokens":..,"output_tokens":..,"cache_read_input_tokens":..,"cache_creation_input_tokens":..},"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":".."}}]}`. A tool error is a user row whose content is `[{"type":"tool_result","tool_use_id":"t1","is_error":true,"content":".."}]`. Timestamps must be recent.
+- Installed plugin: `plugins/installed_plugins.json` = `{"version":2,"plugins":{"pl@mk":[{"scope":"user","version":"1.0.0","installPath":".."}]}}`, files in `plugins/cache/mk/pl/1.0.0/`.
+
+Machine guards, as observed on 2026-12-27. A refusal is final: report the probe `unverified` with the refusal text, do not retry it through another tool.
+
+- Refused: `cat`, `grep`, `find`, file `head`/`tail`, also `cat > file <<EOF` (the hook says to use the Write tool); `tee` into `/var/folders`; `env ... /usr/bin/time -l ...`; recursive `rm`.
+- Worked: `mkdir -p`, `git clone`, `git archive | tar -x`, `sed -n` to read, `rg`, `env ... python3 <script>`, `bash <script>`, `python3 <script>`. Not tested: inline `python3 - <<'EOF'` and plain `>` redirects.
+- Lanes have no Write tool. The master should put seed and timing scripts into scratch before the dispatch.
+- Free disk: 92 GB. Check `df -h` first; ENOSPC spoiled the previous run. Recon's scratch root was 492 MB.
+
+### Test suite (green)
+
+```
+env HOME=<S>/home TMPDIR=<S>/tmp UV_CACHE_DIR=<S>/uvcache UV_PYTHON_INSTALL_DIR=<S>/uvpy uv run --no-project --python 3.14 --with pytest python -m pytest . -q -p no:cacheprovider
+```
+
+Run from `<S>/clone`, after `mkdir -p <S>/tmp`. Results on 2026-12-27 (macOS):
 
 | Python | Result |
 |---|---|
-| 3.14 | 2826 passed |
-| 3.10 | **2 failed**, 2824 passed (failed twice in two runs) |
-| `/usr/bin/python3` 3.9.6 | 2820 passed (6 fewer tests than the others; cause not established) |
+| 3.14.10 | 2832 passed |
+| 3.10.22 | 2832 passed (E#5 is fixed) |
+| `/usr/bin/python3` 3.9.6 | 2826 passed; the 6 missing cases are the huge-integer parameters, not collected on 3.9.6 |
 
-- Failing: `skills/audit-context/scripts/test_audit_context.py::test_regular_claude_md_is_read_once_and_counted[30]` and `[900]`, at `assert len(opened) == 1` (0 opens recorded). Likely the test's open spy does not see how 3.10 opens files; this is an inference.
-- **Alarming:** CI (`.github/workflows/test.yml`) runs 3.9, 3.10 and 3.14 on ubuntu, so the 3.10 job would probably fail. CI results were not checked.
-- `dev/bin/release-checks` runs the same suite on uv's default Python.
+- `dev/bin/release-checks` in the clone: 2832 passed.
+- CI (`.github/workflows/test.yml`): 3.10 and 3.14 on ubuntu-latest, 3.9 on ubuntu-24.04. The worktree plan records a green run at `aca16ad`; recon did not query GitHub. HEAD is 19 commits ahead of `origin/master`.
 
 ### CLI entry points (run)
 
-Run from `<S>/proj` with `env -u CLAUDE_CONFIG_DIR HOME=<S>/home PYTHONDONTWRITEBYTECODE=1 python3 <S>/clone/skills/...`. All 11 ran on an empty config (Python 3.9.6) and on a one-session seeded config (3.15.3), with no traceback.
+All 11 ran from the payload without a traceback: on an empty config with 3.9.6, and on a seeded config (two sessions, one hook, two grants) with 3.15.3.
 
-| Script | Flags | Result on an empty scratch config |
+| Script | Flags | Empty config |
 |---|---|---|
 | `audit-config/scripts/audit_config.py` | `--config-dir --project-dir` | rc 0, JSON |
-| `audit-filesystem/scripts/audit_filesystem.py` | `--config-dir` | rc 0, JSON, no findings |
+| `audit-filesystem/scripts/audit_filesystem.py` | `--config-dir` | rc 0, JSON |
 | `audit-context/scripts/audit_context.py` | `--config-dir --mcp-tools --context-window` | rc 0, JSON |
 | `audit-sessions/scripts/analyze.py` | `--days --claude-dir --projects-dir` | rc 1, "projects dir not found" |
-| `audit-prefix/scripts/audit_prefix.py` | `--project --budget --history --skip-probe --json-only` | rc 1, "no transcript found"; with `--project <S>/proj` and a seeded transcript, rc 0 (`--project` defaults to the config dir) |
-| `audit-authoring/scripts/validate_skill.py <skill-dir>` | none | rc 0 on `skills/audit-config` |
+| `audit-prefix/scripts/audit_prefix.py` | `--project --budget --history --skip-probe --json-only` | rc 1, "no transcript found"; seeded with `--project <S>/proj`: rc 0 (the default project is the config dir) |
+| `audit-authoring/scripts/validate_skill.py <skill-dir>` | none | rc 0 on `audit-config` |
 | `audit-references/scripts/references.py` | `--config-dir --project-dir` | rc 0, JSON |
-| `audit-tombstones/scripts/tombstones.py` | `--register --config-dir --project-dir` | rc 0, "no tombstones tracked" |
-| `audit-native-parity/scripts/parity_report.py` | `--config --register --schema --json-only` | rc 0, text table |
+| `audit-tombstones/scripts/tombstones.py` | `--register --config-dir --project-dir` | rc 0 |
+| `audit-native-parity/scripts/parity_report.py` | `--config --register --schema --json-only` | rc 0 |
 | `audit-frictions/scripts/audit_frictions.py` | `--days --project --json-only` | rc 1, "no transcript scanned" |
 | `audit-spend/scripts/audit_spend.py` | `--days --budget-prefix --json-only` | rc 1, "no projects scanned" |
 
-`audit-mcp-health` and `audit-claude-config` have no script.
+`audit-mcp-health` and `audit-claude-config` have no script. The first `jq` command of the frictions skill worked on real output.
 
-Writes to watch: `audit_prefix.py` appends to `~/.local/state/claude-checkup/prefix-history.jsonl`; `tombstones.py` reads `~/.local/state/claude-checkup/tombstones.json`; without `--json-only`, frictions and spend write a report under the current directory. Always set `HOME` and run from `<S>/proj`.
+Writes: `audit_prefix.py` appends to `~/.local/state/claude-checkup/prefix-history.jsonl`; `tombstones.py` reads `~/.local/state/claude-checkup/tombstones.json`; without `--json-only`, frictions and spend write `docs/dev/project-management/audit-results/audit-{frictions,spend}-<date>.md` under the current directory (seen).
 
-### Release payload builder (works)
+### Release payload (works)
 
-`python3 -I <S>/clone/dev/bin/build-payload --out <S>/payload` is rc 0. It deletes and rebuilds `--out` (guarded by a marker file). The payload holds no `test_*.py` or `conftest.py`, but it does hold `spend_fixtures.py` and `frictions_fixtures.py`. On master nothing calls the builder; the release wiring is on the unmerged branch `feature/payload-release-wiring`.
+- `python3 -I <S>/clone/dev/bin/build-payload --out <S>/payload` is rc 0. The committed `dist/claude-checkup/` equals the fresh build: 47 files, same bytes and modes, no test, conftest or fixture file (E#19 is fixed).
+- `dev/bin/release-build` in the clone is rc 0 and leaves `git status` empty. Run it only in a clone: it rebuilds `dist/` in its own repo.
+- Guards seen: a non-payload folder and `skills/` as `--out` are refused with rc 2, and the content stays.
+- By reading: no test compares the committed `dist/` with the sources, so an edit to `skills/` without a rebuild would pass the suite.
 
 ### Plugin install (works locally; validator fails)
 
-Run with `HOME=<S>/home CLAUDE_CONFIG_DIR=<S>/home/.claude`.
+With `HOME=<S>/home CLAUDE_CONFIG_DIR=<S>/home/.claude`, Claude Code 2.1.358:
 
-- `claude plugin marketplace add <S>/clone` then `claude plugin install claude-checkup@claude-checkup`: success, `claude plugin list` shows 0.2.2 enabled, read in place from the clone.
-- **Still failing (#27):** `claude plugin validate <S>/clone` (Claude Code 2.1.358) is rc 1 for both manifests (reserved name), plus an ICON_MISSING warning.
+- `claude plugin marketplace add <S>/clone`, then `claude plugin install claude-checkup@claude-checkup`: rc 0. The marketplace `source` is now `./dist/claude-checkup`; `claude plugin list --json` shows `readFromFolder` = `<S>/clone/dist/claude-checkup`. The cached copy equals the payload.
+- Upgrade in a scratch marketplace from tag `v0.2.2` to HEAD: `marketplace update` and `plugin update` are rc 0 and `readFromFolder` becomes `dist/claude-checkup`; the cache folder keeps the old 0.2.2 files (with `dev/` and `conftest.py`), because the version did not change.
+- The main install route of the README is different: `../claude-plugins/.claude-plugin/marketplace.json` has a `url` source to the repo root, not to `dist/`. Hold stub PRD 00037 owns that change.
+- **Still failing (D#27):** `claude plugin validate` is rc 1 (reserved name) for `<S>/clone` and for the payload.
 
 ### Skills in a live session (not established)
 
-- `claude --plugin-dir <S>/clone -p "reply ok"` under a scratch config returns "Not logged in" (rc 1).
-- A run with the real login was not tried: it costs API calls and writes into the real `~/.claude`.
-- So no SKILL.md behavior (model judgment, orchestrator dashboard, consent and cleanup steps, MCP rubric) can be verified here.
+`claude --plugin-dir <S>/clone/dist/claude-checkup -p "reply ok"` under a scratch config: "Not logged in", rc 1. The real login was not used. So no SKILL.md behavior (model judgment, dashboard, consent and cleanup steps, MCP rubric) can be verified here.
 
 ### Release tooling
 
-`dev/bin/release` was **not run** and must not be: it runs `git pull` in `../claude-plugins` and then the shared release script. That repo is present; its marketplace lists claude-checkup 0.2.2 with a `url` source pointing at the GitHub repo. Local `master` is ahead of `origin/master`.
+`dev/bin/release` was **not run** and must not be: it pulls `../claude-plugins` and starts the shared release script. By reading, that script runs `release-checks` before the version bump and `release-build` after it.
 
 ### Browser, dev server, database
 
-- No browser surface: the tracked tree has no HTML, JS or web server (only `.herdr/icon.svg`). Playwright browser binaries are cached on this machine, but `python3` has no `playwright` module.
-- No dev server or listening port.
-- No database. Persisted state: prefix history JSONL, tombstone register, undo journal and trash root (written by the model, not by a script), Markdown reports.
+- No browser surface: no tracked HTML, JS or web server (only `.herdr/icon.svg`). Playwright browsers are cached on this machine, but `python3` has no `playwright` module.
+- No dev server, no listening port, no database. Persisted state: prefix history, tombstone register, Markdown reports, and an undo journal and trash root that the model writes, not a script.
 
 ### External services
 
 | External | Used by | Reachable |
 |---|---|---|
 | `claude -p` / Anthropic API | `audit_prefix.py` probe, every skill | no (not logged in under scratch) |
-| `https://www.schemastore.org/claude-code-settings.json` | `parity_report.py` default run | yes (run succeeded); `--schema <file>` works offline |
+| `https://www.schemastore.org/claude-code-settings.json` | `parity_report.py` default run | default run was rc 0; `--schema <file>` works offline |
 | `claude --version` | `parity_report.py` | yes |
-| Live MCP tool list (session only) | `audit-mcp-health`, `audit-context --mcp-tools` | no |
+| Live MCP tool list | `audit-mcp-health`, `audit-context --mcp-tools` | no |
 | warden: `<config>/warden-audit.jsonl`, `/warden:review-decisions` | `audit-config`, orchestrator | file can be faked; the command was not tried |
-| `jq` | `audit-mcp-health`, `audit-frictions` SKILL.md | yes (`/usr/bin/jq`) |
-| `../claude-plugins`, GitHub | release | do not touch |
+| `jq` | `audit-mcp-health`, `audit-frictions` SKILL.md | yes (1.7.1) |
+| `../claude-plugins`, GitHub | release | read the file only |
 
-### Tooling hooks on this machine
+### Defects that open PRDs already own
 
-- A hook blocks `cat` on files, also inside pipes. Use the Read tool.
-- The write-scope fence can reject shell variables in write targets. Use literal paths.
-- Put shell loops in a script file under `<S>` (the PRD-location hook can read `done` as a directory).
+00029 (tombstone candidates in nested commands), 00031 (shell commands in reference pointers), 00033 (frontmatter confinement gaps), 00037 (central marketplace source). If you meet one, name the PRD and move on.
 
 ## Per-specialist strategy
 
+Each lane follows "Lane setup" above and runs the payload scripts. Report each D/E re-check as still there, fixed, or not reproduced, with command and output.
+
 | Specialist | Verdict | Tactics or reason |
 |---|---|---|
-| walter | armed | (1) Local install journey (commands above), and the same against a built payload: does every SKILL.md command and relative path (`${CLAUDE_SKILL_DIR}`, `../../reference/conventions.md`, `references/*.json`) exist there? (2) Seed a realistic `<S>/home/.claude` and run all 11 CLIs as each SKILL.md invokes them: first run, empty, malformed. New journeys: tombstones (copy `tombstones.example.json`, then survivors), references (dangling and resolvable pointers), native-parity (seeded hooks and `*.workflow.js`), frictions (the `mktemp` plus the three `jq` commands exactly as written), spend, prefix baseline then growth. (3) Reversible cleanup: execute the move, journal and undo commands from `reference/conventions.md` and the filesystem fixes in a scratch config, then undo them. (4) Re-check #1, #4, #5, #6, #15, #17, #21, #34; #1 now offers a move instead of `rm -rf`, so verify whether a live project is still called orphaned. Live skill runs are not possible. |
-| heidi | armed | Integration only, no db. (1) SKILL.md to script contracts for every skill: flags, JSON fields, exit codes, and each `scanned.*` / `skipped` field the orchestrator's Step 5 names. (2) Skipped-input contract across all scripts: unreadable, non-UTF-8, FIFO, wrong type, dangling symlink inputs must be reported, not dropped or crashed. (3) `lib/` and cross-script consistency: `CLAUDE_CONFIG_DIR` vs `--config-dir`/`--config`/`--claude-dir`; `audit_references` imports audit-config modules; shared transcript walker in frictions and spend; frontmatter parser confinement (`lib/frontmatter.py`, `validate_skill.py`). (4) Re-check #12, #14, #19, #20, #22, #23, #24, #31, #35, #36. (5) Investigate the 3.10 test failure. |
-| judy | unarmed | No browser surface: the tracked files contain no HTML, JS or server. Output is CLI text/JSON and model-written text. |
-| wendy | armed | (1) Verify each `[Unreleased]` claim in `CHANGELOG.md` by running old (`git -C <target> archive v0.2.2` into `<S>/old`) against new, above all the reversible-cleanup, skipped-input, new-skill and frontmatter entries. (2) Version and description agreement: `plugin.json`, `.claude-plugin/marketplace.json` (still says "6 audit skills", #32), `../claude-plugins/.claude-plugin/marketplace.json` (read only). (3) README claims (skill table, counts, requirements, Python 3.9, report path). (4) Payload contents vs what the skills need and what should not ship; the unwired builder. (5) Test matrix result above against CI; `dev/bin/release-checks` in the clone; never `dev/bin/release`. (6) Re-check #13, #20, #27, #28, #33. |
-| peggy | armed | Synthetic data under `<S>/home/.claude`, timed with `/usr/bin/time -l`, growth across sizes. New: `audit_frictions.py` (output size: SKILL.md speaks of 25 MB) and `audit_spend.py` over thousands of transcripts and some very large ones; `references.py` with many skills, hooks and pointers; `tombstones.py` with a large register and wide globs; `validate_skill.py` on large or adversarial frontmatter. Re-check #16 (long Bash commands), #29, #30, #37, #38. |
-| trudy | armed | Against seeded scratch config only. (1) Planted fake secrets must not appear in full in any output, including the new frictions JSON and Markdown report (verbatim tool output), spend, references and tombstones: re-check #9, #10, #11. (2) Hook and permission bypasses: #7, #8, #18. (3) Destructive or generated commands with hostile names, symlinks, traversal: #2, #3, plus the move commands and the path refusal rule in `conventions.md`. (4) Untrusted-input paths in new scripts: tombstone register globs, `references.py` pointer targets (special files, symlinks, huge files), `parity_report.py` (hostile register or schema, redirect refusal, `claude` resolved from `PATH`), `build-payload --out` deletion guards (inside `<S>` only). (5) `claude -p` probe: project settings and hooks load from the audited directory, stderr echo (#25). (6) Static review of SKILL.md instructions that could make a model read secrets or act on hostile transcript text (#26). |
+| walter | armed | (1) Re-check by running: D#1 (delete the first recorded `cwd` of a live project that has `memory/`, run `audit_filesystem.py`: still called orphaned? the fix is now a move), D#4 (two install records, two versions in cache), D#5 and D#17 (`audit_context.py` with `rules/`, an `@AGENTS.md` import, a plugin set to `false`, memory topic files), D#6 (recon saw it again on 2026-12-27: `CRITICAL hook script not found: $HOME/.claude/hooks/ok.sh` for an existing script; also test `$CLAUDE_PROJECT_DIR`), D#15 (slash-command record), D#21 (missing `--config-dir`, all scripts), D#34 (nested rules; aborted newest transcript), E#14 (`parity_report.py` on an empty config). (2) Install journey from `<S>/clone`, then check that every command and relative path in each installed SKILL.md exists in the payload. (3) Seeded, empty and malformed runs of all 11 CLIs as each SKILL.md invokes them; frictions with its `mktemp` and three `jq` commands exactly as written; tombstones from `references/tombstones.example.json`; prefix baseline then growth. (4) Run the move, journal and undo commands of `reference/conventions.md` in scratch, then undo them. |
+| heidi | armed | Integration only, no db. (1) Re-check by running: D#12 (warden rows `cd /tmp/p && npm test`, `timeout 5 pytest -q`; mocked), D#14 (plugin `.mcp.json`), D#19 (`{"permissions": []}` in a project), D#20 = E#10 (`"pl@mk": "oops"`), D#22 (relative and symlinked config dir), D#23 (byte `0xff` in a transcript), D#24 (invalid skill: exit code and streams), D#31 (`{"type":"user","message":"x"}`), D#35 and D#36 (prefix history; mocked), E#3 (`0xff` transcript with `audit_filesystem.py`), E#4 (FIFO as `settings.json`; set a timeout), E#7 (corrupt `installed_plugins.json` with `audit_context.py`), E#8 (`chmod 000` project folder with `analyze.py`), E#9 (unreadable memory file, and a folder named `x.md`). (2) The same bad inputs (unreadable, non-UTF-8, FIFO, wrong type, dangling link) against every script: reported, dropped or crashed? (3) SKILL.md to script contracts: flags, JSON fields, exit codes, and each `scanned.*`/`skipped` field that orchestrator Step 5 names. (4) `CLAUDE_CONFIG_DIR` against `--config-dir`/`--config`/`--claude-dir`; the `CLAUDE_CODE_SESSION_ID` stop, which only spend has. Restore modes after `chmod 000`. |
+| judy | unarmed | No browser surface: the tracked files contain no HTML, JS or server. Output is CLI text or JSON and model-written text. |
+| wendy | armed | (1) Re-check by running: D#13 (3.9.6 `audit_config.py` with a plugin and an MCP server configured, old against new), D#20 = E#10 (against its changelog line), D#27 (validator, still fails), D#33 = E#16 (`sandbox`, `theme`, `language` in settings), D#28 = E#11 (the frictions and spend reports show the new path; compare old and new orchestrator text), D#32 = E#17 (`claude plugin list --available --json`; the file still says "6 audit skills"), E#18 (`plugin.json` description). Close E#5 and E#19: recon verified both fixed. (2) Each `[Unreleased]` entry of `CHANGELOG.md`, old (`<S>/old`) against new, above all skipped inputs, FIFO settings, frontmatter and cleanup entries. (3) Payload: edit a file under `skills/` in the clone without a rebuild and run `dev/tests`: does anything notice a stale `dist/`? Does "installs from this repo's own marketplace no longer carry tests" hold after an upgrade from 0.2.2? (4) README claims: skill table, counts, Python 3.9, report path, and the main install route against its `url` source (00037 owns the fix). (5) Version agreement across `plugin.json`, both marketplaces and `dist/`. `release-checks` and `release-build` only in the clone; never `dev/bin/release`. |
+| peggy | armed | Synthetic data under `<S>/home/.claude`, at least three sizes per probe, wall time and peak memory measured inside a Python timing script (`time.perf_counter`, `resource.getrusage(RUSAGE_CHILDREN)`), because `env ... /usr/bin/time -l` is refused. (1) Re-check by running: D#16 (four 243-character `grep` commands against four short ones), D#29 (unbroken `a-a-a` string of 20, 80, 160 KB in a prompt), D#30 (output bytes at 500 and 8,000 sessions), D#37 (old files outside `--days`), D#38 (1,000 and 20,000 grants), E#12 (`references.py` with 1,000 and 16,000 permission rules), E#13 (unresolved `Skill()` rules times 10 and 100 plugins), E#20 (`tombstones.py`, many wildcard entries on one large folder), E#21 (`audit_frictions.py` output size with 1 MB error messages), E#22 (`validate_skill.py` on 20 and 160 KB of unclosed links). (2) New: `audit_spend.py` and `audit_frictions.py` over thousands of transcripts and one very large file. Set a timeout on every run; delete large data sets if the guards allow it, else report their size. |
+| trudy | armed | Seeded scratch config only, fake secrets only. (1) Re-check by running: D#2 (plugin cache entry that links to a work folder), D#3 (folder names with a space, `;` and a quote; read the new move commands, run them only on scratch copies), D#7 (inline `curl` pipe hooks), D#8 (`bypassPermissions`, `additionalDirectories: ["/"]`, `Read(//**)`), D#9 (tokens in transcripts, `analyze.py`), D#10 (tokens in grants), D#11 (token shapes and places), D#18 (quoted hook path), D#25 (probe stderr through a stub; mocked), E#1 (link at `docs/dev/project-management/audit-results/audit-spend-<date>.md` and at a parent folder, target file in `<S>`), E#2 (token in a tool error: frictions JSON and Markdown), E#6 (token on a memory line that cites a missing path), E#15 (`references.py` on a long run of `[`, with a timeout). (2) Untrusted input to new scripts: tombstone register globs, pointer targets that are FIFOs, links or huge files, hostile `--register` and `--schema` files, `claude` resolved from `PATH`. (3) `build-payload --out` guards inside `<S>`: links, marker forgery, `..`. (4) D#26 is text review only: report it `unverified`. |
 
 ## Mocking strategy
 
 Everything probed this way reports `mocked`, never `verified`.
 
-- `claude -p`: put a Python executable named `claude` in `<S>/bin` and prepend it to `PATH`. It writes a JSONL transcript with usage fields into `$CLAUDE_CONFIG_DIR/projects/<cwd with every non-alphanumeric replaced by ->/`. Copy the record shape from `skills/audit-prefix/scripts/test_probe.py`. Add failing, timeout and no-transcript variants.
-- `claude --version` (parity): the same kind of stub, for old-version and failure cases.
-- Settings schema: pass `--schema <S>/schema.json` with a small `{"properties": {...}}` file. A run without `--schema` uses the real network and is not mocked.
-- warden log: write `<S>/home/.claude/warden-audit.jsonl`, record shape from `skills/audit-config/scripts/test_checks.py`.
-- Transcripts: seed `<S>/home/.claude/projects/<encoded resolved path>/*.jsonl` (on macOS the resolved scratch path starts with `/private`). Shapes in `frictions_fixtures.py` and `spend_fixtures.py`. Claims about real record shapes rest on these fixtures.
-- MCP servers: fake `.claude.json`, `.mcp.json` and plugin manifests with inert commands. Pass `--mcp-tools N` to `audit_context.py`. Live tool matching cannot be mocked.
+- `claude -p`: a Python executable named `claude` in `<S>/bin/stub`, put first on `PATH`. It writes one JSONL row `{"type":"assistant","message":{"role":"assistant","usage":{..}}}` to `<config>/projects/<P of the cwd>/probe.jsonl`. Recon ran this with 20,010 then 30,010 tokens: baseline, then "prefix creep +50%". Add failing (stderr text), timeout and no-transcript variants.
+- `claude --version` (parity): the same stub, for old-version and failure cases.
+- Settings schema: `--schema <S>/schema.json` with a small `{"properties": {...}}`. A run without `--schema` uses the real network and is not mocked.
+- warden log: `<S>/home/.claude/warden-audit.jsonl`, rows `{"ts": .., "cmd": .., "decision": "allow"}` (shape from `skills/audit-config/scripts/test_checks.py`).
+- MCP servers: fake `.claude.json`, `.mcp.json` and plugin manifests with inert commands. `--mcp-tools N` for `audit_context.py`. Live tool matching cannot be mocked.
+- Seeded config and transcript files are inputs, not mocks, but claims about real record shapes rest on the test fixtures (`test_frictions_fixtures.py`, `test_spend_fixtures.py`).
 - `/warden:review-decisions`, GitHub, release script: not mocked; out of scope.
 
 ## Authoring assignments
 
-Durable tests are worth it for the Python surface only, under pytest (`uv run --with pytest python -m pytest . -q`): `skills/*/scripts/` beside the existing `test_*.py` files, `lib/tests/`, and `dev/tests/` for `build-payload`. They must pass on Python 3.9, 3.10 and 3.14 with stdlib only. No durable tests for SKILL.md behavior beyond the existing text-contract tests in `lib/tests/`: there is no runner for model behavior.
+Durable tests are worth it for the Python surface only, under pytest (command above): `skills/*/scripts/` beside the existing `test_*.py` files, `lib/tests/`, and `dev/tests/` for the payload (first candidate: the committed `dist/` equals a fresh build). They must pass on Python 3.9, 3.10 and 3.14 with stdlib only. Name helper modules `test_*_fixtures.py`, or the payload ships them. No durable tests for SKILL.md behavior beyond the text-contract tests in `lib/tests/`: there is no runner for model behavior. The master authors, on a branch, after the lanes report.
 
 ## Pins and vetoes
 
@@ -130,5 +153,5 @@ Authorization: not asserted
 
 ## Freshness stamp
 
-- Recon date: 2026-12-26
-- Target HEAD: a18e2eff6f927e8334ebe869ee89be727f741270
+- Recon date: 2026-12-27
+- Target HEAD: 3e368a2ec4a4327b034df5e76006af59be9a9227

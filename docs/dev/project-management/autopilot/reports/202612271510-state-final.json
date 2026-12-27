@@ -1,0 +1,235 @@
+{
+  "phase": "done",
+  "next_phase": "",
+  "schema_version": 1,
+  "batch": {
+    "skips": [
+      {
+        "prd": "00017-add-fix-findings-apply-layer-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00001-add-safe-delete-remediation-to-claude-checkup-v1.md && test -f docs/dev/project-management/prds/done/00029-fix-tombstone-candidates-in-nested-commands-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-27T14:10:09Z"
+      },
+      {
+        "prd": "00018-fix-audit-accuracy-and-add-dimensions-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00033-close-frontmatter-confinement-gaps-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-27T14:10:09Z"
+      },
+      {
+        "prd": "00020-fix-false-sessions-context-authoring-signals-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00003-make-audits-fail-loud-on-unreadable-inputs-v1.md && test -f docs/dev/project-management/prds/done/00033-close-frontmatter-confinement-gaps-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-27T14:10:09Z"
+      },
+      {
+        "prd": "00017-add-fix-findings-apply-layer-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00001-add-safe-delete-remediation-to-claude-checkup-v1.md && test -f docs/dev/project-management/prds/done/00029-fix-tombstone-candidates-in-nested-commands-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-27T17:33:25Z"
+      },
+      {
+        "prd": "00018-fix-audit-accuracy-and-add-dimensions-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00033-close-frontmatter-confinement-gaps-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-27T17:33:25Z"
+      },
+      {
+        "prd": "00020-fix-false-sessions-context-authoring-signals-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00003-make-audits-fail-loud-on-unreadable-inputs-v1.md && test -f docs/dev/project-management/prds/done/00033-close-frontmatter-confinement-gaps-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-27T17:33:25Z"
+      }
+    ],
+    "mode": "autopilot",
+    "completed_prds": [
+      {
+        "filename": "00021-exclude-dev-files-from-plugin-payload-v1.md",
+        "cycles": 2,
+        "autonomous_decisions": 12,
+        "escalated_decisions": 0,
+        "tasks_completed": 2,
+        "tasks_total": 2,
+        "lane": "full",
+        "lane_reason": "design",
+        "lane_effective": "full",
+        "lane_escalated": null
+      }
+    ],
+    "plugin_versions": {
+      "aegis@buvis-plugins": "0.6.0",
+      "warden@buvis-plugins": "0.14.3"
+    },
+    "id": "202612271510",
+    "catchup_completed_at": "2026-12-27T14:11:45Z",
+    "catchup_head_sha": "b6515ff7df9ebf6ea8509852f81814afbad26b68",
+    "parks_consecutive": 0,
+    "minted_stubs": [
+      "00037-triage-prd-hand-off-steps-3-4-will-fail-the-cen-v1.md"
+    ]
+  },
+  "prd_budget_since": "2026-12-27T14:10:21Z",
+  "prd": "00021-exclude-dev-files-from-plugin-payload-v1.md",
+  "catchup_mode": "run",
+  "design_mode": "run",
+  "doubt_reviewer": "codex",
+  "consensus_engine": "legacy",
+  "session_model": "sonnet",
+  "rework_cap": 2,
+  "lane": "full",
+  "lane_reason": "design",
+  "lane_effective": "full",
+  "catchup_probe": {
+    "batch_id": "202612271510",
+    "gh": "ok",
+    "engram": "ok",
+    "checked_at": "2026-12-27T14:10:34Z"
+  },
+  "design_doc": "docs/dev/project-management/designs/00021-exclude-dev-files-from-plugin-payload-v1-design.md",
+  "tasks": [],
+  "tasks_total": 0,
+  "work_start_sha": "b6515ff7df9ebf6ea8509852f81814afbad26b68",
+  "repo_root": "/Users/bob/git/src/github.com/buvis/claude-checkup",
+  "tasks_completed": 0,
+  "autonomous_decisions": [
+    {
+      "cycle": 1,
+      "severity": "low",
+      "issue": "The only open task is a git merge with no hand-written file",
+      "action": "Ran the PRD merge command in the main session, with no implementor, test author or deslop dispatch; reviewed the diff without the generated dist tree",
+      "reason": "The merge had no conflict, and a fresh payload build is identical to the committed dist/claude-checkup"
+    },
+    {
+      "issue": "R1: The payload ships two test-only helper modules, `frictions_fixtures.py` (153 lines) and `spend_fixtures.py` (99 lines, skills/audit-spend/scripts/spend_fixtures.py:1). Only their `conftest.py` and `test_*.py` files import them. This misses the PRD success metric \"a payload with no test, conftest, cache or dev file\" and makes the CHANGELOG line \"no longer carry tests and dev files\" (CHANGELOG.md:31) only partly true. The builder follows the PRD's skip list, so the gap comes from the file names. Simplest fix: rename them to `test_frictions_fixtures.py` and `test_spend_fixtures.py`, which the builder and the completeness test already exclude, then update the imports and rebuild `dist/`.",
+      "severity": "high",
+      "cycle": 1,
+      "action": "fix",
+      "reason": "three reviewers agree; only conftest.py and test_*.py files import the two modules (checked with rg)"
+    },
+    {
+      "issue": "R2: The committed payload test duplicates only part of the exclusion check at line 183. It accepts standalone `.pyc` files and files under `dev/`, `docs/` and `lib/tests/`. Extract the existing exclusion check and apply it to both payloads using relative paths.",
+      "severity": "medium",
+      "cycle": 1,
+      "action": "discard",
+      "reason": "single-voice"
+    },
+    {
+      "issue": "R3: \"Delete the out dir first\" is conditional. A non-empty `--out` dir without an exact `.build-payload` marker, or one holding a `.git` entry, exits 2 and keeps its stale files. Any dir the builder made is rebuilt as specified. The guard is protective, so record it in the PRD rather than remove it",
+      "severity": "low",
+      "cycle": 1,
+      "action": "discard",
+      "reason": "single-voice"
+    },
+    {
+      "issue": "R4: Unspecified additions: a `.build-payload` marker is generated and shipped to users, extra skip patterns (`.*`, `*.pyo`/`*.pyd`, `*.egg-info`, `htmlcov`) are applied, and source symlink/missing checks abort the build. `.*` would silently drop any hidden file a skill needs later (none is tracked now)",
+      "severity": "low",
+      "cycle": 1,
+      "action": "discard",
+      "reason": "single-voice"
+    },
+    {
+      "cycle": 1,
+      "issue": "The payload ships two test-only helper modules, `frictions_fixtures.py` (153 lines) and `spend_fixtures.py` (99 lines, skills/audit-spend/scripts/spend_fixtures.py:1). Only their `conftest.py` and `test_*.py` files import them. This misses the PRD success metric \"a payload with no test, conftest, cache or dev file\" and makes the CHANGELOG line \"no longer carry tests and dev files\" (CHANGELOG.md:31) only partly true. The builder follows the PRD's skip list, so the gap comes from the file names. Simplest fix: rename them to `test_frictions_fixtures.py` and `test_spend_fixtures.py`, which the builder and the completeness test already exclude, then update the imports and rebuild `dist/`.",
+      "severity": "high",
+      "action": "auto-fixed",
+      "reason": "fixed by review-close"
+    },
+    {
+      "issue": "The diff deletes three unrelated backlog PRDs required by the active batch. List `docs/dev/project-management/prds/` at f15e88c with `git ls-tree` to confirm that 00029, 00031 and 00033 survive elsewhere. Restore any missing PRD from `cd7aaaf`.",
+      "severity": "high",
+      "cycle": 2,
+      "action": "discard",
+      "reason": "refuted: the PRDs are committed at HEAD; the deletions are uncommitted and each PRD is in prds/wip of its worktree"
+    },
+    {
+      "issue": "The rework adds `is_test_side()` but the same test-file predicate (`conftest.py` or `test_*.py`) stays written inline twice in the same file, at lines 160-161 and 190-191. Use `not is_test_side(name)` in `tracked_sources` and `is_test_side(path)` in the banned-path check. Behavior is unchanged.",
+      "severity": "medium",
+      "cycle": 2,
+      "action": "discard",
+      "reason": "single-voice"
+    },
+    {
+      "issue": "The fixture rename resolves cycle 1 R1, but the new regression test passes against `cd7aaaf`. Updated test imports leave the old helpers without importers, so the comprehension excludes them. Assert directly that both original fixture paths are absent from the built payload.",
+      "severity": "medium",
+      "cycle": 2,
+      "action": "discard",
+      "reason": "refuted: the test fails at c4d159e, before the rename; the replay overlay removes the importers"
+    },
+    {
+      "issue": "`repo_importers` parses every tracked and untracked Python file outside `dist/`. An unrelated unfinished Python file can break release checks. Limit the scan to tracked Python sources and tests relevant to the payload.",
+      "severity": "medium",
+      "cycle": 2,
+      "action": "discard",
+      "reason": "single-voice"
+    },
+    {
+      "issue": "The builder skips more than the PRD lists (`.*`, `*.egg-info`, `htmlcov`, `*.pyo`/`*.pyd`). A hidden file that a skill later needs under `lib/`, `reference/` or `skills/` would be dropped with no message. No tracked file is affected today",
+      "severity": "low",
+      "cycle": 2,
+      "action": "discard",
+      "reason": "single-voice"
+    },
+    {
+      "issue": "`claude plugin validate` fails on the self-ref marketplace and on the built payload because the name `claude-checkup` is reserved. The name looks older than this work. No test or check of mine performed a real install, so the success metric \"self-ref marketplace installs from the payload dir\" is unverified",
+      "severity": "low",
+      "cycle": 2,
+      "action": "discard",
+      "reason": "single-voice"
+    }
+  ],
+  "contract_card": "step: PRD 00021, review cycle 2 of cap 2 done, cap-out with 1 high finding deferred (R1: PRD hand-off steps 3-4 break the claude-plugins CI, because validate-versions.mjs lines 56 and 59 reject git-subdir and path); cap-check found no regression; no tail sweep (all medium and low findings are single-voice) | invariants: gate command is `python3 docs/dev/tmp/gate_counts.py`; backlog PRDs 00029, 00031 and 00033 are deleted here on purpose (each lives in prds/wip of its own worktree): do not restore, commit or build them; no push, no release; the final hand-off to the user must put \"make validate-versions.mjs accept git-subdir with path\" before the marketplace change | next: Phase 9 finalize (references/phase-done.md): deferral to the batch JSON, audit, report, verified move wip to done",
+  "cycle": 2,
+  "review_lenses": {
+    "consensus": "done",
+    "blind": "done",
+    "doubt": "done",
+    "ui": "failed"
+  },
+  "doubts_rubric_verdicts": [
+    {
+      "rule_id": "D1",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D2",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D3",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D4",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D5",
+      "verdict": "pass"
+    }
+  ],
+  "rework_task_ids": [],
+  "applied_review_batches": [
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00021-exclude-dev-files-from-plugin-payload-v1-review-1.md::decision-gate"
+  ],
+  "deferred_decisions": [
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "PRD hand-off steps 3-4 will fail the central repo's CI. `validate-versions.mjs` rejects any claude-checkup source other than `url` (line 56) and any `path` pin (line 59), and `.github/workflows/validate-versions.yml` runs it. The `git-subdir` object with `path: dist/claude-checkup` turns it red. The validator must accept `git-subdir` before that commit, or the hand-off must say so",
+      "severity": "high",
+      "consensus": "1/3",
+      "file": "docs/dev/project-management/prds/wip/00021-exclude-dev-files-from-plugin-payload-v1.md:118",
+      "action": "deferred",
+      "reason": "rework cap reached with this finding unresolved"
+    }
+  ],
+  "phases_completed": [
+    "review"
+  ]
+}

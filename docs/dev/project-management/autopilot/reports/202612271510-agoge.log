@@ -1,0 +1,26 @@
+Done. The agoge QA run on `claude-checkup` (master, `3e368a2`) is complete, and its report waits for your decisions.
+
+**Result:** 78 findings: 15 HIGH, 26 MEDIUM, 37 LOW. 70 were seen in real runs, 4 only with a stand-in program, and 4 from reading text only.
+
+Most of them share a few causes, so the report groups them into 13 rows that you can accept whole. The HIGH findings that matter most:
+- **Overwritten files:** the spend and frictions audits can overwrite a file outside the project when their report name is a planted link.
+- **Leaked secrets:** three kinds of audit print secrets from old sessions, tool errors and permission grants.
+- **Missed risks:** the config audit does not report a `curl | bash` startup hook or bypassed permissions.
+- **False alarms:** working hooks are called missing, and a live project can be called an orphan.
+
+**Earlier reports:** this report replaces the ones of 2026-12-25 and 2026-12-26. Four of their findings are fixed. The rest are still there and are included here.
+
+**Checks**
+- All five armed lanes ran in full. The UX lane did not run, because the plugin has no browser surface.
+- The security lane ran on your `--authorized autoclaude-drain`.
+- The lanes left the repository unchanged. The run itself changed only the agoge profile and added the two report files. I did not commit them.
+- The test suite passes on Python 3.9, 3.10 and 3.14, so it does not catch these findings.
+- Not run: skills in a live model session, a real `claude -p` probe, an install from GitHub, and CI.
+
+**Open points**
+- The report describes unfixed security defects, and the two earlier reports are already on `origin/master`. Decide before the next push if this one belongs there.
+- About 2.4 GB of scratch data is left in the temp folder, because a guard refuses recursive deletes. The report lists the folders, and all of them are safe to delete.
+
+**Call to action**
+- Required: run this command in an interactive session, then accept, defer or reject the findings. Only accepted findings become PRDs.
+  `/run-agoge --resume /Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/audit-results/agoge-2026-12-27.md`
