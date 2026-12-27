@@ -1,0 +1,12 @@
+{
+  "batch_id": "202612271910",
+  "items": [
+    {
+      "type": "stall",
+      "site": "plan_expansion",
+      "detail": "module_drift; note docs/dev/project-management/autopilot/split-notes/00018-fix-audit-accuracy-and-add-dimensions-v1.md. Fix: add to the PRD Repository Structure tree CHANGELOG.md and the SKILL.md of audit-frictions, audit-native-parity, audit-prefix, audit-references, audit-spend, audit-tombstones, then move hold/ to backlog/. Design is reviewed and reusable.",
+      "op_id": "bd09b6fc9c23",
+      "prd": "00018-fix-audit-accuracy-and-add-dimensions-v1.md"
+    }
+  ]
+}
