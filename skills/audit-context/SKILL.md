@@ -25,8 +25,9 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/audit_context.py" --mcp-tools <count>
 
 The window follows the `model` in `settings.json`: 1000000 for a `[1m]` model,
 else 200000. `--context-window <tokens>` is an override only; do not pass it by
-default. Per the script-failure contract in `reference/conventions.md`, surface
-stderr and stop if it exits non-zero.
+default. Per the script-failure contract in
+`${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`, surface stderr and stop if it
+exits non-zero.
 
 Output is `{components, skipped, totals, window, pct_of_window, note}`; each
 component is `{label, kind, classification, tokens}`. `skipped` lists the paths

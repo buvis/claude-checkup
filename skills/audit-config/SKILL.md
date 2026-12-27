@@ -25,13 +25,13 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/audit_config.py"
 
 Pass `--project-dir <repo>` to point at a specific repo's `.claude/` (default:
 current working directory). Capture stdout JSON. Per the script-failure contract
-in `reference/conventions.md`: if it exits non-zero, surface stderr and stop --
-do not fabricate findings.
+in `${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`: if it exits non-zero,
+surface stderr and stop -- do not fabricate findings.
 
 The output is `{audit, scanned, findings, summary}`. Each finding is
 `{severity, title, fix, file, line, audit}` (the shared schema -- see
-`reference/conventions.md`). `scanned.skipped` lists inputs that exist but were
-not scanned, each as `{file, reason}`.
+`${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`). `scanned.skipped` lists
+inputs that exist but were not scanned, each as `{file, reason}`.
 
 ## Step 2: Present findings
 

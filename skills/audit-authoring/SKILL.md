@@ -15,16 +15,19 @@ rubric captures "do these two rules contradict" or "is this description
 confusable".
 
 Present every finding using the shared schema and the severity report block in
-`reference/conventions.md`.
+`${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`.
 
 ## Part 1: Skills
 
 ### Discover
 
+```bash
+rg --files -L -g 'SKILL.md' ~/.claude/skills          # personal
+rg --files -g 'SKILL.md' ~/.claude/plugins/cache      # plugin
 ```
-Glob ~/.claude/skills/*/SKILL.md                                  (personal)
-Glob ~/.claude/plugins/cache/*/*/*/skills/*/SKILL.md              (plugin)
-```
+
+Native Glob is an alternative when the build registers it. When
+`$CLAUDE_CONFIG_DIR` is set, use it in place of `~/.claude`.
 
 For plugins with several cached versions, use only the active one (the version
 in `~/.claude/plugins/installed_plugins.json`); skip the rest.
@@ -37,8 +40,9 @@ For each personal skill, run the validator and record its `[ERROR]`/`[WARN]` lin
 python3 "${CLAUDE_SKILL_DIR}/scripts/validate_skill.py" <skill-dir>
 ```
 
-Per the script-failure contract in `reference/conventions.md`, surface stderr and
-stop if it errors. Skip plugin skills (they follow their own conventions).
+Per the script-failure contract in
+`${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`, surface stderr and stop if it
+errors. Skip plugin skills (they follow their own conventions).
 
 ### Judge quality (model)
 
@@ -79,8 +83,9 @@ project `CLAUDE.md`/`rules/`. Then judge, in this order:
 5. **CLAUDE.md overlap** -- CLAUDE.md repeating what a rule file already covers
    (both are always-loaded, so this wastes context).
 
-Severity (per the scale in `reference/conventions.md`): Contradictions HIGH,
-Shadowing MEDIUM, Staleness MEDIUM, Redundancy LOW, CLAUDE.md overlap LOW.
+Severity (per the scale in `${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`):
+Contradictions HIGH, Shadowing MEDIUM, Staleness MEDIUM, Redundancy LOW,
+CLAUDE.md overlap LOW.
 
 For each, name the files, explain the conflict, and suggest which file should own
 the guidance (prefer consolidation over deletion).
@@ -92,6 +97,6 @@ snippets + rule files). Use the heuristic words x 1.3; label it an estimate.
 
 ## Offer remediation
 
-Follow the consent boundary in `reference/conventions.md`: offer `chmod +x` for
-non-executable scripts and concrete rewrites/consolidations for the rest. Ask
-before editing any file.
+Follow the consent boundary in `${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`:
+offer `chmod +x` for non-executable scripts and concrete rewrites/consolidations
+for the rest. Ask before editing any file.

@@ -7,7 +7,7 @@ description: Use when running EVERY audit at once into one merged report, not a 
 
 Run the audit skills, print one dashboard, and build a prioritized remediation
 plan. Findings, severities, and the consent boundary follow
-`reference/conventions.md`.
+`${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`.
 
 ## Modes
 
@@ -37,7 +37,8 @@ Run `/doctor` first if present; record its output (note critical issues but
 continue). For each audit in the registry, invoke it via the Skill tool and
 record: status (PASS = no findings, WARN = has findings, INFO = suggestions only,
 FAIL = the audit errored), the finding count, the critical count, and the
-findings themselves (shared schema from `reference/conventions.md`).
+findings themselves (shared schema from
+`${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`).
 
 `/doctor` and `/warden:review-decisions` are optional. If a tool is not
 installed, skip it silently — do not record it as FAIL. Only a real error in an
@@ -105,4 +106,5 @@ Apply every line that matches. An absent field counts as empty (in `fast` mode
   were not read.
 - Only if none of the lines above matches: "Setup is clean — consider scheduling periodic audits with `/schedule`."
 
-Follow the consent boundary in `${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`: ask before any change.
+Follow the consent boundary in `${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`:
+ask before any change.

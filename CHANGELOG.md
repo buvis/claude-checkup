@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **audits**: skills now cite the shared conventions file by its plugin-root path, so it is found from any working directory.
+- **audit-authoring**: skill discovery now uses `rg --files` commands that run when the build registers no Glob tool, and honors `CLAUDE_CONFIG_DIR`.
+- **audit-sessions**: the rule-addition advice now points at the user-global instructions file (`AGENTS.md` when `CLAUDE.md` imports it) instead of always `CLAUDE.md`.
 - **audit-tombstones**: a retired path inside a quoted option value of a wrapped shell command (`bash -c`) is now reported when the command also holds an operator such as `;`.
 - **audit-references**: a hook in exec form whose argument is a whole shell command now lists the script paths of that command instead of the command text with its inline values.
 - **audit-config**: a settings or MCP file that is a pipe or another special file is now reported as unreadable instead of hanging the audit.
