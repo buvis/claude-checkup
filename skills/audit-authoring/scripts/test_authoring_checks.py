@@ -9,7 +9,13 @@ from pathlib import Path
 
 import pytest
 
-from check_authoring import dead_references, discover_skills, non_executable_scripts
+from check_authoring import (
+    dead_references,
+    denied_instructions,
+    deny_words,
+    discover_skills,
+    non_executable_scripts,
+)
 
 REPO = Path(__file__).resolve().parents[3]
 CONVENTIONS = "reference/" + "conventions" + ".md"
@@ -527,3 +533,266 @@ def test_oserror_on_stat_yields_no_finding_for_that_script(
     monkeypatch.setattr(Path, "stat", path_stat)
 
     assert flagged_files(skill) == [str(script)]
+
+
+SETTINGS_NOTE = "settings.json unreadable; its deny rules are not checked"
+AEGIS_NOTE = "aegis deny table unreadable; only settings deny rules are checked"
+DENY_FIX = "use a form the rule allows"
+PIPE_FIX = f"{DENY_FIX}; newer aegis allows head/tail after a pipe with no file operand"
+
+
+def deny_settings(config: Path, *rules: str, name: str = "settings.json") -> None:
+    config.mkdir(parents=True, exist_ok=True)
+    (config / name).write_text(json.dumps({"permissions": {"deny": list(rules)}}))
+
+
+def add_hook(config: Path, source: str, key: str = "aegis@market") -> Path:
+    plugin, market = key.split("@")
+    root = config / "plugins" / "cache" / market / plugin / "1.0.0"
+    hook = root / "hooks" / "prefer_tools.py"
+    hook.parent.mkdir(parents=True)
+    hook.write_text(source, encoding="utf-8")
+    return hook
+
+
+def aegis_config(config: Path, source: str) -> Path:
+    install(config, {"aegis@market": "1.0.0"})
+    return add_hook(config, source)
+
+
+def notes_of(found: list) -> list[tuple[str, str, str]]:
+    return [(f.severity, f.title, f.audit) for f in found]
+
+
+@pytest.mark.parametrize("word", ["curl", "wget"])
+@pytest.mark.parametrize("suffix", [":*", " *", "*"])
+def test_blanket_settings_rules_deny_their_word(
+    tmp_path: Path, word: str, suffix: str
+) -> None:
+    deny_settings(tmp_path, f"Bash({word}{suffix})", "Bash(nc:*)")
+
+    assert deny_words(tmp_path) == ({word: "settings", "nc": "settings"}, [])
+
+
+def test_narrower_or_local_settings_rules_deny_nothing(tmp_path: Path) -> None:
+    deny_settings(
+        tmp_path,
+        "Bash(curl)",
+        "Bash(git push --force:*)",
+        "Bash(mkdir *dev/local*)",
+        "Bash(npm run:*)",
+        "Read(cat:*)",
+        "Bash(*)",
+    )
+    deny_settings(tmp_path, "Bash(wget:*)", name="settings.local.json")
+
+    assert deny_words(tmp_path) == ({}, [])
+    assert deny_words(tmp_path / "absent") == ({}, [])
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        b"{not json",
+        b"\xff\xfe",
+        b"[1]",
+        b'{"permissions": []}',
+        b'{"permissions": {"deny": "Bash(curl:*)"}}',
+    ],
+)
+def test_unreadable_settings_is_one_info_and_aegis_words_remain(
+    tmp_path: Path, content: bytes
+) -> None:
+    aegis_config(tmp_path, 'DENY = {"head": "x"}\n')
+    (tmp_path / "settings.json").write_bytes(content)
+
+    words, notes = deny_words(tmp_path)
+
+    assert words == {"head": "aegis"}
+    assert notes_of(notes) == [("INFO", SETTINGS_NOTE, "authoring")]
+    assert notes[0].file == str(tmp_path / "settings.json")
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        'DENY = {"head": "a", "cat": "b"}\n',
+        'DENY: dict[str, str] = {"head": "a", "cat": "b"}\n',
+        'import absent_module\nraise SystemExit(3)\nDENY = {"head": 1, "cat": 2}\n',
+    ],
+)
+def test_aegis_words_are_parsed_without_running_the_hook_and_merged(
+    tmp_path: Path, source: str
+) -> None:
+    aegis_config(tmp_path, source)
+    deny_settings(tmp_path, "Bash(cat:*)", "Bash(curl:*)")
+
+    assert deny_words(tmp_path) == (
+        {"head": "aegis", "cat": "settings and aegis", "curl": "settings"},
+        [],
+    )
+
+
+def test_only_active_installs_of_plugins_named_aegis_are_read(tmp_path: Path) -> None:
+    keys = ["aegis@one", "aegis@two", "aegis-extra@one"]
+    install(tmp_path, {key: "1.0.0" for key in keys})
+    for key, word in zip([*keys, "aegis@orphan"], ["head", "tail", "near", "orphan"]):
+        add_hook(tmp_path, f'DENY = {{"{word}": "x"}}\n', key)
+    stale = tmp_path / "plugins/cache/one/aegis/0.9.0/hooks/prefer_tools.py"
+    stale.parent.mkdir(parents=True)
+    stale.write_text('DENY = {"stale": "x"}\n')
+
+    assert deny_words(tmp_path) == ({"head": "aegis", "tail": "aegis"}, [])
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "DENY = {\n",
+        'DENY = {"head": "x"}\0\n',
+        'DENIED = {"head": "x"}\n',
+        'DENY = ["head"]\n',
+        'def f():\n    DENY = {"head": "x"}\n',
+        None,
+        "directory",
+    ],
+)
+def test_unreadable_aegis_table_is_one_info_and_settings_words_remain(
+    tmp_path: Path, source: str | None
+) -> None:
+    hook = aegis_config(tmp_path, source or "")
+    if source in (None, "directory"):
+        hook.unlink()
+    if source == "directory":
+        hook.mkdir()
+    deny_settings(tmp_path, "Bash(curl:*)")
+
+    words, notes = deny_words(tmp_path)
+
+    assert words == {"curl": "settings"}
+    assert notes_of(notes) == [("INFO", AEGIS_NOTE, "authoring")]
+
+
+@pytest.mark.parametrize(
+    "extra", ["**MORE", 'TAIL: "b"', '1: "b"', '**MORE, TAIL: "b"']
+)
+def test_partly_literal_aegis_table_keeps_literal_keys_and_notes_it(
+    tmp_path: Path, extra: str
+) -> None:
+    hook = aegis_config(tmp_path, f'DENY = {{"head": "a", {extra}, "cat": "c"}}\n')
+
+    words, notes = deny_words(tmp_path)
+
+    assert words == {"head": "aegis", "cat": "aegis"}
+    assert notes_of(notes) == [("INFO", AEGIS_NOTE, "authoring")]
+    assert notes[0].file == str(hook)
+
+
+@pytest.mark.parametrize("installed", [True, False])
+def test_fixture_config_yields_one_medium_per_denied_instruction(
+    tmp_path: Path, installed: bool
+) -> None:
+    config = tmp_path / "config"
+    deny_settings(config, "Bash(curl:*)")
+    if installed:
+        aegis_config(config, 'DENY = {"head": "..."}\n')
+    body = "Run curl x | head in prose, or `head f`.\n" + fenced("foo | head", "curl x")
+    skill = make_skill(tmp_path, body)
+    words, notes = deny_words(config)
+
+    found = denied_instructions(skill, words)
+
+    hits = [("head", "aegis", PIPE_FIX, FIRST + 2)] if installed else []
+    hits.append(("curl", "settings", DENY_FIX, FIRST + 3))
+    assert notes == []
+    assert [
+        (f.severity, f.title, f.fix, f.file, f.line, f.audit)
+        for f in sorted(found, key=lambda f: f.line)
+    ] == [
+        (
+            "MEDIUM",
+            f"instruction runs {word}, denied by {source}",
+            fix,
+            str(skill / "SKILL.md"),
+            line,
+            "authoring",
+        )
+        for word, source, fix, line in hits
+    ]
+
+
+@pytest.mark.parametrize(
+    ("word", "source", "fix"),
+    [
+        ("tail", "aegis", PIPE_FIX),
+        ("head", "settings and aegis", PIPE_FIX),
+        ("head", "settings", DENY_FIX),
+        ("tail", "settings", DENY_FIX),
+        ("cat", "settings and aegis", DENY_FIX),
+    ],
+)
+def test_pipe_advice_is_only_for_head_or_tail_denied_by_aegis(
+    tmp_path: Path, word: str, source: str, fix: str
+) -> None:
+    skill = make_skill(tmp_path, fenced(f"{word} f"))
+
+    found = denied_instructions(skill, {word: source})
+
+    assert [(f.title, f.fix) for f in found] == [
+        (f"instruction runs {word}, denied by {source}", fix)
+    ]
+
+
+def denied_words_run(skill: Path) -> list[str]:
+    found = denied_instructions(skill, {"head": "aegis", "curl": "settings"})
+    return sorted(f.title.split()[2].rstrip(",") for f in found)
+
+
+@pytest.mark.parametrize(
+    ("lines", "words"),
+    [
+        (["  head -1 f"], ["head"]),
+        (["a||head;curl x&&head y | curl"], ["curl", "curl", "head", "head"]),
+        (["head a | head b"], ["head", "head"]),
+        (["foo | \\", "head"], ["head"]),
+        (["# note \\", "head f"], ["head"]),
+        (["ls # note \\", "curl x"], ["curl"]),
+        (['echo "# x" | head'], ["head"]),
+        (["echo ' # x'; head"], ["head"]),
+        (["echo a#b && head"], ["head"]),
+        (["echo \\", "head"], []),
+        (["# head f", "ls # then | head", "ls\t#; curl x"], []),
+        (["echo head", "headless", "ahead", "curl-config", "/usr/bin/head f"], []),
+        ([], []),
+    ],
+)
+def test_the_first_word_of_each_command_segment_is_checked(
+    tmp_path: Path, lines: list[str], words: list[str]
+) -> None:
+    skill = make_skill(tmp_path, fenced(*lines))
+
+    assert denied_words_run(skill) == words
+
+
+@pytest.mark.parametrize(
+    ("body", "words"),
+    [
+        ("```sh\nhead\n```\n~~~bash\ncurl\n~~~\n", ["curl", "head"]),
+        ("```\nhead\n```\n```python\ncurl\n```\n", []),
+        ("```zsh\nhead\n```\n```bashx\ncurl\n```\n", []),
+        ("head f\n`curl x`\n", []),
+    ],
+)
+def test_only_bash_and_sh_fences_are_checked_for_denied_words(
+    tmp_path: Path, body: str, words: list[str]
+) -> None:
+    skill = make_skill(tmp_path, body)
+
+    assert denied_words_run(skill) == words
+
+
+def test_no_deny_words_or_no_skill_file_yields_no_findings(tmp_path: Path) -> None:
+    skill = make_skill(tmp_path, fenced("head f"))
+
+    assert denied_instructions(skill, {}) == []
+    assert denied_instructions(tmp_path / "absent", {"head": "aegis"}) == []
