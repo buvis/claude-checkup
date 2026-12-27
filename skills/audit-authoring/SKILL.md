@@ -9,7 +9,8 @@ description: >-
 # Audit Authoring
 
 Review the quality of authored config content: skills and rule files. Structural
-skill validation is deterministic and runs in `scripts/validate_skill.py`;
+skill validation is deterministic and runs in `scripts/validate_skill.py` and
+`scripts/check_authoring.py`;
 everything else here is a judgment call and is done by you, the model, because no
 rubric captures "do these two rules contradict" or "is this description
 confusable".
@@ -57,13 +58,26 @@ Do not re-flag skill-authoring quality that the dedicated `create-skill` validat
 owns (paragraph duplication, keyword guardrail heuristics) -- those produced more
 noise than signal and were removed.
 
-### Structural hygiene (model)
+### Structural hygiene
 
-For each skill directory, also flag these quick checks:
+Run the check script once for the whole audit. It covers every personal and
+active plugin skill. Report its findings once:
 
-- non-executable files under `scripts/` (recommend `chmod +x`);
-- a stray `README.md` or `CHANGELOG.md` in the skill dir (these do not belong in
-  a skill);
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scripts/check_authoring.py"
+```
+
+The script-failure contract in `${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`
+applies to this script: surface stderr and stop if it errors.
+
+Judge each dead-path hit on its whole paragraph. Drop a hit when that paragraph
+names another skill's file, a path in the user's own repo, or an example. Never
+drop a hit whose path starts with `${CLAUDE_PLUGIN_ROOT}`. For a finding under
+the plugin cache, report it for the plugin's source repo and do not edit the
+cache.
+
+For each skill directory, also flag this quick check:
+
 - `@`-path force-load references in the body (e.g. `@~/.claude/...`,
   `@./references/...`) that pull files into context -- recommend referencing
   skills by name instead.
