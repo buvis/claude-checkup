@@ -2,8 +2,6 @@
 
 import importlib
 import json
-import sys
-from pathlib import Path
 
 import audit_context
 import pytest
@@ -221,12 +219,7 @@ def test_hidden_tax_counts_against_the_budget(tmp_path):
 @pytest.fixture
 def set_shared_budget(monkeypatch):
     """Change the limit in lib/tokens.py and load the audit again, as a new process does."""
-    path = Path(__file__).resolve().parents[3] / "lib" / "tokens.py"
-    shared = next(
-        module
-        for module in list(sys.modules.values())
-        if getattr(module, "__file__", None) and Path(module.__file__).resolve() == path
-    )
+    shared = importlib.import_module("tokens")  # audit_context puts lib on sys.path
 
     def change(limit: int) -> None:
         monkeypatch.setattr(shared, "BOOT_PREFIX_BUDGET", limit)
