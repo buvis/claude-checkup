@@ -313,7 +313,7 @@ def test_script_paths_look_in_the_real_home_first(tmp_path, monkeypatch, name, p
         assert hook_commands.script_paths(target, config, None) == pair
     assert hook_commands.script_paths(f"{start}/.claude", config, None) == (real, config)
 
-    for tail in (".claude-old/a.sh", ".claude.json", "work/.claude/a.sh", "a.sh"):
+    for tail in (".claude-old/a.sh", ".claude.json", "work/.claude/a.sh", "a.sh", ".claude/../a.sh"):
         assert hook_commands.script_paths(f"{start}/{tail}", config, None) == (home / tail,)
 
 

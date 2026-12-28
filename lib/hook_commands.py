@@ -182,4 +182,8 @@ def script_paths(target: str, config: Path, project_dir: Path | None) -> tuple[P
     own_dir = "CLAUDE_CONFIG_DIR" in target or "CLAUDE_PROJECT_DIR" in target
     if own_dir or (path != real and real not in path.parents):
         return (path,)
-    return tuple(dict.fromkeys((path, config / path.relative_to(real))))
+    below = path.relative_to(real)
+    # A ".." can lead out of .claude again.
+    if posixpath.normpath(below).split("/")[0] == "..":
+        return (path,)
+    return tuple(dict.fromkeys((path, config / below)))
