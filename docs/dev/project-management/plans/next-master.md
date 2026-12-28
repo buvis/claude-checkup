@@ -14,7 +14,7 @@ Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25
    Do: `git push origin master`. Then watch the run of `test.yml` with `gh run watch`.
    Check: the Python 3.9 job is green.
    Done 2026-12-27: pushed 9a0c62f..13504e9. The first run (52119141509) failed in two places. The 3.9 job could not install Python 3.9 on Ubuntu 26.04. The 3.10 job failed two tests, because the open spy of `test_audit_context.py` cannot see `Path.open` on Python 3.10. Product code was correct. Fixes: one `test(audit-context)` commit and one `ops(ci)` commit (the 3.9 job runs on ubuntu-24.04). The second run (52120336293, commit aca16ad) is green on Python 3.9, 3.10 and 3.14.
->>> - [ ] Finish PRD 00018 (waiting for session t2d3)
+- [x] Finish PRD 00018 (waiting for session t2d3)
    Wait check: `test -f docs/dev/project-management/prds/done/00018-fix-audit-accuracy-and-add-dimensions-v1.md`
    Why: all PRDs from 00038 on change files of PRD 00018, and their `eligibility:` lines wait for it.
    Danger: a plain `git merge` of this branch moves PRDs 00038 to 00050 from `prds/backlog/` to `prds/done/`, because the branch empties `prds/backlog/` and git takes that for a renamed folder. They would then count as finished. Merge with `git -c merge.directoryRenames=false merge feature/00033-close-frontmatter-confinement-gaps`. One conflict stays, in this file: keep the text of master.
@@ -28,7 +28,7 @@ Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25
 - [x] Triage the product checks of 2026-12-27 into PRDs 00038 to 00050 and review them
    Decisions: the Minutes of `audit-results/agoge-2026-12-27.md`, `-2.md`, `-3.md` and `-4.md` (`-4.md` also holds the decisions on `-5.md`).
    Review: `audit-results/backlog-review-2026-12-28.md`, verdict GO.
-- [ ] Run PRD 00038 correct-release-notes-before-release
+>>> - [ ] Run PRD 00038 correct-release-notes-before-release
    Do: the loop (`autoclaude`) takes `prds/backlog/00038-correct-release-notes-before-release-v1.md` after PRD 00018.
    Check: the PRD is in `prds/done/`.
    Before a release: it corrects changelog lines that are not true, and a test that is red on Homebrew Python 3.14.
