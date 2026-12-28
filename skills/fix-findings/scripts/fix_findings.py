@@ -241,7 +241,11 @@ def journal_line(run_id: str, source: str, destination: str) -> str:
 
 def names_trash_path(line: str, destination: str) -> bool:
     """Tell whether a tool line or a hand-written line names exactly this destination."""
-    return f'"{destination}"' in line or f" -> {destination} | " in line
+    quoted, arrow = '"', " -> "
+    # The part below the config dir names it too, after any spelling of that dir.
+    if destination.startswith(f"/{TRASH_ROOT}/"):
+        quoted, arrow = "", ""
+    return f'{quoted}{destination}"' in line or f"{arrow}{destination} | " in line
 
 
 def _journal_data(this: _Run) -> bytes:
@@ -293,8 +297,16 @@ def _append_line(journal: int, line: str) -> None:
     size = os.fstat(journal).st_size
     gap = "\n" if size and os.pread(journal, 1, size - 1) != b"\n" else ""
     data = f"{gap}{line}\n".encode("utf-8")
-    while data:
-        data = data[os.write(journal, data):]
+    try:
+        while data:
+            data = data[os.write(journal, data):]
+    except OSError as error:
+        try:
+            os.ftruncate(journal, size)  # take the part of the line back
+        except OSError:
+            raise OSError(error.errno, f"{error.strerror}; a fragment of the line "
+                          "can be in the journal") from error
+        raise
     os.fsync(journal)
 
 
@@ -345,7 +357,8 @@ def _check_trash(target: str, this: _Run) -> str | None:
     """One trash path has one journal line, ever."""
     destination = trash_path(this.config, this.run_id, target)
     lines = _journal_data(this).decode("utf-8", "ignore")
-    if is_present(destination) or names_trash_path(lines.casefold(), destination.casefold()):
+    below = destination[len(str(this.config)):].casefold()  # the journal is in the config dir
+    if is_present(destination) or names_trash_path(lines.casefold(), below):
         return f"the trash path is taken or was used before: {destination}"
     for folder in list(Path(destination).parents)[:3]:
         if _kind(str(folder)) not in (None, stat.S_IFDIR):
@@ -527,14 +540,21 @@ def _move(source: str, this: _Run) -> None:
     """Move one target to its trash path, then store its journal line."""
     destination = trash_path(this.config, this.run_id, source)
     try:
-        os.makedirs(os.path.dirname(destination), exist_ok=True)
+        # The trash root, the day, the folder: `mode` counts for the leaf only, so one by one.
+        for folder in list(Path(destination).parents)[2::-1]:
+            os.makedirs(folder, 0o700, exist_ok=True)
         os.rename(source, destination)
-        done = is_present(destination) and not is_present(source)
     except OSError as error:
         raise Blocked(_error_text(error), None) from error
-    if not done:
-        raise Blocked("after the move, the target is still there or not in the trash", None)
     line = journal_line(this.run_id, source, destination)
+    try:
+        arrived = is_present(destination)
+        done = arrived and not is_present(source)
+    except OSError as error:
+        raise Blocked(_error_text(error), line) from error
+    if not done:
+        raise Blocked("after the move, the target is still there or not in the trash",
+                      line if arrived else None)
     try:
         _append_line(this.journal, line)
     except OSError as error:
@@ -629,8 +649,9 @@ def _restore(source: str, number: int, lines: list[str], this: _Run) -> str | No
     if present == trashed:
         state = "present" if present else "absent"
         return f"both the source and the trash path are {state}"
+    below = destination[len(str(this.config)):].casefold()
     for other_number, other in enumerate(lines):
-        if other_number != number and names_trash_path(other.casefold(), destination.casefold()):
+        if other_number != number and names_trash_path(other.casefold(), below):
             return f"another line names this trash path: {other}"
     for folder in list(Path(destination).parents)[:3]:
         if _kind(str(folder)) != stat.S_IFDIR:
@@ -717,6 +738,8 @@ def main(argv: list[str] | None = None) -> int:
         return _stop(f"unsafe character in the config dir: {json.dumps(str(config))}", 2)
     if not os.path.isdir(config):
         return _stop(f"no config dir at {json.dumps(str(config))}", 2)
+    if not os.path.isdir(project_dir):
+        return _stop(f"no project dir at {json.dumps(str(project_dir))}", 2)
     if options.undo is not None:
         return undo(options.undo, config, project_dir)
     try:

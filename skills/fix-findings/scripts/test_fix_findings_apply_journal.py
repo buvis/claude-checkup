@@ -477,6 +477,7 @@ def fail_after_the_move(monkeypatch, place: Place, fault: str) -> None:
 
     def look(path, *args, **kwargs):
         if moved and str(path) == broken:
+            moved.clear()  # once: the test's own snapshot looks at the tree too
             raise OSError(errno.EIO, "Input/output error")
         return lstat(path, *args, **kwargs)
 
