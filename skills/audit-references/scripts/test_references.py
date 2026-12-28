@@ -26,7 +26,7 @@ def _verdicts(pointers):
 def test_kinds_and_header_are_the_published_strings():
     assert references.KINDS == ("hook-script", "mcp-matcher", "skill-permission", "enabled-plugin", "skill-dependency")
     assert references.HEADER == (
-        "Config surface only. dev/local citations and project-memory claims are not checked here: see home PRD 00081."
+        "Config surface only. Paths cited in rule text and claims in project memory are not checked here."
     )
 
 

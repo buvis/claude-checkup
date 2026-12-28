@@ -20,8 +20,8 @@ from test_frictions_fixtures import (
     result,
 )
 
-HOOK_FIX = "add prompt-side prophylaxis (dispatch-prologue precedent)"
-SHARED_FIX = "shared-writer contention, route writes through one owner (statectl precedent)"
+HOOK_FIX = "tell the agent in its instructions not to run this command"
+SHARED_FIX = "several writers edit this file; let one of them own it"
 READ_FIX = "read-first gap"
 
 
