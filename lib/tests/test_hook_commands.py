@@ -153,6 +153,12 @@ def test_launched_word_ends_at_its_script_suffix(suffix):
     assert exec_targets("bash", [word]) == {path: UNRECOGNIZED}
 
 
+@pytest.mark.parametrize("args", [["5", "bash", "-c"], ["5", "/bin/sh", "-lc"]])
+def test_wrapped_shell_command_string_yields_every_script(args):
+    targets = exec_targets("timeout", [*args, "/opt/a.sh && /opt/b.sh"])
+    assert targets == {"/opt/a.sh": UNRECOGNIZED, "/opt/b.sh": UNRECOGNIZED}
+
+
 def test_command_string_still_yields_every_script_in_it():
     assert exec_targets("bash", ["-c", "/opt/a.sh LEAK /opt/b.sh"]) == {
         "bash": UNRECOGNIZED,

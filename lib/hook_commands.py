@@ -6,6 +6,7 @@ import os
 import posixpath
 import re
 import shlex
+from itertools import dropwhile
 
 _UNRECOGNIZED = "compound command or unrecognized launcher"
 UNEXPANDED = "single-quoted variable is not expanded"
@@ -145,8 +146,8 @@ def exec_targets(command: str, args: list[str], skip_excluded: bool = True) -> d
     launch_words = {raw for raw, _, _ in launched}
     words = [command, *args]
     _, start = _skip_env(words)
-    program = posixpath.basename(words[start]) if start < len(words) else ""
-    command_string = program in _SHELLS and any(_COMMAND_OPTION.fullmatch(word) for word in words[start + 1:])
+    from_shell = dropwhile(lambda word: posixpath.basename(word) not in _SHELLS, words[start:])
+    command_string = any(_COMMAND_OPTION.fullmatch(word) for word in from_shell)
     for word in args:
         if (word in launch_words or not word.endswith(_SCRIPT_SUFFIXES)
                 or (skip_excluded and is_excluded(word))):
