@@ -21,8 +21,6 @@ class Blocked(Exception):
 
 @dataclass(frozen=True)
 class Action:
-    """One action of the manifest, as written."""
-
     action: str
     target: object
     source_finding: str
