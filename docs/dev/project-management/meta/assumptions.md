@@ -22,4 +22,11 @@
 
 ## 5: Read config audit hooks through the shared reader
 - A stat error other than "missing" ends the lookup and reports only the unreadable file.
-- Behind an unknown launcher (`uv run`) a quoted path with a space is split and not checked (reader limit; the `uv run` test cases use paths without spaces).
+- (Changed by task 7: behind an unknown launcher a quoted path with a space is now kept whole and checked.)
+
+## 7: [D1] Hook reader: words, command strings, addresses, quotes
+- A quoted word that starts with a path is one path, unless it holds a script suffix with shell syntax, an operator beside a space, or a new path or `NAME=` behind a space. So prose such as `"/api rejected key, see run.sh"` stays one target.
+- A folder name such as `My a=b` is split.
+- Inside a command string a sure target becomes unsure; when a path is also an ordinary argument, the command string's reason wins.
+- `X=$(pwd)/sub /opt/x` is a known miss: no target is reported, none is false.
+- `--rcfile FILE` and `--init-file FILE` before `-c` are not read as options with a value.
