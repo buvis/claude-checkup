@@ -23,8 +23,8 @@ Present every finding using the shared schema and the severity report block in
 ### Discover
 
 ```bash
-rg --files -L -g 'SKILL.md' ~/.claude/skills          # personal
-rg --files -g 'SKILL.md' ~/.claude/plugins/cache      # plugin
+rg --files --no-ignore --hidden -L -g 'SKILL.md' ~/.claude/skills          # personal
+rg --files --no-ignore --hidden -g 'SKILL.md' ~/.claude/plugins/cache      # plugin
 ```
 
 Native Glob is an alternative when the build registers it. When
@@ -67,14 +67,18 @@ active plugin skill. Report its findings once:
 python3 "${CLAUDE_SKILL_DIR}/scripts/check_authoring.py"
 ```
 
+The script reads only paths that start with `scripts/`, `references/`,
+`reference/`, `assets/` or a placeholder, and only the first word of each command
+in a code line. No finding does not mean that other forms are correct.
+
 The script-failure contract in `${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`
 applies to this script: surface stderr and stop if it errors.
 
 Judge each dead-path hit on its whole paragraph. Drop a hit when that paragraph
 names another skill's file, a path in the user's own repo, or an example. Never
-drop a hit whose path starts with `${CLAUDE_PLUGIN_ROOT}`. For a finding under
-the plugin cache, report it for the plugin's source repo and do not edit the
-cache.
+drop a hit whose path starts with the plugin-root placeholder. For a finding
+under the plugin cache, report it for the plugin's source repo and do not edit
+the cache.
 
 For each skill directory, also flag this quick check:
 
@@ -112,5 +116,5 @@ snippets + rule files). Use the heuristic words x 1.3; label it an estimate.
 ## Offer remediation
 
 Follow the consent boundary in `${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`:
-offer `chmod +x` for non-executable scripts and concrete rewrites/consolidations
-for the rest. Ask before editing any file.
+offer `chmod +x` for non-executable scripts of personal skills and concrete
+rewrites/consolidations for the rest. Ask before editing any file.
