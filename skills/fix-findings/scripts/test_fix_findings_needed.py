@@ -23,6 +23,15 @@ COMMAND = "a command needs it"
 FILES = "other files need it"
 SEARCH = "cannot search"
 EVENTS = ("PostToolUse", "Stop", "SessionStart", "UserPromptSubmit")
+SEARCHED = (
+    "home/.claude/hooks/dispatch.py", "home/.claude/hooks/lib/deep/run",
+    "home/.claude/agents/sub/probe.md", "home/.claude/commands/check.md",
+    "home/.claude/skills/other_tool/SKILL.md", "project/.claude/hooks/run.sh",
+    "project/.claude/agents/probe.md", "project/.claude/commands/sub/check.md",
+    "project/.claude/skills/own_tool/SKILL.md",
+    # Names that are close to one that the search leaves out.
+    "home/.claude/hooks/run.log.py", "home/.claude/hooks/x_cache/run.py",
+    "home/.claude/hooks/__pycache__2/run.py", "home/.claude/hooks/cache.json")
 
 
 @pytest.fixture
@@ -184,6 +193,21 @@ def test_reason_names_the_settings_file_and_the_event_of_the_command(
     assert_by_hand(plan(place.hook), place.hook, reason, settings, event)
 
 
+@pytest.mark.parametrize("command, reason", [
+    ("bash $UNKNOWN_DIR/run.sh", UNCLEAR), ("python3 ~/.claude/hooks/retired_guard.py", COMMAND)])
+@pytest.mark.parametrize("name", LOCATIONS)
+def test_command_of_the_status_line_is_checked_as_a_hook_command(
+        place, plan, command, reason, name):
+    def status_line(text):
+        return json.dumps({"statusLine": {"type": "command", "command": text}})
+
+    settings = write(place.root / name, status_line("python3 ~/.claude/hooks/live_check.py"))
+    assert_would_apply(plan(place.hook))
+    write(settings, status_line(command))
+
+    assert_by_hand(plan(place.hook), place.hook, reason, settings, "statusLine")
+
+
 @pytest.mark.parametrize("command, needed", [
     ("run-parts $HOME/.claude/skills", True),
     ("bash $HOME/.claude/skills/deep_search/scripts/run.sh", True),
@@ -242,16 +266,7 @@ def test_output_never_holds_the_text_of_a_command(place, plan, command, texts):
 # --- check 8: files that name the target ------------------------------------
 
 
-@pytest.mark.parametrize("name", [
-    "home/.claude/hooks/dispatch.py", "home/.claude/hooks/lib/deep/run",
-    "home/.claude/agents/sub/probe.md", "home/.claude/commands/check.md",
-    "home/.claude/skills/other_tool/SKILL.md", "project/.claude/hooks/run.sh",
-    "project/.claude/agents/probe.md", "project/.claude/commands/sub/check.md",
-    "project/.claude/skills/own_tool/SKILL.md",
-    # Names that are close to one that the search leaves out.
-    "home/.claude/hooks/run.log.py", "home/.claude/hooks/x_cache/run.py",
-    "home/.claude/hooks/__pycache__2/run.py", "home/.claude/hooks/cache.json",
-])
+@pytest.mark.parametrize("name", SEARCHED)
 def test_file_that_names_the_target_puts_the_move_by_hand(place, plan, name):
     path = write(place.root / name, "retired guard, retired_guar, tired_guard\n")
     assert_would_apply(plan(place.hook))
@@ -283,13 +298,22 @@ def test_text_of_the_target_itself_is_ignored(place, plan):
 @pytest.mark.parametrize("name", LOCATIONS)
 @pytest.mark.parametrize("text", [
     '{"env": {"GUARD": "retired_guard"}}', '{"env": {"GUARD": "\\u0072etired_guard"}}',
-    '{"retired_guard": true}'])
+    '{"retired_guard": true}', '{"statusLine": {"note": "retired_guard"}}'])
 def test_settings_key_that_names_the_target_puts_the_move_by_hand(place, plan, name, text):
     settings = write(place.root / name, '{"env": {"GUARD": "retired_guar"}}')
     assert_would_apply(plan(place.hook))
     write(settings, text)
 
     assert_by_hand(plan(place.hook), place.hook, FILES, settings)
+
+
+@pytest.mark.parametrize("name", SEARCHED)
+def test_file_that_names_the_skill_puts_the_move_by_hand(place, plan, name):
+    path = write(place.root / name, "Use deep search, deep_searc.\n")
+    assert_would_apply(plan(place.skill))
+    write(path, "Use deep_search.\n")
+
+    assert_by_hand(plan(place.skill), place.skill, FILES, path)
 
 
 def test_skill_that_an_agent_or_a_settings_key_names_is_by_hand(place, plan):
@@ -456,6 +480,18 @@ def test_linked_folder_and_broken_link_put_the_move_by_hand(place, plan, name, t
     assert_by_hand(plan(place.hook), place.hook, SEARCH, path)
 
 
+@pytest.mark.parametrize("name", [
+    "home/.claude/agents", "home/.claude/commands", "project/.claude/hooks"])
+def test_search_folder_that_is_itself_a_link_is_searched(place, plan, name):
+    (place.root / name).rename(place.root / "store")
+    link(place.root / name, place.root / "store")
+    path = write(place.root / name / "run.sh", "import live_check\n")
+    assert_would_apply(plan(place.hook))
+    write(path, "import retired_guard\n")
+
+    assert_by_hand(plan(place.hook), place.hook, FILES, path)
+
+
 def test_file_over_the_size_limit_puts_the_move_by_hand(place, plan):
     write(place.config / "hooks/run.log", b"x" * (tombstones.MAX_BYTES + 1))
     path = write(place.config / "hooks/data.bin", b"x" * tombstones.MAX_BYTES)
@@ -492,9 +528,11 @@ def test_pipe_in_the_searched_folders_does_not_block(place, manifest, name):
 
 @not_as_root
 @pytest.mark.parametrize("name, mode", [
-    ("hooks", 0o300), ("agents", 0o300), ("hooks/live_check.py", 0)])
+    ("home/.claude/hooks", 0o300), ("home/.claude/agents", 0o300),
+    ("home/.claude/commands", 0o300), ("home/.claude/skills", 0o300),
+    ("project/.claude/hooks", 0o300), ("home/.claude/hooks/live_check.py", 0)])
 def test_missing_read_permission_puts_the_move_by_hand(place, plan, name, mode):
-    path = place.config / name
+    path = place.root / name
     before = path.stat().st_mode
     assert_would_apply(plan(place.hook))
     path.chmod(mode)
@@ -549,6 +587,17 @@ def test_defaults_are_the_config_dir_of_the_home_and_the_current_folder(
     assert_would_apply(cli("--plan", manifest))
     monkeypatch.chdir(place.project)
     assert_by_hand(cli("--plan", manifest), place.hook, "other files need it", needs)
+
+
+def test_config_dir_of_the_environment_replaces_the_one_of_the_home(
+        place, cli, manifest, monkeypatch):
+    other = write(place.root / "conf/hooks/old_rule.py")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(place.root / "conf"))
+    monkeypatch.chdir(place.project)
+
+    assert_by_hand(cli("--plan", manifest), place.hook, WRONG_PLACE)
+    write(manifest, manifest_text(other))
+    assert_would_apply(cli("--plan", manifest))
 
 
 def test_given_folders_are_used_also_when_relative(place, cli, manifest, monkeypatch):
@@ -628,7 +677,9 @@ def test_dots_inside_a_folder_name_are_fine(place, cli, manifest, name):
 
 @pytest.mark.parametrize("name, code", [
     ("con fig", 0), ("con'fig", 0), ("con|fig", 2), ('con"fig', 2), ("con$fig", 2),
-    ("con>fig", 2), ("con`fig", 2), ("con\\fig", 2), ("con\nfig", 2), ("con\x1bfig", 2)])
+    ("con>fig", 2), ("con`fig", 2), ("con\\fig", 2), ("con\nfig", 2), ("con\x1bfig", 2),
+    ("con\rfig", 2), ("con\tfig", 2), ("con\x01fig", 2), ("con\x85fig", 2),
+    ("con\u2028fig", 2)])
 def test_unsafe_character_in_the_config_dir_stops_with_exit_2(place, cli, manifest, name, code):
     target = write(place.root / name / "hooks/old_rule.py")
     write(manifest, manifest_text(target))

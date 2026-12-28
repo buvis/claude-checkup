@@ -316,7 +316,9 @@ def test_repeat_of_a_by_hand_action_is_by_hand_again(place, plan):
 # --- check 1: characters ----------------------------------------------------
 
 
-@pytest.mark.parametrize("char", ["|", '"', "$", ">", "`", "\\", "\n", "\x1b", "\x7f", "\u200b"])
+@pytest.mark.parametrize("char", [
+    "|", '"', "$", ">", "`", "\\", "\n", "\x1b", "\x7f", "\u200b",
+    "\r", "\t", "\x01", "\x85", "\u2028"])
 def test_name_with_an_unsafe_character_is_by_hand(place, plan, char):
     target = write(place.config / "hooks" / f"old{char}rule.py")
     outcome = plan(target)
@@ -326,6 +328,18 @@ def test_name_with_an_unsafe_character_is_by_hand(place, plan, char):
     assert len(outcome.lines) == 5
     target.unlink()
     assert_by_hand(plan(target), target, "unsafe character")
+
+
+def test_every_character_that_is_not_printable_is_unsafe(place, plan):
+    # Not on disk: no file name can hold a null character.
+    targets = [f"{place.config}/hooks/old{char}rule.py"
+               for char in map(chr, range(0x2100)) if not char.isprintable()]
+    assert f"{place.config}/hooks/old\0rule.py" in targets
+    outcome = plan(*targets)
+
+    assert (outcome.code, outcome.err) == (0, "")
+    assert [target for target, _ in outcome.by_hand()] == targets
+    assert all("unsafe character" in reason for _, reason in outcome.by_hand())
 
 
 @pytest.mark.parametrize("name", ["old rule.py", "old'rule.py", "old&;<rule.py", "old+(1)=rule.py"])
@@ -359,12 +373,14 @@ def test_target_outside_the_two_folders_is_by_hand(place, plan, monkeypatch, tar
     assert_by_hand(plan(target), target, WRONG_PLACE)
 
 
-def test_target_in_a_linked_folder_is_by_hand(place, plan):
-    assert_would_apply(plan(place.hook))
-    (place.config / "hooks").rename(place.root / "store")
-    link(place.config / "hooks", place.root / "store")
+@pytest.mark.parametrize("folder", ["hooks", "skills"])
+def test_target_in_a_linked_folder_is_by_hand(place, plan, folder):
+    target = {"hooks": place.hook, "skills": place.skill}[folder]
+    assert_would_apply(plan(target))
+    (place.config / folder).rename(place.root / "store")
+    link(place.config / folder, place.root / "store")
 
-    assert_by_hand(plan(place.hook), place.hook, WRONG_PLACE)
+    assert_by_hand(plan(target), target, WRONG_PLACE)
 
 
 @pytest.mark.parametrize("name", ["hooks/old_pack", "hooks/to_pack"])
@@ -493,6 +509,16 @@ def test_trash_path_that_the_journal_names_is_by_hand(place, plan, position):
     assert_by_hand(plan(place.hook), place.hook, "trash path")
 
 
+def test_trash_path_in_a_hand_written_journal_line_is_by_hand(place, plan):
+    trashed = trash_path(place.config, RUN_ID, str(place.hook))
+    line = "- 2026-12-28T10:00:00Z | trash | {} -> {} | undo: mv\n"
+    write(place.journal, line.format(place.hook, f"{trashed}c"))
+    assert_would_apply(plan(place.hook))
+    write(place.journal, line.format(place.hook, trashed))
+
+    assert_by_hand(plan(place.hook), place.hook, "trash path")
+
+
 @pytest.mark.parametrize("name", [
     "_checkup_trash", "_checkup_trash/2026-12-28", "_checkup_trash/2026-12-28/hooks"])
 @pytest.mark.parametrize("make", [
@@ -514,10 +540,18 @@ def test_trash_folder_that_is_no_real_folder_is_by_hand(place, plan, name, make)
 
 
 @pytest.mark.parametrize("name", LOCATIONS)
-def test_settings_file_with_broken_json_puts_moves_by_hand(place, plan, name):
-    write(place.root / f"{name}.bak", '{"hooks": ')
+@pytest.mark.parametrize("text", [
+    pytest.param('{"hooks": ', id="broken JSON"),
+    pytest.param("[]", id="list"),
+    pytest.param('{"hooks": []}', id="list of events"),
+    pytest.param('{"hooks": {"Stop": {}}}', id="event without a list"),
+    pytest.param(hook_settings({"command": ["python3", "x.py"]}), id="command list"),
+    pytest.param(hook_settings({"command": "true", "args": [5]}), id="number in args"),
+])
+def test_settings_file_that_is_not_understood_puts_moves_by_hand(place, plan, name, text):
+    write(place.root / f"{name}.bak", text)
     assert_would_apply(plan(place.hook))
-    write(place.root / name, '{"hooks": ')
+    write(place.root / name, text)
 
     assert_by_hand(plan(place.hook), place.hook, "cannot be read whole")
     assert_by_hand(plan(place.skill), place.skill, "cannot be read whole")
