@@ -19,9 +19,9 @@ Generated: 2026-12-27
 ## Active Work
 
 ### Batch 202612281258 (active; branch feature/00029-fix-tombstone-candidates-in-nested-commands)
-- [ ] wip: 00017-add-fix-findings-apply-layer-v1 (full lane; reviewed design reused)
+- [x] 00017-add-fix-findings-apply-layer-v1 (2 cycles, full lane; 4010 passed, 1 skipped; 1 item deferred: a non-ASCII undo test is likely to fail on Linux CI, check before push or PR)
 - [ ] backlog: 00018, 00020
-- All 8 tasks of 00017 are done, review comes next (bounded reads and scan helpers in `tombstones.py`; manifest parser, classifier and schema document; path, frontmatter and journal helpers; `--plan` with every by-hand check; `--apply` with the locked journal; `--undo`; `tombstones.py --manifest`; fix-findings SKILL.md and README)
+- 00017 delivered (bounded reads and scan helpers in `tombstones.py`; manifest parser, classifier and schema document; path, frontmatter and journal helpers; `--plan` with every by-hand check; `--apply` with the locked journal; `--undo`; `tombstones.py --manifest`; fix-findings SKILL.md and README)
 - Local master is 149 commits ahead of this branch (2026-12-28, still moving). It moved `hook_commands.py` from `audit-references/scripts/` to `lib/` and changes `lib/frontmatter.py` (00017 uses its `typed_fields`) and `audit-tombstones/SKILL.md`; `tombstones.py` is not changed there
 
 ### Batch 202612271909 (branch feature/00029-fix-tombstone-candidates-in-nested-commands)
