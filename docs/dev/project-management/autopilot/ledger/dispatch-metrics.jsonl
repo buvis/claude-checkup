@@ -1309,3 +1309,45 @@
 {"kind":"handoff","site":"build","edge":"resume","at":1798451580,"phase":"build","prd":"00038-correct-release-notes-before-release-v1.md"}
 {"kind":"handoff","site":"done","edge":"resume","at":1798451586,"phase":"done","prd":"00038-correct-release-notes-before-release-v1.md"}
 {"kind":"handoff","site":"done","edge":"leave","at":1798451619,"phase":"build","prd":"00038-correct-release-notes-before-release-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798451626,"phase":"build","prd":"00039-use-real-window-and-one-budget-v1.md"}
+{"id":"0bd57a0e","kind":"tess","task":"1","queued_at":1798451774,"prompt_bytes":7795}
+{"id":"0bd57a0e","ended_at":1798451825,"elapsed_s":51,"outcome":"ok","detail":null}
+{"id":"a0a8a60c","kind":"devon","task":"1","queued_at":1798451839,"prompt_bytes":1682}
+{"id":"a0a8a60c","ended_at":1798451939,"elapsed_s":100,"outcome":"ok","detail":null}
+{"id":"d712ca39","kind":"tess","task":"1","queued_at":1798451945,"prompt_bytes":5568}
+{"id":"d712ca39","ended_at":1798452002,"elapsed_s":57,"outcome":"ok","detail":null}
+{"id":"aae66ab0","kind":"ivan","task":"1","queued_at":1798452007,"prompt_bytes":8196}
+{"id":"aae66ab0","ended_at":1798452041,"elapsed_s":34,"outcome":"ok","detail":null}
+{"id":"338f999c","kind":"pat","task":"1","queued_at":1798452053,"prompt_bytes":11140}
+{"id":"338f999c","ended_at":1798452084,"elapsed_s":31,"outcome":"ok","detail":"native Agent sonnet; sonnet-run.sh failed on Keychain OAuth"}
+{"id":"b6cd36c8","kind":"tess","task":"2","queued_at":1798452098,"prompt_bytes":11990}
+{"id":"b6cd36c8","ended_at":1798452178,"elapsed_s":80,"outcome":"ok","detail":null}
+{"id":"fa5aebf5","kind":"devon","task":"2","queued_at":1798452186,"prompt_bytes":1651}
+{"id":"fa5aebf5","ended_at":1798452249,"elapsed_s":63,"outcome":"ok","detail":null}
+{"id":"f982a00e","kind":"tess","task":"2","queued_at":1798452254,"prompt_bytes":6530}
+{"id":"f982a00e","ended_at":1798452301,"elapsed_s":47,"outcome":"ok","detail":null}
+{"id":"7de5eeeb","kind":"ivan","task":"2","queued_at":1798452305,"prompt_bytes":12390}
+{"id":"7de5eeeb","ended_at":1798452348,"elapsed_s":43,"outcome":"ok","detail":null}
+{"id":"26c48f84","kind":"pat","task":"2","queued_at":1798452357,"prompt_bytes":16343}
+{"id":"26c48f84","ended_at":1798452380,"elapsed_s":23,"outcome":"ok","detail":"native Agent sonnet"}
+{"id":"bbfbbe97","kind":"tess","task":"3","queued_at":1798452400,"prompt_bytes":9931}
+{"id":"bbfbbe97","ended_at":1798452573,"elapsed_s":173,"outcome":"ok","detail":null}
+{"id":"0a1a4024","kind":"devon","task":"3","queued_at":1798452583,"prompt_bytes":2014}
+{"id":"0a1a4024","ended_at":1798452700,"elapsed_s":117,"outcome":"ok","detail":null}
+{"id":"b24f2d1e","kind":"tess","task":"3","queued_at":1798452706,"prompt_bytes":7562}
+{"id":"b24f2d1e","ended_at":1798452815,"elapsed_s":109,"outcome":"ok","detail":null}
+{"id":"123a9d96","kind":"ivan","task":"3","queued_at":1798452821,"prompt_bytes":6031}
+{"id":"123a9d96","ended_at":1798452886,"elapsed_s":65,"outcome":"ok","detail":null}
+{"id":"4d0e623a","kind":"pat","task":"3","queued_at":1798452906,"prompt_bytes":35254}
+{"id":"4d0e623a","ended_at":1798452956,"elapsed_s":50,"outcome":"ok","detail":"native Agent sonnet"}
+{"id":"2fcca7d6","kind":"tess","task":"4","queued_at":1798452984,"prompt_bytes":14244}
+{"id":"2fcca7d6","ended_at":1798453077,"elapsed_s":93,"outcome":"ok","detail":null}
+{"id":"0f05e6de","kind":"devon","task":"4","queued_at":1798453090,"prompt_bytes":1916}
+{"id":"0f05e6de","ended_at":1798453193,"elapsed_s":103,"outcome":"ok","detail":null}
+{"id":"74e15cd2","kind":"tess","task":"4","queued_at":1798453199,"prompt_bytes":2445}
+{"id":"74e15cd2","ended_at":1798453264,"elapsed_s":65,"outcome":"ok","detail":null}
+{"id":"2acb1677","kind":"ivan","task":"4","queued_at":1798453269,"prompt_bytes":15136}
+{"id":"2acb1677","ended_at":1798453305,"elapsed_s":36,"outcome":"ok","detail":null}
+{"id":"02c5d2ba","kind":"pat","task":"4","queued_at":1798453315,"prompt_bytes":18972}
+{"id":"02c5d2ba","ended_at":1798453357,"elapsed_s":42,"outcome":"ok","detail":"native Agent sonnet"}
+{"kind":"handoff","site":"build","edge":"leave","at":1798453385,"phase":"build","prd":"00039-use-real-window-and-one-budget-v1.md"}

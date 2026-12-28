@@ -20,7 +20,8 @@ Generated: 2026-12-27
 
 ### Batch 202612281027 (in progress; master)
 - [x] 00038-correct-release-notes-before-release-v1 (1 cycle, full lane, design skip; 3332 passed; nothing deferred)
-- [ ] backlog: 00039 to 00050 (from the product checks of 2026-12-27; order in `plans/next-master.md`)
+- [ ] wip: 00039-use-real-window-and-one-budget-v1 (full lane, design skip): real window in audit-context via new `lib/context_window.py`, listing budget via `lib/skill_listing.py`, shared `BOOT_PREFIX_BUDGET` in `lib/tokens.py`
+- [ ] backlog: 00040 to 00050 (from the product checks of 2026-12-27; order in `plans/next-master.md`)
 - hold: 00017 (waits for session t2d3), 00010 (re-elicit)
 
 Observations: the codex probe was unhealthy (nested sandbox). Two changelog faults that 0.2.2 disproves are a manual step in `plans/next-master.md`.
@@ -114,9 +115,9 @@ Observations: codex was usage-limited at Phase 8 (exit 4) for PRD 00002 — doub
 
 ## Related context
 
-- `prds/backlog/00039-use-real-window-and-one-budget-v1.md:1-6 — 0.0164`, `00041:1-6 — 0.0161`, `00048:1-6 — 0.0159`: sibling PRDs of the same product checks that touch neighbouring texts.
+- Repo: only the wip PRD 00039 itself matched (`prds/wip/00039-...:19-50 — 0.032`); no other prior work.
 - Portfolio: not queried.
-- Topic: "Correct release notes and audit texts before release". Index partly stale (memory stale=18, prd stale=5 dead=899, code stale=185 dead=718; 2026-12-28).
+- Topic: "context audit window model and listing budget". Index partly stale (memory stale=18, prd stale=5 dead=899, code stale=188 dead=718; 2026-12-28).
 
 ## GitHub State
 
