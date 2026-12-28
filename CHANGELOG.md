@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **audit-authoring**: a new check script reports paths a personal or active plugin skill names in its code but that do not exist, and a `CHANGELOG.md` kept inside a skill folder. It reads paths that start with `scripts/`, `references/`, `reference/`, `assets/` or a placeholder; other ways to write a path are not checked.
-- **audit-authoring**: the check script also reports a skill script that the skill runs by path but that is not executable, with the `chmod +x` command that fixes it.
+- **audit-authoring**: the check script also reports a skill script that the skill runs by path but that is not executable. For a personal skill it gives the `chmod +x` command that fixes it; for a plugin skill it points to the plugin's source repo.
 - **audit-authoring**: the check script also reports a `bash` or `sh` instruction in a skill that runs a command your settings or the aegis plugin deny; a deny list it cannot read is noted. It looks at only the first word of each command, not inside loops, conditions or `$(...)`.
 - **audit-authoring**: run the check script on a config folder to get one JSON report of all its findings, including skill descriptions that exceed your `skillListingBudgetFraction`; descriptions or a plugin manifest it cannot read are noted.
 - **audit-prefix**: measure the boot prefix of a fresh session against a token budget and get warned when it grows; a first run only records the baseline.
