@@ -459,8 +459,7 @@ def _listed_skills(
         if listed is None:
             continue
         if {"when_to_use", "disable-model-invocation"}.intersection(too_complex):
-            unreadable += 1
-            continue
+            unreadable += 1  # what was read still counts, as a lower bound
         # The plugin root is <plugin name>/<version>.
         prefix = "" if plugin_root is None else f"{plugin_root.parent.name}:"
         found.append((prefix + skill_dir.name, listed))
@@ -506,7 +505,7 @@ def run(config: Path) -> dict:
     listed, unreadable = _listed_skills(skills)
     findings += _budget_findings(config, settings, listed)
     if unreadable:
-        title = f"{unreadable} skill descriptions unreadable, not counted"
+        title = f"{unreadable} skill descriptions unreadable, not fully counted"
         findings.append(_note(title))
 
     ordered = sort_findings(findings)

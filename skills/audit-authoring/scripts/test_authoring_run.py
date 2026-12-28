@@ -54,7 +54,7 @@ def over(size: int, limit: int) -> str:
 
 
 def unreadable(count: int) -> str:
-    return f"{count} skill descriptions unreadable, not counted"
+    return f"{count} skill descriptions unreadable, not fully counted"
 
 
 def raw_skill(config: Path, name: str, frontmatter: str) -> Path:
@@ -393,6 +393,14 @@ def test_unreadable_listing_field_is_noted(tmp_path: Path, field: str) -> None:
     raw_skill(tmp_path, "odd", f"---\ndescription: short\n{field}\n---\n")
 
     assert titles(run(tmp_path)) == [unreadable(1)]
+
+
+def test_unreadable_field_keeps_the_readable_text_in_the_size(tmp_path: Path) -> None:
+    budget(tmp_path, 0.0001)
+    front = f"---\ndescription: {words(30)}\nwhen_to_use: 2 files changed\n---\n"
+    raw_skill(tmp_path, "odd", front)
+
+    assert titles(run(tmp_path)) == [over(6457, 300), unreadable(1)]
 
 
 def test_malformed_deny_rules_do_not_stop_the_budget_check(tmp_path: Path) -> None:
