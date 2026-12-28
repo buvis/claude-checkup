@@ -25,6 +25,12 @@ scripts (so audits are reproducible); judgment calls stay with the model.
 | `audit-native-parity` | Your own hooks, wrappers and workflows that have a native Claude Code twin |
 | `audit-sessions` | Patterns, anomalies, and unused skills across past session transcripts |
 | `audit-claude-config` | **Orchestrator** — runs them all except `audit-prefix` (its probe costs an API call) and `audit-references`, which run on their own, prints a dashboard, builds a remediation plan |
+| `fix-findings` | Not an audit: applies the clear fixes of a fix manifest by moving hook files and skills to a trash folder, and undoes such a run |
+
+The audits change nothing on their own; a fix that you approve follows
+[`reference/conventions.md`](reference/conventions.md). `fix-findings` is the only
+skill with a script that changes your Claude Code config. `audit-claude-config`
+does not run it.
 
 ## Install
 
@@ -78,7 +84,8 @@ Each finding gets a severity, prioritized in the remediation plan:
 - Claude Code with plugin support
 - `python3` (3.9 or later) on PATH (helper scripts for `audit-config`, `audit-filesystem`,
   `audit-context`, `audit-prefix`, `audit-sessions`, `audit-authoring`, `audit-spend`,
-  `audit-frictions`, `audit-native-parity`, `audit-tombstones`, `audit-references`)
+  `audit-frictions`, `audit-native-parity`, `audit-tombstones`, `audit-references`,
+  `fix-findings`)
 - Optional: [warden](https://github.com/buvis/claude-warden) — if installed, the
   orchestrator also runs `/warden:review-decisions`
 

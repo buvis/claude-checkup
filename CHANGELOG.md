@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-references**: see which hook scripts, MCP matchers, `Skill()` permissions, enabled plugins and skill dependencies in your Claude Code config point at something that no longer exists; a pointer it cannot check is listed as "could not verify", and nothing is changed.
 - **fix-findings**: `fix_findings.py --plan <manifest>` shows which hook files and skills of a fix manifest can move to the trash folder, and lists every other action under "apply by hand" with its reason; nothing is changed.
 - **fix-findings**: `fix_findings.py --apply <manifest>` moves the clear hook files and skills of a fix manifest to the dated trash folder and logs each move with its undo command; every other action is listed under "apply by hand", and a failed step stops the run and shows what did not run.
+- **fix-findings**: new skill that gets a fix manifest, shows the plan, applies it only after you agree, and undoes a run on request.
 
 ### Changed
 
