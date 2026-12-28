@@ -28,11 +28,34 @@ def test_home_outside_the_command_string_is_not_expanded(path):
         "$HOME/in.sh": U,
         path: NO_SHELL,
     }
+    # The -c of a program that is no shell is an ordinary option.
+    assert exec_targets("grep", ["-c", path]) == {path: NO_SHELL}
+    assert exec_targets("wc", ["-c", path]) == {path: NO_SHELL}
+
+
+@pytest.mark.parametrize("options", [["-l"], ["-o", "pipefail"], ["-e", "-o", "pipefail"]])
+@pytest.mark.parametrize(("shell", "path"), [("bash", "/opt/a.sh"), ("zsh", "$HOME/hooks/b.py")])
+def test_command_string_is_found_behind_other_shell_options(options, shell, path):
+    assert exec_targets(shell, [*options, "-c", f"{path} --quiet"]) == {shell: U, path: U}
+
+
+@pytest.mark.parametrize("shell", ["/bin/bash", "/bin/sh", "/usr/bin/zsh"])
+@pytest.mark.parametrize("path", ["$HOME/x.sh", "~/hooks/y.py"])
+def test_command_string_of_a_shell_given_by_its_path_is_expanded(shell, path):
+    assert exec_targets(shell, ["-c", path])[path] == U
+    assert exec_targets(shell, [path])[path] == NO_SHELL
 
 
 @pytest.mark.parametrize(
     "path",
-    ["/tmp/My Scripts/a.sh", "/srv/Our Own Hooks/b.py", "$HOME/My Scripts/c.mjs"],
+    [
+        "/tmp/My Scripts/a.sh",
+        "/srv/Our Own Hooks/b.py",
+        "$HOME/My Scripts/c.mjs",
+        "/tmp/R&D/a.sh",
+        "/tmp/Old (1)/b.py",
+        "/srv/x;y/c.sh",
+    ],
 )
 @pytest.mark.parametrize(
     "command",
@@ -46,6 +69,17 @@ def test_home_outside_the_command_string_is_not_expanded(path):
     ],
 )
 def test_quoted_path_with_spaces_is_one_target_behind_any_command(command, path):
+    assert command_targets(command.format(path)) == {path: U}
+
+
+@pytest.mark.parametrize(
+    "path", ["/tmp/My Scripts/a.sh", "/srv/Our Own Hooks/b.py", "/tmp/R&D/a.sh", "/tmp/Old (1)/b.py"]
+)
+@pytest.mark.parametrize(
+    "command",
+    ["bash '{}' && true", "bash '{}' > /dev/null", "bash '{}'; true", "uv run '{}'", "'{}' && true"],
+)
+def test_single_quoted_path_is_one_target_behind_any_command(command, path):
     assert command_targets(command.format(path)) == {path: U}
 
 
@@ -90,6 +124,28 @@ def test_command_string_is_searched_whatever_its_last_characters_are(shell, scri
     # The equal shell form gives the same scripts; it may or may not name the shell too.
     from_shell = command_targets(f'{shell} -c "{script}"')
     assert {target: reason for target, reason in from_shell.items() if target != shell} == found
+
+
+@pytest.mark.parametrize("hidden", ["/srv/dev/local/a.sh", "/srv/projects/one/memory/b.py"])
+@pytest.mark.parametrize("script", ["/opt/w.sh && bash {}", "bash {}; /opt/w.sh"])
+def test_excluded_path_in_a_command_string_hides_only_itself(hidden, script):
+    args = ["-c", script.format(hidden)]
+    kept = {"bash": U, "/opt/w.sh": U}
+    assert exec_targets("bash", args) == kept
+    assert exec_targets("bash", args, skip_excluded=False) == {**kept, hidden: U}
+
+
+@pytest.mark.parametrize("path", ["/tmp/My Scripts/a.sh", "/srv/Our Own Hooks/b.py"])
+@pytest.mark.parametrize("script", ['bash "{}" --quiet', "bash '{}' --quiet", 'cd /opt && "{}"'])
+def test_quoted_path_with_spaces_in_a_command_string_is_whole(path, script):
+    assert exec_targets("bash", ["-c", script.format(path)]) == {"bash": U, path: U}
+
+
+@pytest.mark.parametrize("path", ["/opt/a.sh", "/srv/b.py"])
+@pytest.mark.parametrize("comment", ["# don't stop", '# 5" wide'])
+def test_open_quote_never_hides_a_script(path, comment):
+    assert command_targets(f"bash {path} {comment}") == {path: U}
+    assert exec_targets("bash", ["-c", f"{path} {comment}"]) == {"bash": U, path: U}
 
 
 @pytest.mark.parametrize("path", ["/opt/a.py", "/srv/b.sh"])
@@ -142,11 +198,15 @@ def test_unquoted_separator_glued_to_a_program_starts_a_new_command(command, pat
     assert command_targets(command) == dict.fromkeys(paths, U)
 
 
-@pytest.mark.parametrize("home", ["$HOME", "${HOME}"])
+@pytest.mark.parametrize(
+    "home", ["$HOME", "${HOME}", "$CLAUDE_PROJECT_DIR", "${CLAUDE_PROJECT_DIR}", "$CLAUDE_CONFIG_DIR"]
+)
 @pytest.mark.parametrize("tail", ["hooks/a.sh", "bin/b.py"])
 def test_single_quote_reason_belongs_to_the_word_with_the_quotes(home, tail):
     path = f"{home}/{tail}"
     folder, name = tail.split("/")
+    assert command_targets(f"bash '{path}'") == {path: UNEXPANDED}
+    assert command_targets(f'bash "{path}"') == {path: None}
     assert command_targets(f"bash \"{path}\" '{home}'") == {path: None}
     assert command_targets(f"bash '{path}' \"{home}\"") == {path: UNEXPANDED}
     assert command_targets(f"bash '{home}'/{tail}") == {path: UNEXPANDED}
