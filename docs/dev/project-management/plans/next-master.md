@@ -54,6 +54,9 @@ Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25
    Check: the PRD is in `prds/done/`.
 - [ ] Run PRD 00041 share-one-hook-command-reader
    Do: the loop (`autoclaude`) takes `prds/backlog/00041-share-one-hook-command-reader-v1.md` after PRD 00018 and 00038.
+   Held 2026-12-28 (`cap_regression` after 2 review cycles). The PRD is in `prds/hold/`; its commits are on master, not pushed.
+   Triage stubs 00051 to 00058 are in `prds/hold/`. PRDs 00042 to 00050 are not eligible while 00040 and 00041 are held.
+   See `autopilot/deferred/202612281027-deferred.json` (batch 202612281027).
    Check: the PRD is in `prds/done/`.
 - [ ] Run PRD 00042 mask-secrets-in-audit-output
    Do: the loop (`autoclaude`) takes `prds/backlog/00042-mask-secrets-in-audit-output-v1.md` after PRD 00018 and 00038, 00039, 00041.
