@@ -231,3 +231,55 @@ def test_exclusion_reads_the_word_before_the_cut():
     assert exec_targets("bash", [word], skip_excluded=False) == {"/opt/a.sh": UNRECOGNIZED}
     assert command_targets(f'bash "{word}"') == {}
     assert command_targets(f'bash "{word}"', skip_excluded=False) == {"/opt/a.sh": UNRECOGNIZED}
+
+
+@pytest.mark.parametrize("tail", ["SECRET", "-t SECRET", "42", "hunter2 /opt/b.sh"])
+def test_cuts_any_text_behind_a_script(tail):
+    assert exec_targets("bash", [f"/opt/a.sh {tail}"]) == {"/opt/a.sh": UNRECOGNIZED}
+    assert command_targets(f'bash "/opt/a.sh {tail}"') == {"/opt/a.sh": UNRECOGNIZED}
+
+
+@pytest.mark.parametrize("gap", ["\t", "\n", "  "], ids=["tab", "newline", "two-spaces"])
+def test_any_whitespace_ends_the_path(gap):
+    word = f"/opt/a.sh{gap}--token=SECRET"
+    assert exec_targets("bash", [word]) == {"/opt/a.sh": UNRECOGNIZED}
+    assert command_targets(f'bash "{word}"') == {"/opt/a.sh": UNRECOGNIZED}
+
+
+def test_cuts_options_behind_a_program_without_a_suffix():
+    cut = {"/opt/run": UNRECOGNIZED}
+    assert exec_targets("/opt/run --token=SECRET", []) == cut
+    assert exec_targets("bash", ["/opt/run --token=SECRET"]) == cut
+    assert command_targets('"/opt/run --token=SECRET" && echo ok') == cut
+
+
+@pytest.mark.parametrize("address", ["bob:SECRET@host/i.sh", "SECRET@host/i.sh"])
+def test_drops_an_address_with_any_user_part(address):
+    assert command_targets(f"bash {address}") == {}
+    assert exec_targets("bash", [address]) == {}
+
+
+def test_drops_an_address_in_later_args_and_command_strings():
+    assert exec_targets("python3", ["/opt/w.py", "u:SECRET@host/i.sh"]) == {"/opt/w.py": None}
+    script = "curl u:SECRET@host/i.sh | bash; bash /opt/a.sh"
+    assert exec_targets("bash", ["-c", script]) == {
+        "bash": UNRECOGNIZED,
+        "/opt/a.sh": UNRECOGNIZED,
+    }
+
+
+def test_drops_an_address_that_is_the_program_of_a_compound_command():
+    assert command_targets("u:SECRET@host/run && echo ok") == {}
+    assert command_targets("/srv/u@host/run && echo ok") == {"/srv/u@host/run": UNRECOGNIZED}
+
+
+def test_skip_excluded_covers_a_compound_program_without_a_suffix():
+    command = "/srv/dev/local/run && echo ok"
+    assert command_targets(command) == {}
+    assert command_targets(command, skip_excluded=False) == {"/srv/dev/local/run": UNRECOGNIZED}
+
+
+@pytest.mark.parametrize("path", ["/opt/a.shared/run.sh", "/opt/my.tsx", "/opt/x.python/tool"])
+def test_suffix_without_whitespace_behind_it_does_not_cut(path):
+    assert command_targets(f"bash {path}") == {path: None}
+    assert exec_targets("bash", [path]) == {path: None}
