@@ -67,3 +67,10 @@
 
 - README says "the only skill with a script that changes your Claude Code config", not "the only one that changes files": an audit can apply a fix that the user approves, and `audit-prefix` records a baseline.
 - The README row sits in the audit table, marked "Not an audit"; the count of audit skills does not change.
+
+## 9: Rework, five review findings in fix_findings (cycle 1)
+
+- Only a failed `os.write` is cut back; a failed `os.fsync` after a whole line keeps the line.
+- The project dir check runs after the config dir checks (`no project dir at "<path>"`, exit 2).
+- Hand-written journal lines match on the path below the config dir, after any spelling of that dir.
+- Task 5's note on a presence check after the rename is replaced: the step now prints the journal line.

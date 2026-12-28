@@ -1213,3 +1213,13 @@
 {"id":"5baf125e","ended_at":1798466794,"elapsed_s":751,"outcome":"ok","detail":null}
 {"id":"f9d638a2","ended_at":1798466794,"elapsed_s":131,"outcome":"error","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1798466831,"phase":"review","prd":"00017-add-fix-findings-apply-layer-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798466849,"phase":"review","prd":"00017-add-fix-findings-apply-layer-v1.md"}
+{"id":"30619947","kind":"tess","task":"9","queued_at":1798466878,"prompt_bytes":23356}
+{"id":"30619947","ended_at":1798466988,"elapsed_s":110,"outcome":"ok","detail":null}
+{"id":"4c1bd773","kind":"ivan","task":"9","queued_at":1798467008,"prompt_bytes":26012}
+{"id":"4c1bd773","ended_at":1798467148,"elapsed_s":140,"outcome":"ok","detail":null}
+{"id":"0065c43f","kind":"pat","task":"9","queued_at":1798467169,"prompt_bytes":21981}
+{"id":"0065c43f","ended_at":1798467188,"elapsed_s":19,"outcome":"error","detail":"sonnet-run OAuth refresh failed; re-run on native agent"}
+{"id":"e6afe68c","kind":"pat","task":"10","queued_at":1798467283,"prompt_bytes":5473}
+{"id":"e6afe68c","ended_at":1798467334,"elapsed_s":51,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"review","edge":"leave","at":1798467396,"phase":"review","prd":"00017-add-fix-findings-apply-layer-v1.md"}
