@@ -1,0 +1,176 @@
+{
+  "phase": "done",
+  "next_phase": "",
+  "schema_version": 1,
+  "batch": {
+    "id": "202612281027",
+    "mode": "autopilot",
+    "completed_prds": [
+      {
+        "filename": "00038-correct-release-notes-before-release-v1.md",
+        "cycles": 1,
+        "autonomous_decisions": 3,
+        "escalated_decisions": 0,
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "lane": "full",
+        "lane_reason": "uncardable",
+        "lane_effective": "full",
+        "lane_escalated": null
+      },
+      {
+        "filename": "00039-use-real-window-and-one-budget-v1.md",
+        "cycles": 1,
+        "autonomous_decisions": 4,
+        "escalated_decisions": 0,
+        "tasks_completed": 9,
+        "tasks_total": 9,
+        "lane": "full",
+        "lane_reason": "security_path",
+        "lane_effective": "full",
+        "lane_escalated": null
+      }
+    ],
+    "plugin_versions": {
+      "aegis@buvis-plugins": "0.6.0",
+      "warden@buvis-plugins": "0.14.3"
+    },
+    "catchup_completed_at": "2026-12-28T09:54:32Z",
+    "catchup_head_sha": "7c58b04795af8c108e4ef78591aa6ec3314104b6",
+    "parks_consecutive": 0,
+    "minted_stubs": [
+      "00051-triage-r1-a3f77fe-r2-a3f77fe-r3-a3f77fe-r4-a3f7-v1.md",
+      "00052-triage-rework-regression-quoted-command-text-th-v1.md",
+      "00053-triage-rework-regression-quoted-command-text-th-v1.md",
+      "00054-triage-the-new-shell-payload-parser-loses-outer-v1.md",
+      "00055-triage-take-command-string-treats-any-argument-v1.md",
+      "00056-triage-the-fallback-can-still-print-a-token-aft-v1.md",
+      "00057-triage-the-new-whole-word-handling-exposes-excl-v1.md",
+      "00058-triage-flatten-hooks-still-crashes-on-hooks-sto-v1.md"
+    ],
+    "skips": [
+      {
+        "prd": "00042-mask-secrets-in-audit-output-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00018-fix-audit-accuracy-and-add-dimensions-v1.md && test -f docs/dev/project-management/prds/done/00038-correct-release-notes-before-release-v1.md && test -f docs/dev/project-management/prds/done/00039-use-real-window-and-one-budget-v1.md && test -f docs/dev/project-management/prds/done/00041-share-one-hook-command-reader-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-28T13:08:53Z"
+      },
+      {
+        "prd": "00043-offer-safe-plugin-cleanup-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00018-fix-audit-accuracy-and-add-dimensions-v1.md && test -f docs/dev/project-management/prds/done/00038-correct-release-notes-before-release-v1.md && test -f docs/dev/project-management/prds/done/00039-use-real-window-and-one-budget-v1.md && test -f docs/dev/project-management/prds/done/00040-count-files-claude-code-loads-v1.md && test -f docs/dev/project-management/prds/done/00041-share-one-hook-command-reader-v1.md && test -f docs/dev/project-management/prds/done/00042-mask-secrets-in-audit-output-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-28T13:08:53Z"
+      },
+      {
+        "prd": "00044-scan-more-places-for-secrets-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00018-fix-audit-accuracy-and-add-dimensions-v1.md && test -f docs/dev/project-management/prds/done/00041-share-one-hook-command-reader-v1.md && test -f docs/dev/project-management/prds/done/00042-mask-secrets-in-audit-output-v1.md && test -f docs/dev/project-management/prds/done/00043-offer-safe-plugin-cleanup-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-28T13:08:53Z"
+      },
+      {
+        "prd": "00045-grade-open-permissions-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00018-fix-audit-accuracy-and-add-dimensions-v1.md && test -f docs/dev/project-management/prds/done/00041-share-one-hook-command-reader-v1.md && test -f docs/dev/project-management/prds/done/00042-mask-secrets-in-audit-output-v1.md && test -f docs/dev/project-management/prds/done/00043-offer-safe-plugin-cleanup-v1.md && test -f docs/dev/project-management/prds/done/00044-scan-more-places-for-secrets-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-28T13:08:53Z"
+      },
+      {
+        "prd": "00046-fix-session-audit-counts-and-size-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00018-fix-audit-accuracy-and-add-dimensions-v1.md && test -f docs/dev/project-management/prds/done/00042-mask-secrets-in-audit-output-v1.md && test -f docs/dev/project-management/prds/done/00043-offer-safe-plugin-cleanup-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-28T13:08:53Z"
+      },
+      {
+        "prd": "00047-fix-skill-validator-links-and-errors-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00018-fix-audit-accuracy-and-add-dimensions-v1.md && test -f docs/dev/project-management/prds/done/00038-correct-release-notes-before-release-v1.md && test -f docs/dev/project-management/prds/done/00040-count-files-claude-code-loads-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-28T13:08:53Z"
+      },
+      {
+        "prd": "00048-write-report-files-safely-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00018-fix-audit-accuracy-and-add-dimensions-v1.md && test -f docs/dev/project-management/prds/done/00038-correct-release-notes-before-release-v1.md && test -f docs/dev/project-management/prds/done/00039-use-real-window-and-one-budget-v1.md && test -f docs/dev/project-management/prds/done/00042-mask-secrets-in-audit-output-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-28T13:08:53Z"
+      },
+      {
+        "prd": "00049-remove-advice-false-on-ordinary-setups-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00018-fix-audit-accuracy-and-add-dimensions-v1.md && test -f docs/dev/project-management/prds/done/00039-use-real-window-and-one-budget-v1.md && test -f docs/dev/project-management/prds/done/00041-share-one-hook-command-reader-v1.md && test -f docs/dev/project-management/prds/done/00042-mask-secrets-in-audit-output-v1.md && test -f docs/dev/project-management/prds/done/00043-offer-safe-plugin-cleanup-v1.md && test -f docs/dev/project-management/prds/done/00044-scan-more-places-for-secrets-v1.md && test -f docs/dev/project-management/prds/done/00045-grade-open-permissions-v1.md && test -f docs/dev/project-management/prds/done/00048-write-report-files-safely-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-28T13:08:53Z"
+      },
+      {
+        "prd": "00050-count-only-offered-plugin-skills-v1.md",
+        "command": "test -f docs/dev/project-management/prds/done/00018-fix-audit-accuracy-and-add-dimensions-v1.md && test -f docs/dev/project-management/prds/done/00038-correct-release-notes-before-release-v1.md && test -f docs/dev/project-management/prds/done/00039-use-real-window-and-one-budget-v1.md && test -f docs/dev/project-management/prds/done/00040-count-files-claude-code-loads-v1.md && test -f docs/dev/project-management/prds/done/00042-mask-secrets-in-audit-output-v1.md && test -f docs/dev/project-management/prds/done/00043-offer-safe-plugin-cleanup-v1.md && test -f docs/dev/project-management/prds/done/00046-fix-session-audit-counts-and-size-v1.md && test -f docs/dev/project-management/prds/done/00047-fix-skill-validator-links-and-errors-v1.md",
+        "exit_code": 1,
+        "note": "",
+        "at": "2026-12-28T13:08:53Z"
+      }
+    ]
+  },
+  "prd": "00041-share-one-hook-command-reader-v1.md",
+  "catchup_mode": "run",
+  "doubt_reviewer": "codex",
+  "consensus_engine": "legacy",
+  "session_model": "sonnet",
+  "rework_cap": 2,
+  "lane": "full",
+  "lane_reason": "design",
+  "lane_effective": "full",
+  "catchup_probe": {
+    "batch_id": "202612281027",
+    "gh": "ok",
+    "engram": "ok",
+    "checked_at": "2026-12-28T09:27:31Z"
+  },
+  "tasks_total": 0,
+  "qwen_preflight": {
+    "batch_id": "202612281027",
+    "verdict": "endpoint_unreachable",
+    "detail": "no llama-server responding",
+    "checked_at": "2026-12-28T09:35:00Z"
+  },
+  "codex_probe": {
+    "batch_id": "202612281027",
+    "verdict": "unhealthy",
+    "backend": "codex",
+    "detail": "nested sandbox: sandbox_apply not permitted, probe file not written",
+    "hook_doctor": "stale: protect_config.py block-suppression-markers.py gateguard-fact-force.py validate_commit_msg.py block_working_document_redirects.py _common.py",
+    "checked_at": "2026-12-28T09:29:40Z"
+  },
+  "tasks_completed": 0,
+  "cycle": 1,
+  "applied_review_batches": [
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00038-correct-release-notes-before-release-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00038-correct-release-notes-before-release-v1-review-1.md::tail-sweep",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00039-use-real-window-and-one-budget-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00039-use-real-window-and-one-budget-v1-review-1.md::tail-sweep",
+    "/Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/reviews/00041-share-one-hook-command-reader-v1-review-1.md::decision-gate"
+  ],
+  "phases_completed": [],
+  "replan_count": 0,
+  "contract_card": "step: PRD 00041 stalled (cap_regression) after review cycle 2 of 2 and moved to prds/hold/; 8 triage stubs 00051 to 00058 minted in hold/ | invariants: do not push from the loop; do not select anything from hold/; the 00041 commits stay on master, reverting them is a human decision; every backlog PRD (00042 to 00050) has an eligibility test that needs 00040, 00041 or 00042 in done/, and 00040 and 00041 are in hold/, so expect no eligible PRD; sonnet-run.sh cannot log in, codex works only with an inlined prompt, carl and qwen are unavailable | next: build gate Phase 0, PRD selection",
+  "loop_entry": {
+    "entered_by": "loop",
+    "prd": null,
+    "result": {
+      "stop": "drained",
+      "detail": "no selectable PRD in wip/ or backlog/",
+      "prd": null,
+      "source": null,
+      "parked": null,
+      "custody_pending": 0,
+      "lane_effective": null,
+      "catchup": null,
+      "design": null,
+      "resume_target": "build: catchup then planning",
+      "batch": null
+    }
+  }
+}

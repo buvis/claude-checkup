@@ -1,0 +1,22 @@
+Done. agoge run on claude-checkup (`master` at `5d6a553`): 24 findings, 3 HIGH, 9 MEDIUM, 12 LOW, all observed by running the product.
+
+The three HIGH findings:
+- A user-level hook that uses `$CLAUDE_PROJECT_DIR` is called dead, with advice to remove it, when you audit from a project without that script.
+- The config audit silently skips hook scripts it doesn't read, and can still report "clean".
+- Common download-and-run variants such as `| sudo bash` or `bash <(curl ...)` in SessionStart hooks pass as clean.
+
+Also worth fixing before release: the test suite does not collect on Python 3.9, and one changelog line about malformed hooks is false.
+
+**The integrity check failed, so no tests were authored.** While the lanes ran, your other autopilot loop committed `5f86b4e` on the `feature/00029-...` branch. The report lists a restore command, as the skill requires. Don't run it, because it would drop that loop's commit.
+
+**Other limits**
+- Model-written steps were not run.
+- The playbooks and contracts I sent the lanes were lightly condensed, not pasted word for word.
+- One security probe used about 17 GB of memory per run before it timed out.
+- The report, its JSON sidecar and the refreshed agoge profile are uncommitted.
+
+Report: `docs/dev/project-management/audit-results/agoge-2026-12-28.md`
+
+**Call to action**
+
+Required: you decide which findings become PRDs. Run `/run-agoge --resume /Users/bob/git/src/github.com/buvis/claude-checkup/docs/dev/project-management/audit-results/agoge-2026-12-28.md`

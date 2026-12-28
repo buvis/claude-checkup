@@ -1,0 +1,38 @@
+{
+  "fixture": "claude-checkup",
+  "authorization": {"route": "invocation", "source": "autoclaude-drain"},
+  "target_integrity": {
+    "status": "changed",
+    "violations": [
+      {"phase": "lanes", "kind": "ref", "ref": "refs/heads/feature/00029-fix-tombstone-candidates-in-nested-commands", "before": "0255f9338c86178fd6bfcd28d02439c6d2d8efcc", "after": "5f86b4e720564736aec79526ead5609f08095148", "commit": {"author": "Agent ran by Tomáš Bouška <tomas@buvis.net>", "committer": "autopilot-loop/202612281258 <tomas@buvis.net>", "date": "2026-12-28T14:39:17+01:00", "subject": "test(audit-tombstones): add tests for the fix manifest (task 7)"}, "reflog": "autopilot-loop/202612281258 <tomas@buvis.net> | commit: test(audit-tombstones): add tests for the fix manifest (task 7)", "restore": "git -C /Users/bob/git/src/github.com/buvis/claude-checkup update-ref refs/heads/feature/00029-fix-tombstone-candidates-in-nested-commands 0255f9338c86178fd6bfcd28d02439c6d2d8efcc 5f86b4e720564736aec79526ead5609f08095148"},
+      {"phase": "lanes", "kind": "worktree-head", "path": "/Users/bob/git/src/worktrees/claude-checkup/feature-00029-fix-tombstone-candidates-in-nested-commands", "before": "HEAD 0255f9338c86178fd6bfcd28d02439c6d2d8efcc\nbranch refs/heads/feature/00029-fix-tombstone-candidates-in-nested-commands\n", "after": "HEAD 5f86b4e720564736aec79526ead5609f08095148\nbranch refs/heads/feature/00029-fix-tombstone-candidates-in-nested-commands\n"}
+    ],
+    "touched": []
+  },
+  "findings": [
+    {"domain": "journey", "severity": "HIGH", "status": "verified", "title": "A user-level $CLAUDE_PROJECT_DIR hook is called dead, with advice to remove it, when audited from another project", "paths": ["lib/hook_commands.py", "skills/audit-config/scripts/checks_hooks.py", "skills/audit-references/scripts/references.py"], "lanes": ["walter"]},
+    {"domain": "security", "severity": "HIGH", "status": "verified", "title": "Hook scripts the config audit does not read are dropped silently and the audit says clean", "paths": ["lib/hook_commands.py", "skills/audit-config/scripts/checks_hooks.py", "skills/audit-config/SKILL.md"], "lanes": ["walter", "trudy"]},
+    {"domain": "security", "severity": "HIGH", "status": "verified", "title": "Common download-and-run SessionStart hook variants are reported clean", "paths": ["skills/audit-config/scripts/checks_hooks.py"], "lanes": ["trudy"]},
+    {"domain": "integration", "severity": "MEDIUM", "status": "verified", "title": "Skill listing check stays silent while Claude Code drops skill descriptions", "paths": ["lib/skill_listing.py", "lib/frontmatter.py", "skills/audit-authoring/scripts/check_authoring.py"], "lanes": ["heidi"]},
+    {"domain": "integration", "severity": "MEDIUM", "status": "verified", "title": "Context window is wrong for several model names the client accepts", "paths": ["lib/context_window.py", "CHANGELOG.md"], "lanes": ["walter", "heidi"]},
+    {"domain": "integration", "severity": "MEDIUM", "status": "verified", "title": "Shell ANTHROPIC_MODEL wins in the audit while the client uses the settings env value", "paths": ["lib/context_window.py"], "lanes": ["heidi"]},
+    {"domain": "integration", "severity": "MEDIUM", "status": "verified", "title": "Malformed hook entries are ignored and the config audit reports clean", "paths": ["skills/audit-config/scripts/checks_hooks.py"], "lanes": ["heidi"]},
+    {"domain": "journey", "severity": "MEDIUM", "status": "verified", "title": "Working hooks using command substitution are reported not found at an invented path", "paths": ["lib/hook_commands.py"], "lanes": ["walter"]},
+    {"domain": "journey", "severity": "MEDIUM", "status": "verified", "title": "A non-.sh hook without the execute bit passes both audits although it never runs", "paths": ["skills/audit-config/scripts/checks_hooks.py"], "lanes": ["walter"]},
+    {"domain": "release", "severity": "MEDIUM", "status": "verified", "title": "Test suite does not collect on Python 3.9, the stated minimum", "paths": ["skills/audit-context/scripts/test_audit_context.py", ".github/workflows/test.yml"], "lanes": ["wendy"]},
+    {"domain": "release", "severity": "MEDIUM", "status": "verified", "title": "Changelog omits that download-and-run hooks are reported only for SessionStart", "paths": ["CHANGELOG.md", "skills/audit-config/scripts/checks_hooks.py"], "lanes": ["wendy"]},
+    {"domain": "security", "severity": "MEDIUM", "status": "verified", "title": "A project settings link to /dev/zero makes the tombstones audit take about 17 GB", "paths": ["skills/audit-tombstones/scripts/tombstones.py"], "lanes": ["trudy"]},
+    {"domain": "integration", "severity": "LOW", "status": "verified", "title": "A folder or pipe named *.sh is called not found although the changelog says folders no longer are", "paths": ["skills/audit-config/scripts/checks_hooks.py", "CHANGELOG.md"], "lanes": ["heidi", "wendy"]},
+    {"domain": "integration", "severity": "LOW", "status": "verified", "title": "Audit and client disagree on which settings files are usable", "paths": ["skills/audit-context/scripts/audit_context.py", "lib/context_window.py"], "lanes": ["heidi"]},
+    {"domain": "release", "severity": "LOW", "status": "verified", "title": "A plain-text plugin install record is still skipped silently", "paths": ["lib/plugins.py", "skills/audit-config/scripts/checks_security.py", "CHANGELOG.md"], "lanes": ["wendy"]},
+    {"domain": "journey", "severity": "LOW", "status": "verified", "title": "A working hook run through an interpreter is HIGH not executable", "paths": ["skills/audit-config/scripts/checks_hooks.py"], "lanes": ["walter", "trudy"]},
+    {"domain": "journey", "severity": "LOW", "status": "verified", "title": "A PreToolUse hook is called slow because of letters in its file name", "paths": ["skills/audit-config/scripts/checks_hooks.py"], "lanes": ["walter"]},
+    {"domain": "release", "severity": "LOW", "status": "verified", "title": "Changelog lists a fix for an audit that 0.2.2 did not ship", "paths": ["CHANGELOG.md"], "lanes": ["wendy"]},
+    {"domain": "release", "severity": "LOW", "status": "verified", "title": "Changelog claims a bracket or quote skip fault that 0.2.2 did not have", "paths": ["CHANGELOG.md"], "lanes": ["wendy"]},
+    {"domain": "performance", "severity": "LOW", "status": "verified", "title": "One long word in a hook command stalls the config audit", "paths": ["lib/hook_commands.py", "skills/audit-config/scripts/checks_hooks.py"], "lanes": ["peggy"]},
+    {"domain": "performance", "severity": "LOW", "status": "verified", "title": "A long line with many curl words or spaces stalls the config audit", "paths": ["skills/audit-config/scripts/checks_hooks.py"], "lanes": ["peggy"]},
+    {"domain": "performance", "severity": "LOW", "status": "verified", "title": "Hooks sharing one script get it re-scanned and findings duplicated", "paths": ["skills/audit-config/scripts/checks_hooks.py"], "lanes": ["peggy"]},
+    {"domain": "performance", "severity": "LOW", "status": "verified", "title": "A very large quoted skill description takes about 500 MB in the authoring audit", "paths": ["lib/frontmatter.py"], "lanes": ["peggy"]},
+    {"domain": "security", "severity": "LOW", "status": "verified", "title": "Text from project settings reaches the report with newlines and no length limit", "paths": ["lib/context_window.py", "skills/audit-context/scripts/audit_context.py", "skills/audit-config/scripts/checks_hooks.py"], "lanes": ["trudy", "peggy"]}
+  ]
+}
