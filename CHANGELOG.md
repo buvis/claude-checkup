@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-tombstones**: see which components you retired are still on disk or still registered in Claude Code settings, oldest retirement first, each with its age and successor; a check that could not finish is reported, and nothing is changed.
 - **audit-claude-config**: the full audit now also runs audit-tombstones.
 - **audit-references**: see which hook scripts, MCP matchers, `Skill()` permissions, enabled plugins and skill dependencies in your Claude Code config point at something that no longer exists; a pointer it cannot check is listed as "could not verify", and nothing is changed.
+- **fix-findings**: `fix_findings.py --plan <manifest>` shows which hook files and skills of a fix manifest can move to the trash folder, and lists every other action under "apply by hand" with its reason; nothing is changed.
 
 ### Changed
 

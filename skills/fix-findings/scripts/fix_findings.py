@@ -1,21 +1,31 @@
 #!/usr/bin/env python3
-"""Parse a fix manifest and tell the narrowing actions from the widening ones."""
+"""Plan the moves of a fix manifest: only a clear one counts, the rest is by hand."""
 
 from __future__ import annotations
 
+import argparse
+import itertools
 import json
 import os
+import stat
 import sys
+from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import datetime, timezone
+from fnmatch import fnmatchcase
 from pathlib import Path
 
-_LIB = Path(__file__).resolve().parents[3] / "lib"
-if not _LIB.is_dir():
-    sys.exit(f"claude-checkup: shared modules not found at {_LIB}")
-if str(_LIB) not in sys.path:
-    sys.path.insert(0, str(_LIB))
+_SKILLS = Path(__file__).resolve().parents[2]
+for _entry in (_SKILLS.parent / "lib", _SKILLS / "audit-tombstones" / "scripts"):
+    if not _entry.is_dir():
+        sys.exit(f"claude-checkup: shared modules not found at {_entry}")
+    if str(_entry) not in sys.path:
+        sys.path.insert(0, str(_entry))
 
+from claude_paths import config_dir
 from frontmatter import DOCUMENT, typed_fields
+from tombstones import (MAX_BYTES, is_unclear, known_dirs, read_limited,
+                        resolved_registrations, settings_commands)
 
 NARROWING, WIDENING = "narrowing", "widening"
 ACTIONS = ("trash-path", "remove-settings-entry", "add-permission",
@@ -24,7 +34,20 @@ TRASH_FOLDERS = ("hooks", "skills")
 TRASH_ROOT = "_checkup_trash"
 JOURNAL = "checkup-undo-log.md"
 SETTINGS_NAMES = ("settings.json", "settings.local.json")
+MAX_ENTRIES = 5000  # directory entries examined in one search
 MAX_LINKS = 40  # links followed for one path
+MAX_LISTED = 10  # files that one reason lists
+SEARCH_FOLDERS = ("hooks", "agents", "commands")
+# Logs and tool caches name everything and load nothing.
+SEARCH_SKIP = ("__pycache__", ".*_cache", "*.log", "*-cache.json")
+FOLDER_COMMANDS = ("cd", "pushd", "popd", "chdir")
+FOLDER_OPTIONS = ("-C", "--chdir", "--directory", "--cwd")
+NOTHING = "nothing to do"
+NOT_CHECKED = (
+    "not checked: other projects and other .claude folders, managed settings, plugins, "
+    "MCP servers, scripts outside the hooks folders, other files of a skill, instruction "
+    "files, built-in items of the same name, logs and caches, files that a script loads "
+    "without naming them")
 
 
 class ManifestError(Exception):
@@ -35,11 +58,34 @@ class Blocked(Exception):
     """An executed step failed: the run stops."""
 
 
+class _CannotSearch(Exception):
+    """A path that can need the target cannot be searched; the text names the path."""
+
+
 @dataclass(frozen=True)
 class Action:
     action: str
     target: object
     source_finding: str
+
+
+@dataclass(frozen=True)
+class _Run:
+    """What stays the same for every action of one run."""
+
+    actions: list[Action]
+    config: Path
+    project_dir: Path
+    run_id: str
+
+
+@dataclass(frozen=True)
+class _Entry:
+    """One path of the search set; `name` is the name that it loads under."""
+
+    path: str
+    name: str
+    kind: str  # "file", "definition", "settings", or "link" (only its trail counts)
 
 
 # --- manifest ---------------------------------------------------------------
@@ -187,3 +233,311 @@ def journal_line(run_id: str, source: str, destination: str) -> str:
 def names_trash_path(line: str, destination: str) -> bool:
     """Tell whether a tool line or a hand-written line names exactly this destination."""
     return f'"{destination}"' in line or f" -> {destination} | " in line
+
+
+def _journal_problem(this: _Run) -> str | None:
+    """Tell why the journal cannot take, and give back, the lines of all moves."""
+    journal = f"{this.config}/{JOURNAL}"
+    data = b""
+    try:
+        if is_present(journal):
+            state = os.lstat(journal)
+            if not stat.S_ISREG(state.st_mode) or state.st_nlink != 1:
+                return f"the journal is not a plain file with one name: {json.dumps(journal)}"
+            data = read_limited(Path(journal))
+    except OSError as error:
+        return f"cannot read the journal: {_error_text(error)}"
+    size = len(data) + (1 if data and not data.endswith(b"\n") else 0)
+    for action in this.actions:
+        if action.action == "trash-path" and _has_form(action.target, this.config):
+            destination = trash_path(this.config, this.run_id, action.target)
+            size += len(journal_line(this.run_id, action.target, destination).encode()) + 1
+    if size > MAX_BYTES:
+        return f"the journal has no room for this run: {json.dumps(journal)}"
+    return None
+
+
+# --- checks 1 to 3: the target and its trash path ---------------------------
+
+
+def _is_unsafe(text: str) -> bool:
+    """Tell whether a path cannot stand in a journal line and its undo command."""
+    return not text.isprintable() or any(char in text for char in '|"$>`\\')
+
+
+def _has_form(target: str, config: Path) -> bool:
+    """Tell whether a target is written exactly as `<config>/<folder>/<name>`."""
+    parent, _, name = target.rpartition("/")
+    return (parent in [f"{config}/{folder}" for folder in TRASH_FOLDERS]
+            and name.isascii() and name not in ("", ".", ".."))
+
+
+def _kind(path: str) -> int | None:
+    """Return the file type of a path, not of what it links to; None when absent."""
+    return stat.S_IFMT(os.lstat(path).st_mode) if is_present(path) else None
+
+
+def _check_place(target: str, config: Path) -> str | None:
+    if _is_unsafe(target):
+        return "unsafe character in the path"
+    if not _has_form(target, config) or _kind(os.path.dirname(target)) != stat.S_IFDIR:
+        return "not a hook file in hooks/ or a skill in skills/"
+    return None
+
+
+def _check_kind(target: str) -> str | None:
+    parent, name = os.path.split(target)
+    if os.path.basename(parent) == "hooks":
+        return None if os.path.isfile(target) else "not a plain hook file"
+    definition = f"{target}/SKILL.md"
+    # With `.claude-plugin`, the folder loads as a plugin with its own hooks.
+    if (not os.path.isdir(target) or _kind(definition) != stat.S_IFREG
+            or is_present(f"{target}/.claude-plugin")):
+        return "not a plain skill folder"
+    keys = definition_keys(read_limited(Path(definition)).decode("utf-8", "ignore"))
+    if not keys or keys.get("name", name) != name:
+        return "not a plain skill: its frontmatter has hooks, another name or no readable keys"
+    return None
+
+
+def _check_trash(target: str, this: _Run) -> str | None:
+    """One trash path has one journal line, ever."""
+    destination = trash_path(this.config, this.run_id, target)
+    journal = this.config / JOURNAL
+    lines = read_limited(journal).decode("utf-8", "ignore") if is_present(str(journal)) else ""
+    if is_present(destination) or names_trash_path(lines.casefold(), destination.casefold()):
+        return f"the trash path is taken or was used before: {destination}"
+    for folder in list(Path(destination).parents)[:3]:
+        if _kind(str(folder)) not in (None, stat.S_IFDIR):
+            return f"the trash path leads through something that is no real folder: {folder}"
+    return None
+
+
+# --- checks 4 to 7: settings files and live commands ------------------------
+
+
+def _check_settings(this: _Run, real: str) -> str | None:
+    """Check the settings files, then each live command; `real` is the target path."""
+    commands, findings = settings_commands(this.config, this.project_dir)
+    if findings:
+        return f"a settings file cannot be read whole: {findings[0].title.partition(': ')[2]}"
+    active = [str(folder / name) for folder in (this.config, this.project_dir / ".claude")
+              for name in SETTINGS_NAMES]
+    for action in this.actions:
+        if isinstance(action.target, dict) and action.target.get("file", active[0]) not in active:
+            file = action.target["file"]
+            shown = file if isinstance(file, str) else "a file that is not named by a text"
+            return f"run this from the project of {shown}"
+    dirs = known_dirs(this.config, this.project_dir)
+    live = []
+    for command in commands:
+        file, event, text, args = command
+        [(_, _, candidates)], too_long = resolved_registrations([command], dirs)
+        if too_long or is_unclear(text, args) or _hides_folder(candidates, this.project_dir):
+            return f"cannot tell what a command runs: {file} ({event})"
+        live.append((file, event, candidates))
+    for file, event, candidates in live:
+        if any(_reaches(candidate, real, this.project_dir) for candidate in candidates):
+            return f"a command needs it: {file} ({event})"
+    return None
+
+
+def _hides_folder(candidates: set[str], project_dir: Path) -> bool:
+    """Tell whether a command can run in a folder that is not the project."""
+    return any(
+        candidate in FOLDER_COMMANDS or candidate.startswith(FOLDER_OPTIONS)
+        or ("/" in candidate and not candidate.startswith("/")
+            and not is_present(f"{project_dir}/{candidate}"))
+        for candidate in candidates)
+
+
+def _reaches(candidate: str, real: str, project_dir: Path) -> bool:
+    """Tell whether a candidate names the target, its folder, or a path to one of them."""
+    folder, name = real.casefold().split("/")[-2:]
+    text = candidate.casefold()
+    if Path(name).stem in text or text.rsplit("/", 1)[-1] == folder:
+        return True
+    # Hooks run in the project folder; `join` keeps an absolute candidate as it is.
+    steps = [step.casefold() for step in trail(os.path.join(project_dir, candidate))]
+    return real.casefold() in steps or real.casefold().startswith(f"{steps[-1].rstrip('/')}/")
+
+
+# --- check 8: other files ---------------------------------------------------
+
+
+def _children(folder: str, left_out: list[str], count: Iterator[int]) -> list[os.DirEntry]:
+    """Return the entries of a folder that can load something; all of them count."""
+    children = []
+    with os.scandir(folder) as items:
+        for item in items:
+            if next(count) > MAX_ENTRIES:
+                raise _CannotSearch(f"{folder}: more than {MAX_ENTRIES} entries in all")
+            if item.path not in left_out and not any(
+                    fnmatchcase(item.name, pattern) for pattern in SEARCH_SKIP):
+                children.append(item)
+    return sorted(children, key=lambda item: item.name)
+
+
+def _search_set(this: _Run, left_out: list[str]) -> Iterator[_Entry]:
+    """Yield each file that can name the target, and each link directly in `skills`."""
+    count = itertools.count(1)
+    # One real folder is searched once, under the name of the config dir.
+    roots = {trail(str(folder))[-1]: str(folder)
+             for folder in (this.project_dir / ".claude", this.config)}
+    for root in roots.values():
+        pending = [f"{root}/{name}" for name in SEARCH_FOLDERS if is_present(f"{root}/{name}")]
+        while pending:
+            folder = pending.pop()
+            for item in _children(folder, left_out, count):
+                if item.is_dir(follow_symlinks=False):
+                    pending.append(item.path)
+                    continue
+                is_definition = (item.name.casefold().endswith(".md")
+                                 and not folder.startswith(f"{root}/hooks"))
+                yield _Entry(item.path, item.name, "definition" if is_definition else "file")
+        skills = f"{root}/skills"
+        for item in _children(skills, left_out, count) if is_present(skills) else ():
+            if item.is_symlink():
+                yield _Entry(item.path, item.name, "link")
+            if is_present(f"{item.path}/SKILL.md"):
+                yield _Entry(f"{item.path}/SKILL.md", item.name, "definition")
+        for name in SETTINGS_NAMES:
+            if is_present(f"{root}/{name}"):
+                yield _Entry(f"{root}/{name}", name, "settings")
+
+
+def _searched_text(entry: _Entry) -> str:
+    """Return the text of a file, read through its links, for a search for a name."""
+    try:
+        text = read_limited(Path(entry.path)).decode("utf-8", "ignore")
+    except OSError as error:
+        # `read_limited` gives no errno for a file that is not regular or too large.
+        if error.errno and not isinstance(error, (FileNotFoundError, NotADirectoryError)):
+            raise
+        raise _CannotSearch(entry.path) from error
+    if entry.kind == "definition" and definition_keys(text) is None:
+        raise _CannotSearch(f"{entry.path}: its frontmatter has hooks or is not readable")
+    if entry.kind == "settings":
+        # The second text has no escaped names.
+        text += json.dumps(json.loads(text), ensure_ascii=False)
+    return text
+
+
+def _check_files(this: _Run, real: str, left_out: list[str]) -> str | None:
+    stem = Path(real).stem.casefold()
+    needed_by = []
+    for entry in _search_set(this, left_out):
+        if (real.casefold() in [step.casefold() for step in trail(entry.path)]
+                or (entry.kind != "link"
+                    and (Path(entry.name).stem.casefold() == stem
+                         or stem in _searched_text(entry).casefold()))):
+            needed_by.append(entry.path)
+    if not needed_by:
+        return None
+    more = f" ({len(needed_by)} files in all)" if len(needed_by) > MAX_LISTED else ""
+    return f"other files need it: {', '.join(needed_by[:MAX_LISTED])}{more}"
+
+
+# --- run --------------------------------------------------------------------
+
+
+def _error_text(error: Exception) -> str:
+    """Return the class and the system text only: the message can hold a command."""
+    strerror = getattr(error, "strerror", None)
+    return type(error).__name__ + (f": {strerror}" if strerror else "")
+
+
+def _decide(action: Action, this: _Run, moved: list[str]) -> str | None:
+    """Return None for a clear move, NOTHING, or the reason why it is by hand."""
+    if classify(action.action, action.target) == WIDENING:
+        return "not a narrowing action"
+    if action.action != "trash-path":
+        return "settings files are edited by hand"
+    target = action.target
+    try:
+        problem = _check_place(target, this.config)
+        if problem:
+            return problem
+        if target.casefold() in [path.casefold() for path in moved] or not is_present(target):
+            return NOTHING
+        real = "/".join([trail(str(this.config))[-1], *target.split("/")[-2:]])
+        return (_check_kind(target) or _check_trash(target, this)
+                or _check_settings(this, real) or _check_files(this, real, [target, *moved]))
+    except _CannotSearch as error:
+        return f"cannot search {error}"
+    except (OSError, ValueError, RecursionError) as error:
+        return f"a check failed: {_error_text(error)}"
+
+
+def _shown(target: object) -> str:
+    """Return a target for the output; an object shows only the fields known to be safe."""
+    if not isinstance(target, dict):
+        return json.dumps(target)
+    known = {key: target[key] for key in ("file", "event", "allow")
+             if isinstance(target.get(key), str)}
+    return json.dumps(known) + (", other fields not shown" if len(known) < len(target) else "")
+
+
+def _stop(problem: str, code: int) -> int:
+    print(f"error: {problem}", file=sys.stderr)
+    return code
+
+
+def run(actions: list[Action], config: Path, project_dir: Path, now: datetime,
+        execute: bool) -> int:
+    """Decide and report each action in manifest order; return the exit code."""
+    run_id = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    this = _Run(actions, config, project_dir, run_id)
+    if settings_lead_inside(config, project_dir):
+        return _stop("a settings file leads into a folder that this tool changes", 1)
+    problem = _journal_problem(this)
+    if problem:
+        return _stop(problem, 1)
+    moved, by_hand, nothing = [], [], 0
+    for action in actions:
+        shown = _shown(action.target)
+        print(f"{classify(action.action, action.target)} {action.action} {shown} "
+              f"({json.dumps(action.source_finding)})")
+        reason = _decide(action, this, moved)
+        if reason is None:
+            moved.append(action.target)
+        elif reason == NOTHING:
+            nothing += 1
+        else:
+            by_hand.append(f"- {action.action} {shown}: {json.dumps(reason)}")
+    if by_hand:
+        print("apply by hand:", *by_hand, sep="\n")
+    print(NOT_CHECKED)
+    print(f"would apply {len(moved)}, nothing to do {nothing}, by hand {len(by_hand)}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--plan", type=Path, required=True, metavar="MANIFEST",
+                        help="show what would be done; nothing on disk changes")
+    parser.add_argument("--config-dir", type=Path, default=config_dir(),
+                        help="Claude config dir (default: %(default)s)")
+    parser.add_argument("--project-dir", type=Path, default=Path(),
+                        help="project folder (default: the current folder)")
+    options = parser.parse_args(argv)
+    folders = (options.config_dir, options.project_dir)
+    # Behind a link, `..` is another folder than `abspath` gives.
+    if any(".." in folder.parts for folder in folders):
+        return _stop("the config dir and the project dir must not hold a `..` segment", 2)
+    config, project_dir = (Path(os.path.abspath(folder)) for folder in folders)
+    if _is_unsafe(str(config)):
+        return _stop(f"unsafe character in the config dir: {json.dumps(str(config))}", 2)
+    if not os.path.isdir(config):
+        return _stop(f"no config dir at {json.dumps(str(config))}", 2)
+    try:
+        actions = parse_manifest(read_limited(options.plan).decode("utf-8"))
+    except ManifestError as error:
+        return _stop(str(error), 2)
+    except (OSError, ValueError) as error:
+        return _stop(f"cannot read the manifest: {_error_text(error)}", 2)
+    return run(actions, config, project_dir, datetime.now(timezone.utc), execute=False)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
