@@ -9,6 +9,8 @@ severity: high
 
 # Triage: PRD hand-off steps 3-4 will fail the central repo CI (buvis/claude-plugins)....
 
+> Closed 2026-12-27 (attended triage, no PRD): the finding is right, but the change belongs to `buvis/claude-plugins`, and a PRD of this repo cannot change another repo. The step "Let the claude-plugins validator accept the git-subdir source" of `docs/dev/project-management/plans/next-master.md` owns it and holds the exact change. It must be done before hand-off step 3 of PRD 00021.
+
 ## Problem
 
 Deferred finding with no PRD owner when this stub was minted: batch `202612271510`, ledger `deferred/202612271510-deferred.json`, type `deferred_decision`, cycle `2`, consensus `1/3`, raised against `00021-exclude-dev-files-from-plugin-payload-v1.md`.
