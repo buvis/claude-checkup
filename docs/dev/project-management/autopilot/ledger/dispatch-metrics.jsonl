@@ -1111,3 +1111,17 @@
 {"id":"f09025a6","kind":"pat","task":"1","queued_at":1798459712,"prompt_bytes":24232}
 {"id":"f09025a6","ended_at":1798459747,"elapsed_s":35,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1798459773,"phase":"build","prd":"00017-add-fix-findings-apply-layer-v1.md"}
+{"kind":"handoff","site":"build","edge":"resume","at":1798459781,"phase":"build","prd":"00017-add-fix-findings-apply-layer-v1.md"}
+{"id":"bb0ba756","kind":"tess","task":"2","queued_at":1798459900,"prompt_bytes":22019}
+{"id":"bb0ba756","ended_at":1798460051,"elapsed_s":151,"outcome":"ok","detail":null}
+{"id":"8f9920b5","kind":"devon","task":"2","queued_at":1798460059,"prompt_bytes":14157}
+{"id":"8f9920b5","ended_at":1798460173,"elapsed_s":114,"outcome":"ok","detail":null}
+{"id":"5bcd5de4","kind":"tess","task":"2","queued_at":1798460186,"prompt_bytes":12793}
+{"id":"5bcd5de4","ended_at":1798460260,"elapsed_s":74,"outcome":"ok","detail":null}
+{"id":"5f68fde0","kind":"ivan","task":"2","queued_at":1798460268,"prompt_bytes":30733}
+{"id":"5f68fde0","ended_at":1798460310,"elapsed_s":42,"outcome":"ok","detail":null}
+{"id":"1d195a4d","kind":"deslop","task":"2","queued_at":1798460320,"prompt_bytes":15649}
+{"id":"1d195a4d","ended_at":1798460387,"elapsed_s":67,"outcome":"ok","detail":null}
+{"id":"6dbc973b","kind":"pat","task":"2","queued_at":1798460390,"prompt_bytes":32160}
+{"id":"6dbc973b","ended_at":1798460435,"elapsed_s":45,"outcome":"ok","detail":null}
+{"kind":"handoff","site":"build","edge":"leave","at":1798460470,"phase":"build","prd":"00017-add-fix-findings-apply-layer-v1.md"}
