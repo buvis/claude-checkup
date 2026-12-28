@@ -67,6 +67,8 @@ Do not read green as more than it is. These are not scanned:
 - other command-valued keys such as `apiKeyHelper`
 - relative hook commands
 - commands that build a path at run time
+- a path inside a list, such as `PATH=/gone/tool:/usr/bin`
+- a path joined to a short option, such as `-f/gone/tool`
 
 Two limits of the settings check:
 
