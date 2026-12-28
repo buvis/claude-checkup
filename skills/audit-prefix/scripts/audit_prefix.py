@@ -21,8 +21,9 @@ if str(_LIB) not in sys.path:
 
 from claude_paths import config_dir, iter_jsonl_numbered
 from findings import Finding, to_dict
+from tokens import BOOT_PREFIX_BUDGET
 
-DEFAULT_BUDGET = 50_000
+DEFAULT_BUDGET = BOOT_PREFIX_BUDGET
 ERROR_TAIL = 2000
 USAGE_KEYS = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
 PROBE_NOTE = "Measured from a fresh probe session; the probe costs one API call."

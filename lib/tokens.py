@@ -9,6 +9,7 @@ WORD_TO_TOKEN = 1.3  # prose tokenizes ~1.3 tokens per word
 CHARS_PER_TOKEN = 4  # code/JSON tokenizes ~4 chars per token
 MCP_TOOL_NAME_TOKENS = 50  # a deferred tool name string in the listing
 MCP_TOOL_SCHEMA_TOKENS = 500  # a full tool schema fetched on demand
+BOOT_PREFIX_BUDGET = 50_000  # default limit for the context a session boots with
 
 
 def prose_tokens(word_count: int) -> int:

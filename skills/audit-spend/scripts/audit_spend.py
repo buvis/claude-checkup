@@ -21,6 +21,7 @@ if str(_LIB) not in sys.path:
 
 from claude_paths import config_dir, parse_iso, walk_transcripts
 from findings import SEVERITIES, Finding, sort_findings, to_dict
+from tokens import BOOT_PREFIX_BUDGET
 
 # Token class -> transcript usage field.
 USAGE_FIELDS = {
@@ -32,7 +33,7 @@ USAGE_FIELDS = {
 # Relative Opus-weighted cost per token; yields shares, not dollars.
 WEIGHTS = {"input": 15, "output": 75, "cache_read": 1.5, "cache_write": 18.75}
 DEFAULT_DAYS = 14
-DEFAULT_BUDGET_PREFIX = 50_000
+DEFAULT_BUDGET_PREFIX = BOOT_PREFIX_BUDGET
 SESSION_SHARE_LIMIT = 0.05
 TOP_TIER_LIMIT = 0.60
 TOP_TIER_MARKERS = ("opus", "fable")
