@@ -329,6 +329,84 @@ def test_path_that_stdout_cannot_encode_stays_exact_in_the_manifest(env):
         _move(old, "pid\u00e4sh: dead since 2026-07-13")]
 
 
+# --- --manifest with a check that could not finish ----------------------------
+
+
+def _partial_manifest(env, capsys) -> tuple[list[dict], list[str]]:
+    """(actions, stderr lines) of a --manifest call that exits 0."""
+    code = tombstones.main([*_argv(env), "--manifest"])
+    out, err = capsys.readouterr()
+    assert code == 0
+    return json.loads(out)["actions"], err.splitlines()
+
+
+def test_manifest_flag_names_a_settings_file_it_cannot_read(env, capsys):
+    old = _file(env.hooks / "old.py")
+    settings = _settings(env.cfg / "settings.json", {"Stop": [_hook(f"python3 {old}")]})
+    broken = _file(env.project / ".claude/settings.local.json")
+    _register(env, _entry(old))
+
+    actions, lines = _partial_manifest(env, capsys)
+
+    assert actions == [_removal(settings, "Stop", old), _move(old)]
+    assert lines == [f"audit-tombstones: tombstone check incomplete: cannot read {broken}"]
+
+
+def test_manifest_flag_names_a_too_long_command_once_and_without_its_text(env, capsys):
+    old = _file(env.hooks / "old.py")
+    long = f"TOKEN=s3cr3t python3 {old} " + "x" * tombstones.MAX_COMMAND
+    settings = _settings(env.cfg / "settings.json",
+                         {"Stop": [_hook(long), _hook(f"{long} --again")]})
+    _register(env, _entry(old))
+
+    actions, lines = _partial_manifest(env, capsys)
+
+    assert actions == [_removal(settings, "Stop", old), _move(old)]
+    assert lines == ["audit-tombstones: tombstone check incomplete: "
+                     f"command too long in {settings} (Stop)"]
+
+
+@pytest.mark.parametrize("limit, suffix, problem, kept", [
+    ("MAX_ENTRIES", "*.none", "search budget exhausted", 0),
+    ("MAX_MATCHES", "*.sh", "more than 1 matches", 1),
+])
+def test_manifest_flag_names_a_stopped_search_once_for_two_tombstones(
+        env, monkeypatch, capsys, limit, suffix, problem, kept):
+    old = _file(env.hooks / "old.py")
+    matches = {str(_file(env.hooks / name)) for name in ("a.sh", "b.sh")}
+    for number in range(30):
+        _file(env.hooks / f"filler-{number}.txt")
+    raw = f"$CLAUDE_CONFIG_DIR/hooks/{suffix}"
+    _register(env, _entry(raw, name="zeta"), _entry(raw, name="alpha"), _entry(old))
+    # Enough entries for the literal path, too few for the wildcard search.
+    value = len(old.parts) + 5 if limit == "MAX_ENTRIES" else 1
+    monkeypatch.setattr(tombstones, limit, value)
+
+    actions, lines = _partial_manifest(env, capsys)
+
+    assert _move(old) in actions
+    others = [action for action in actions if action != _move(old)]
+    assert len(others) == 2 * kept
+    assert len({action["target"] for action in others}) == kept
+    assert {action["target"] for action in others} <= matches
+    assert lines == [f"audit-tombstones: tombstone check incomplete: {problem}: {raw}"]
+
+
+def test_manifest_flag_names_a_malformed_entry_as_the_report_does(env, capsys):
+    old = _file(env.hooks / "old.py")
+    _register(env, _entry(old), {"name": "broken", "artifacts": [str(old)]})
+    assert tombstones.main(_argv(env)) == 0
+    shown = [line for line in capsys.readouterr().out.splitlines()
+             if "malformed tombstone #2: " in line]
+    assert len(shown) == 1
+    title = shown[0].split("] ", 1)[1].split(f" ({env.register}", 1)[0]
+
+    actions, lines = _partial_manifest(env, capsys)
+
+    assert actions == [_move(old)]
+    assert lines == [f"audit-tombstones: {title}"]
+
+
 # --- end to end with fix_findings -------------------------------------------
 
 
