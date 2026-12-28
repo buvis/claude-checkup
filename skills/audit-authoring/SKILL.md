@@ -67,8 +67,8 @@ active plugin skill. Report its findings once:
 python3 "${CLAUDE_SKILL_DIR}/scripts/check_authoring.py"
 ```
 
-The script reads only paths that start with `scripts/`, `references/`,
-`reference/`, `assets/` or a placeholder, and only the first word of each command
+The script reads only paths that start with scripts/, references/,
+reference/, assets/ or a placeholder, and only the first word of each command
 in a code line. No finding does not mean that other forms are correct.
 
 The script-failure contract in `${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`
