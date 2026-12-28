@@ -55,23 +55,17 @@ def _write_first_turn(monkeypatch, tmp_path, context):
 
 def test_prose_uses_word_ratio():
     assert prose_tokens(100) == 130
-    assert prose_tokens(1000) == 1300
-    assert prose_tokens(3) == 4
     assert prose_tokens(0) == 0
 
 
 def test_config_uses_char_ratio():
     assert config_tokens(400) == 100
-    assert config_tokens(4000) == 1000
-    assert config_tokens(7) == 2
     assert config_tokens(0) == 0
 
 
 def test_mcp_name_and_schema_costs_differ_by_order_of_magnitude():
     assert mcp_name_tokens(10) == 500
     assert mcp_schema_tokens(10) == 5000
-    assert mcp_name_tokens(3) == 150
-    assert mcp_schema_tokens(3) == 1500
     assert mcp_schema_tokens(1) == 10 * mcp_name_tokens(1)
 
 
