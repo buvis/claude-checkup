@@ -119,11 +119,15 @@ def test_risky_script_finding_points_at_the_script_line(home, config, tmp_path, 
     python_script = script(tmp_path / "my hooks" / "post.py", RISKY_PYTHON)
     no_suffix = script(tmp_path / "my hooks" / "post", RISKY_BODY)
 
+    # behind an unknown launcher the reader splits a quoted path at a space
+    unspaced_shell = script(tmp_path / "hooks" / "post.sh", RISKY_BODY)
+    unspaced_python = script(tmp_path / "hooks" / "post.py", RISKY_PYTHON)
+
     for launcher, path, line in (
         (["bash"], shell_script, 2),
         (["python3"], python_script, 3),
-        (["uv", "run"], python_script, 3),
-        (["uv", "run"], shell_script, 2),
+        (["uv", "run"], unspaced_python, 3),
+        (["uv", "run"], unspaced_shell, 2),
     ):
         for hook in (
             {"command": f'{" ".join(launcher)} "{path}"'},

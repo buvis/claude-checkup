@@ -15,7 +15,7 @@ turns its findings into a prioritized, actionable report.
 
 `audit-references` follows every config pointer (hook scripts, MCP matchers,
 Skill permissions, enabled plugins, skill dependencies). This audit also reports
-missing `.sh`/`.py` hooks, so one missing script can appear in both.
+missing hook scripts, so one missing script can appear in both.
 
 ## Step 1: Run the audit
 

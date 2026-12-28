@@ -79,6 +79,7 @@ def run(config: Path, project_dir: Path) -> dict:
     from checks_settings import check_settings
     from findings import SEVERITIES, sort_findings, to_dict
 
+    config, project_dir = config.absolute(), project_dir.absolute()
     per_file, problems, skipped = _load_settings(config, project_dir)
     g_settings, g_local, p_settings, p_local = (settings for _, settings, _ in per_file)
 
@@ -89,7 +90,7 @@ def run(config: Path, project_dir: Path) -> dict:
         if not settings:
             continue
         findings += check_permissions(settings, label, raw, deny_elsewhere=deny_elsewhere)
-        findings += check_hooks(settings, label, config, skipped)
+        findings += check_hooks(settings, label, config, skipped, project_dir)
         findings += check_settings_env(settings, label)
 
     for label, servers in iter_mcp_sources(config, project_dir, problems):
