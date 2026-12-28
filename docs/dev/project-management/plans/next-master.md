@@ -2,7 +2,7 @@
 
 Scope: the whole repository
 
-Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25 parked in `prds/hold/`.
+Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25 parked in `prds/hold/`, and the PRDs from the product checks of 2026-12-27.
 
 - [x] Decide: custody of PRD 00005
    Why: batch 202612241520 stopped PRD 00005 on a CRITICAL finding (the audits crashed on Python 3.9). Its 21 commits are on master (9675b04..f3d048b). PRD 00023 fixed the crash: the whole suite passes on Python 3.9 (2820 passed on 2026-12-27).
@@ -14,19 +14,72 @@ Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25
    Do: `git push origin master`. Then watch the run of `test.yml` with `gh run watch`.
    Check: the Python 3.9 job is green.
    Done 2026-12-27: pushed 9a0c62f..13504e9. The first run (52119141509) failed in two places. The 3.9 job could not install Python 3.9 on Ubuntu 26.04. The 3.10 job failed two tests, because the open spy of `test_audit_context.py` cannot see `Path.open` on Python 3.10. Product code was correct. Fixes: one `test(audit-context)` commit and one `ops(ci)` commit (the 3.9 job runs on ubuntu-24.04). The second run (52120336293, commit aca16ad) is green on Python 3.9, 3.10 and 3.14.
->>> - [ ] Run the backlog PRDs with the autopilot loop (waiting for the autopilot loop)
-   Wait check: `! ls docs/dev/project-management/prds/backlog/*.md && ! ls docs/dev/project-management/prds/wip/*.md`
-   Why: seven PRDs are in `prds/backlog/`. Four can run now: 00021 (one open task: merge `feature/payload-release-wiring`; the payload is built on the branch), 00029, 00031 and 00033 (fix PRDs for the review findings that stopped 00015, 00016 and 00026). 00017 opens after 00029. 00018 and 00020 open after 00033.
-   Do: start `autoclaude` in the repo root. It runs each PRD with the full review.
-   Check: `prds/backlog/` and `prds/wip/` hold no PRD. For each PRD that the loop parked, read the newest report in `autopilot/reports/`.
-   State 2026-12-27: 00020, 00021, 00029, 00031 and 00033 are done and merged into local master (3151 tests passed). 00018 stopped because its file list missed seven files; the list is repaired, and the loop runs it in the worktree of `feature/00033-close-frontmatter-confinement-gaps`. 00017 is in `prds/hold/`: its design failed twice, and a session in the worktree of `feature/00029-fix-tombstone-candidates-in-nested-commands` repairs it.
-   Before a release: decide findings 1, 24 and 25 of `audit-results/agoge-2026-12-27-4.md`.
-   Before the claude-plugins marketplace change of 00021: `validate-versions.mjs` must accept `git-subdir` with `path` (stub `prds/hold/00037-*`).
+>>> - [ ] Finish PRD 00018 (waiting for session t2d3)
+   Wait check: `test -f docs/dev/project-management/prds/done/00018-fix-audit-accuracy-and-add-dimensions-v1.md`
+   Why: all PRDs from 00038 on change files of PRD 00018, and their `eligibility:` lines wait for it.
+   State 2026-12-28: built and reviewed on `feature/00033-close-frontmatter-confinement-gaps` (3331 tests passed). Session t2d3 brings it to master. PRDs 00020, 00021, 00029, 00031 and 00033 are done and on local master.
 - [x] Move PRDs 00015, 00016, 00026 and 00008 from hold to done (waiting for PRDs 00029, 00031 and 00033)
    Wait check: `ls docs/dev/project-management/prds/done/00029-* docs/dev/project-management/prds/done/00031-* docs/dev/project-management/prds/done/00033-*`
    Why: the code of these four PRDs is on master. Each stopped at the review cap on findings that a fix PRD now owns: 00029 for 00015, 00031 for 00016, 00033 for 00026. PRD 00026 was the fix PRD of 00008.
    Do: for each fix PRD in `prds/done/`, `git mv` its original from `prds/hold/` to `prds/done/`. Add a closing note below its title: the date and the fix PRD that closed its review findings. Move 00008 with 00026. Leave an original in `prds/hold/` while its fix PRD is not in `prds/done/`.
    Check: `prds/hold/` holds none of the four.
+- [x] Triage the product checks of 2026-12-27 into PRDs 00038 to 00050 and review them
+   Decisions: the Minutes of `audit-results/agoge-2026-12-27.md`, `-2.md`, `-3.md` and `-4.md` (`-4.md` also holds the decisions on `-5.md`).
+   Review: `audit-results/backlog-review-2026-12-28.md`, verdict GO.
+- [ ] Run PRD 00038 correct-release-notes-before-release
+   Do: the loop (`autoclaude`) takes `prds/backlog/00038-correct-release-notes-before-release-v1.md` after PRD 00018.
+   Check: the PRD is in `prds/done/`.
+   Before a release: it corrects changelog lines that are not true, and a test that is red on Homebrew Python 3.14.
+- [ ] Run PRD 00039 use-real-window-and-one-budget
+   Do: the loop (`autoclaude`) takes `prds/backlog/00039-use-real-window-and-one-budget-v1.md` after PRD 00018 and 00038.
+   Check: the PRD is in `prds/done/`.
+   Before a release: it corrects the context window and the listing check, which are not released yet.
+- [ ] Let the claude-plugins validator accept the git-subdir source
+   Why: hand-off step 3 of PRD 00021 sets the source `{"source": "git-subdir", "url": "https://github.com/buvis/claude-checkup.git", "path": "dist/claude-checkup"}`. The check of `buvis/claude-plugins` rejects it, so its CI turns red.
+   Do: in the repo `buvis/claude-plugins`, change `entryProblem` in `scripts/validate-versions.mjs`. Accept `git-subdir` with a safe relative `path`, and read `<path>/.claude-plugin/plugin.json` there. Still reject `ref`, `sha` and all other source types. Add the cases to `scripts/validate-versions.test.mjs`.
+   Check: the tests of that repo pass, and the entry above is accepted.
+   Order: before hand-off step 3 of PRD 00021.
+- [ ] Run PRD 00040 count-files-claude-code-loads
+   Do: the loop (`autoclaude`) takes `prds/backlog/00040-count-files-claude-code-loads-v1.md` after PRD 00018 and 00038, 00039.
+   Check: the PRD is in `prds/done/`.
+- [ ] Run PRD 00041 share-one-hook-command-reader
+   Do: the loop (`autoclaude`) takes `prds/backlog/00041-share-one-hook-command-reader-v1.md` after PRD 00018 and 00038.
+   Check: the PRD is in `prds/done/`.
+- [ ] Run PRD 00042 mask-secrets-in-audit-output
+   Do: the loop (`autoclaude`) takes `prds/backlog/00042-mask-secrets-in-audit-output-v1.md` after PRD 00018 and 00038, 00039, 00041.
+   Check: the PRD is in `prds/done/`.
+- [ ] Run PRD 00043 offer-safe-plugin-cleanup
+   Do: the loop (`autoclaude`) takes `prds/backlog/00043-offer-safe-plugin-cleanup-v1.md` after PRD 00018 and 00038, 00039, 00040, 00041, 00042.
+   Check: the PRD is in `prds/done/`.
+- [ ] Run PRD 00044 scan-more-places-for-secrets
+   Do: the loop (`autoclaude`) takes `prds/backlog/00044-scan-more-places-for-secrets-v1.md` after PRD 00018 and 00041, 00042, 00043.
+   Check: the PRD is in `prds/done/`.
+- [ ] Run PRD 00045 grade-open-permissions
+   Do: the loop (`autoclaude`) takes `prds/backlog/00045-grade-open-permissions-v1.md` after PRD 00018 and 00041, 00042, 00043, 00044.
+   Check: the PRD is in `prds/done/`.
+- [ ] Run PRD 00046 fix-session-audit-counts-and-size
+   Do: the loop (`autoclaude`) takes `prds/backlog/00046-fix-session-audit-counts-and-size-v1.md` after PRD 00018 and 00042, 00043.
+   Check: the PRD is in `prds/done/`.
+- [ ] Run PRD 00047 fix-skill-validator-links-and-errors
+   Do: the loop (`autoclaude`) takes `prds/backlog/00047-fix-skill-validator-links-and-errors-v1.md` after PRD 00018 and 00038, 00040.
+   Check: the PRD is in `prds/done/`.
+- [ ] Run PRD 00048 write-report-files-safely
+   Do: the loop (`autoclaude`) takes `prds/backlog/00048-write-report-files-safely-v1.md` after PRD 00018 and 00038, 00039, 00042.
+   Check: the PRD is in `prds/done/`.
+- [ ] Run PRD 00049 remove-advice-false-on-ordinary-setups
+   Do: the loop (`autoclaude`) takes `prds/backlog/00049-remove-advice-false-on-ordinary-setups-v1.md` after PRD 00018 and 00039, 00041, 00042, 00043, 00044, 00045, 00048.
+   Check: the PRD is in `prds/done/`.
+- [ ] Run PRD 00050 count-only-offered-plugin-skills
+   Do: the loop (`autoclaude`) takes `prds/backlog/00050-count-only-offered-plugin-skills-v1.md` after PRD 00018 and 00038, 00039, 00040, 00042, 00043, 00046, 00047.
+   Check: the PRD is in `prds/done/`.
+- [ ] Finish PRD 00017 (waiting for session t2d3)
+   Wait check: `ls docs/dev/project-management/prds/done/00017-*`
+   State 2026-12-28: its design is repaired in the worktree of `feature/00029-fix-tombstone-candidates-in-nested-commands`. It shares no file with PRDs 00038 to 00050, so it can run beside them.
+- [ ] Run one complete product check with `/run-agoge` (waiting for the last open PRD)
+   Wait check: `! ls docs/dev/project-management/prds/backlog/*.md && ! ls docs/dev/project-management/prds/wip/*.md && ls docs/dev/project-management/prds/done/00017-* && ! pgrep -f '[a]utoclaude'`
+   Why: the checks of 2026-12-27 each looked at one branch. One run must see all PRDs together.
+   Do: when all PRDs are merged into master and no loop runs, run `/run-agoge --refresh-profile` in the repo root. Then triage its report.
+   Check: a new report is in `audit-results/`, and its findings are decided.
 - [ ] Re-elicit PRD 00010 audit-routing and write its v2
    Why: the backlog review of 2026-12-10 parked it (stale paths, inputs in another repo, placeholders, 322 lines) and said to re-elicit it before it returns. PRD 00113 of the `~/.claude` repo is blocked on it.
    Do: run `/elicit-requirements` with `prds/hold/00010-add-audit-routing-skill-v1.md` as the idea. Then run `/create-prd` for a v2 under the same number. Ask the user only for a fact that only the user has.
