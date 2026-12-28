@@ -293,6 +293,7 @@ def test_main_prints_skipped_paths_with_the_existing_fields(tmp_path, monkeypatc
     ]
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(config))
+    monkeypatch.chdir(_directory(tmp_path / "project"))
     monkeypatch.setattr("sys.argv", [
         "audit_context.py", "--mcp-tools", "10", "--context-window", "1000000"])
 
@@ -316,6 +317,7 @@ def test_config_dir_option_wins_over_the_environment(tmp_path, monkeypatch, caps
     _directory(other / "skills" / "broken-elsewhere" / "SKILL.md")
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(other))
+    monkeypatch.chdir(_directory(tmp_path / "project"))
     monkeypatch.setattr("sys.argv", ["audit_context.py", "--config-dir", str(chosen)])
 
     assert audit_context.main() in (0, None)

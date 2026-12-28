@@ -330,8 +330,13 @@ def test_regular_claude_md_is_read_once_and_counted(
     assert len(opened) == 1
 
 
-# 4000 MCP names cost 200_000 tokens: 100% of a 200K window, 20% of a 1M window.
+# 4000 MCP names cost 200_000 tokens: 100% of a 200K window, 50% of 400K, 20% of 1M.
 _MCP_TOOLS = 4000
+
+# Model ids whose windows differ from each other and from the 400K of no model.
+_SMALL = "claude-opus-4-6"  # 200K
+_LARGE = "claude-opus-4-6[1m]"  # 1M
+_LARGE_JSON = json.dumps({"model": _LARGE})
 
 
 def _assert_window(res: dict, window: int, skipped: list[Path]) -> None:
@@ -344,22 +349,25 @@ def _assert_window(res: dict, window: int, skipped: list[Path]) -> None:
 @pytest.mark.parametrize(
     "settings, window",
     [
-        ({"model": "opus[1m]"}, 1_000_000),
+        ({"model": "opus[1m]"}, 400_000),
         ({"env": {}, "model": "claude-sonnet-4-5[1m]", "x": "opus"}, 1_000_000),
-        ({"model": "sonnet[1m]"}, 1_000_000),
+        ({"model": "sonnet[1m]"}, 400_000),
         ({"model": "[1m]opus"}, 1_000_000),
         ({"model": "opus[1m]-x"}, 1_000_000),
-        ({"model": "opus"}, 200_000),
-        ({"model": "claude-opus-1m"}, 200_000),
-        ({"model": "opus[1m"}, 200_000),
-        ({"model": "opus[11m]"}, 200_000),
-        ({"model": ""}, 200_000),
-        ({"model": None}, 200_000),
-        ({"model": ["[1m]"]}, 200_000),
-        ({"model": {"[1m]": "[1m]"}}, 200_000),
-        ({"model": "opus", "fallbackModel": "opus[1m]"}, 200_000),
-        ({"env": {"model": "opus[1m]"}}, 200_000),
-        ({}, 200_000),
+        ({"model": "opus"}, 400_000),
+        ({"model": _SMALL}, 200_000),
+        ({"model": "claude-opus-1m"}, 400_000),
+        ({"model": "opus[1m"}, 1_000_000),
+        ({"model": "opus[11m]"}, 1_000_000),
+        ({"model": ""}, 400_000),
+        ({"model": None}, 400_000),
+        ({"model": ["[1m]"]}, 400_000),
+        ({"model": {"[1m]": "[1m]"}}, 400_000),
+        ({"model": "opus", "fallbackModel": "opus[1m]"}, 400_000),
+        ({"model": "opus", "fallbackModel": _SMALL}, 400_000),
+        ({"env": {"model": "opus[1m]"}}, 400_000),
+        ({"env": {"model": _SMALL}}, 400_000),
+        ({}, 400_000),
     ],
 )
 def test_window_follows_the_top_level_model(tmp_path, settings, window):
@@ -376,7 +384,7 @@ def test_explicit_window_wins_over_the_model(tmp_path, model, window):
     _assert_window(audit_context.run(tmp_path, _MCP_TOOLS, window), window, [])
 
 
-def test_any_model_name_with_the_marker_gets_the_large_window(tmp_path):
+def test_any_custom_model_name_gets_the_large_window(tmp_path):
     name = uuid.uuid4().hex  # unknown to every list of model names
     settings = tmp_path / "settings.json"
 
@@ -384,10 +392,10 @@ def test_any_model_name_with_the_marker_gets_the_large_window(tmp_path):
     _assert_window(audit_context.run(tmp_path, _MCP_TOOLS), 1_000_000, [])
 
     settings.write_text(json.dumps({"model": name}))
-    _assert_window(audit_context.run(tmp_path, _MCP_TOOLS), 200_000, [])
+    _assert_window(audit_context.run(tmp_path, _MCP_TOOLS), 1_000_000, [])
 
 
-@pytest.mark.parametrize(
+_break_settings = pytest.mark.parametrize(
     "break_it",
     [
         pytest.param(lambda path: path.write_text("not json"), id="malformed"),
@@ -396,6 +404,9 @@ def test_any_model_name_with_the_marker_gets_the_large_window(tmp_path):
         pytest.param(lambda path: path.write_bytes(b"{}".ljust(5_000_001)), id="large"),
     ],
 )
+
+
+@_break_settings
 @pytest.mark.parametrize("window", [200_000, 500_000, 1_000_000])
 def test_explicit_window_wins_over_bad_settings(tmp_path, break_it, window):
     break_it(tmp_path / "settings.json")
@@ -441,12 +452,12 @@ def test_settings_access_failure_is_skipped_unless_missing(
     tmp_path, monkeypatch, code, is_skipped
 ):
     settings = tmp_path / "settings.json"
-    settings.write_text('{"model": "opus[1m]"}')
+    settings.write_text(_LARGE_JSON)
     _fail_access(monkeypatch, settings, code)
 
     res = audit_context.run(tmp_path, _MCP_TOOLS)
 
-    _assert_window(res, 200_000, [settings] if is_skipped else [])
+    _assert_window(res, 400_000, [settings] if is_skipped else [])
 
 
 def test_explicit_window_never_touches_failing_settings(tmp_path, monkeypatch):
@@ -461,33 +472,33 @@ def test_settings_link_loop_is_skipped_with_the_default_window(tmp_path):
     settings = tmp_path / "settings.json"
     settings.symlink_to(settings)  # a real stat failure (ELOOP), not a missing file
 
-    _assert_window(audit_context.run(tmp_path, _MCP_TOOLS), 200_000, [settings])
+    _assert_window(audit_context.run(tmp_path, _MCP_TOOLS), 400_000, [settings])
 
 
-@pytest.mark.parametrize("exists, window", [(True, 1_000_000), (False, 200_000)])
+@pytest.mark.parametrize("exists, window", [(True, 1_000_000), (False, 400_000)])
 def test_settings_link_is_followed_and_silent_when_dangling(tmp_path, exists, window):
     config = tmp_path / "config"
     config.mkdir()
     real = tmp_path / "shared.json"
     if exists:
-        real.write_text('{"model": "opus[1m]"}')
+        real.write_text(_LARGE_JSON)
     (config / "settings.json").symlink_to(real)
 
     _assert_window(audit_context.run(config, _MCP_TOOLS), window, [])
 
 
 def test_missing_settings_gives_the_default_window_silently(tmp_path):
-    _assert_window(audit_context.run(tmp_path, _MCP_TOOLS), 200_000, [])
+    _assert_window(audit_context.run(tmp_path, _MCP_TOOLS), 400_000, [])
 
 
 @pytest.mark.parametrize(
     "content",
     [
         pytest.param(b"", id="empty"),
-        pytest.param(b'{"model": "opus[1m]"', id="truncated"),
-        pytest.param(b'{"model": "opus[1m]\xff"}', id="invalid-utf8"),
+        pytest.param(b'{"model": "claude-opus-4-6[1m]"', id="truncated"),
+        pytest.param(b'{"model": "claude-opus-4-6[1m]\xff"}', id="invalid-utf8"),
         pytest.param(
-            b'{"model": "opus[1m]", "x": ' + b"[" * 200_000 + b"]" * 200_000 + b"}",
+            _LARGE_JSON[:-1].encode() + b', "x": ' + b"[" * 200_000 + b"]" * 200_000 + b"}",
             id="deeply-nested",
         ),
         pytest.param(b'["model", "[1m]"]', id="array"),
@@ -499,7 +510,7 @@ def test_malformed_settings_is_skipped_with_the_default_window(tmp_path, content
     settings = tmp_path / "settings.json"
     settings.write_bytes(content)
 
-    _assert_window(audit_context.run(tmp_path, _MCP_TOOLS), 200_000, [settings])
+    _assert_window(audit_context.run(tmp_path, _MCP_TOOLS), 400_000, [settings])
 
 
 @pytest.mark.skipif(
@@ -508,17 +519,17 @@ def test_malformed_settings_is_skipped_with_the_default_window(tmp_path, content
 )
 def test_unreadable_settings_is_skipped_with_the_default_window(tmp_path):
     settings = tmp_path / "settings.json"
-    settings.write_text('{"model": "opus[1m]"}')
+    settings.write_text(_LARGE_JSON)
     settings.chmod(0)
 
-    _assert_window(audit_context.run(tmp_path, _MCP_TOOLS), 200_000, [settings])
+    _assert_window(audit_context.run(tmp_path, _MCP_TOOLS), 400_000, [settings])
 
 
 def test_settings_directory_is_skipped_with_the_default_window(tmp_path):
     settings = tmp_path / "settings.json"
     settings.mkdir()
 
-    _assert_window(audit_context.run(tmp_path, _MCP_TOOLS), 200_000, [settings])
+    _assert_window(audit_context.run(tmp_path, _MCP_TOOLS), 400_000, [settings])
 
 
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="os.mkfifo unavailable")
@@ -537,16 +548,16 @@ def test_settings_fifo_is_skipped_without_blocking(tmp_path):
         signal.alarm(0)
         signal.signal(signal.SIGALRM, previous)
 
-    _assert_window(res, 200_000, [settings])
+    _assert_window(res, 400_000, [settings])
 
 
 @pytest.mark.parametrize(
     "size, window, is_skipped",
-    [(5_000_000, 1_000_000, False), (5_000_001, 200_000, True)],
+    [(5_000_000, 1_000_000, False), (5_000_001, 400_000, True)],
 )
 def test_settings_is_read_up_to_the_size_limit(tmp_path, size, window, is_skipped):
     settings = tmp_path / "settings.json"
-    settings.write_bytes(b'{"model": "opus[1m]"}'.ljust(size))  # valid JSON at any size
+    settings.write_text(_LARGE_JSON.ljust(size))  # valid JSON at any size
 
     res = audit_context.run(tmp_path, _MCP_TOOLS)
 
@@ -566,7 +577,7 @@ def test_oversize_settings_is_not_loaded_into_memory(tmp_path):
     finally:
         tracemalloc.stop()
 
-    _assert_window(res, 200_000, [settings])
+    _assert_window(res, 400_000, [settings])
     assert peak < 20_000_000  # room for a capped 5 MB read, not for the whole file
 
 
@@ -592,8 +603,10 @@ def test_note_says_settings_is_read_only_for_the_window(tmp_path, window):
 @pytest.mark.parametrize(
     "model, flag, window",
     [
-        ("opus[1m]", [], 1_000_000),
-        ("opus", [], 200_000),
+        ("opus[1m]", [], 400_000),
+        ("opus", [], 400_000),
+        (_SMALL, [], 200_000),
+        (_LARGE, [], 1_000_000),
         ("opus[1m]", ["--context-window", "500000"], 500_000),
         ("opus", ["--context-window", "500000"], 500_000),
         ("opus[1m]", ["--context-window", "200000"], 200_000),
@@ -603,9 +616,181 @@ def test_cli_window_follows_the_model_unless_flagged(
     tmp_path, monkeypatch, capsys, model, flag, window
 ):
     (tmp_path / "settings.json").write_text(json.dumps({"model": model}))
-    args = ["--config-dir", str(tmp_path), "--mcp-tools", str(_MCP_TOOLS), *flag]
+    monkeypatch.chdir(tmp_path)  # a project without settings of its own
+
+    _assert_window(_run_main(monkeypatch, capsys, tmp_path, *flag), window, [])
+
+
+def _run_main(monkeypatch, capsys, config: Path, *flags: str) -> dict:
+    args = ["--config-dir", str(config), "--mcp-tools", str(_MCP_TOOLS), *flags]
     monkeypatch.setattr(sys, "argv", ["audit_context.py", *args])
-
     assert audit_context.main() == 0
+    return json.loads(capsys.readouterr().out)
 
-    _assert_window(json.loads(capsys.readouterr().out), window, [])
+
+def _write_settings(tmp_path: Path, *contents: dict | None) -> tuple[Path, Path, list[Path]]:
+    """Write the settings files in reading order (None: no file); return config, project, paths."""
+    config, project = tmp_path / "config", tmp_path / "project"
+    config.mkdir()
+    (project / ".claude").mkdir(parents=True)
+    paths = [
+        project / ".claude" / "settings.local.json",
+        project / ".claude" / "settings.json",
+        config / "settings.json",
+    ]
+    for path, content in zip(paths, contents):
+        if content is not None:
+            path.write_text(json.dumps(content))
+    return config, project, paths
+
+
+def _env(model: str) -> dict:
+    return {"env": {"ANTHROPIC_MODEL": model}}
+
+
+@pytest.mark.parametrize(
+    "local, shared, user, window",
+    [
+        ({"model": _SMALL}, {"model": _LARGE}, {"model": "opus"}, 200_000),
+        ({"model": _LARGE}, {"model": _SMALL}, {"model": "opus"}, 1_000_000),
+        ({"model": "opus"}, {"model": _SMALL}, {"model": _LARGE}, 400_000),
+        (None, {"model": _SMALL}, {"model": _LARGE}, 200_000),
+        (None, {"model": _LARGE}, {"model": _SMALL}, 1_000_000),
+        (None, None, {"model": _SMALL}, 200_000),
+        ({}, {"model": ""}, {"model": _LARGE}, 1_000_000),
+        (None, None, None, 400_000),
+        # env.ANTHROPIC_MODEL of any file comes before model of any file
+        ({"model": _LARGE}, None, _env(_SMALL), 200_000),
+        ({"model": _SMALL}, _env(_LARGE), _env(_SMALL), 1_000_000),
+        ({**_env(_SMALL), "model": _LARGE}, _env(_LARGE), None, 200_000),
+        ({**_env(""), "model": _LARGE}, None, _env(_SMALL), 200_000),
+        ({"model": _LARGE}, None, {"env": {"ANTHROPIC_MODEL_X": _SMALL}}, 1_000_000),
+        ({"model": _LARGE}, None, {"ANTHROPIC_MODEL": _SMALL}, 1_000_000),
+    ],
+)
+def test_window_follows_the_first_model_of_the_settings_files(
+    tmp_path, local, shared, user, window
+):
+    config, project, _ = _write_settings(tmp_path, local, shared, user)
+
+    _assert_window(audit_context.run(config, _MCP_TOOLS, project_dir=project), window, [])
+
+
+@pytest.mark.parametrize(
+    "variable, model, window",
+    [
+        ("ANTHROPIC_MODEL", _SMALL, 200_000),
+        ("ANTHROPIC_MODEL", _LARGE, 1_000_000),
+        ("ANTHROPIC_MODEL", "", 400_000),
+        ("ANTHROPIC_MODEL_X", _SMALL, 400_000),
+    ],
+)
+def test_environment_variable_wins_over_every_settings_file(
+    tmp_path, monkeypatch, variable, model, window
+):
+    config, project, _ = _write_settings(tmp_path, *[_env("opus")] * 3)
+    monkeypatch.setenv(variable, model)
+
+    _assert_window(audit_context.run(config, _MCP_TOOLS, project_dir=project), window, [])
+
+
+def test_project_settings_are_ignored_without_a_project_dir(tmp_path, monkeypatch):
+    config, project, paths = _write_settings(
+        tmp_path, None, {"model": _SMALL}, {"model": _LARGE}
+    )
+    paths[0].write_text("not json")
+    monkeypatch.chdir(project)
+
+    _assert_window(audit_context.run(config, _MCP_TOOLS), 1_000_000, [])
+
+
+def test_project_without_a_settings_folder_is_silent(tmp_path):
+    (tmp_path / "settings.json").write_text(_LARGE_JSON)
+
+    res = audit_context.run(tmp_path, _MCP_TOOLS, project_dir=tmp_path / "project")
+
+    _assert_window(res, 1_000_000, [])
+
+
+@_break_settings
+@pytest.mark.parametrize("broken", [0, 1, 2])
+def test_one_unusable_settings_file_is_skipped_and_the_others_decide(
+    tmp_path, break_it, broken
+):
+    contents = [{"model": _SMALL}] * 3
+    contents[broken] = None
+    config, project, paths = _write_settings(tmp_path, *contents)
+    break_it(paths[broken])
+
+    res = audit_context.run(config, _MCP_TOOLS, project_dir=project)
+
+    _assert_window(res, 200_000, [paths[broken]])
+
+
+@pytest.mark.parametrize("code, is_skipped", [(errno.EACCES, True), (errno.ENOENT, False)])
+@pytest.mark.parametrize("failing", [0, 1])
+def test_project_settings_access_failure_is_skipped_unless_missing(
+    tmp_path, monkeypatch, code, is_skipped, failing
+):
+    contents = [{"model": _SMALL}] * 3
+    contents[failing] = {"model": _LARGE}
+    config, project, paths = _write_settings(tmp_path, *contents)
+    _fail_access(monkeypatch, paths[failing], code)
+
+    res = audit_context.run(config, _MCP_TOOLS, project_dir=project)
+
+    _assert_window(res, 200_000, [paths[failing]] if is_skipped else [])
+
+
+@pytest.mark.parametrize("model, window", [("", 400_000), (_SMALL, 200_000)])
+def test_every_unusable_settings_file_is_listed(tmp_path, monkeypatch, model, window):
+    config, project, paths = _write_settings(tmp_path)
+    for path in paths:
+        path.write_text("not json")
+    monkeypatch.setenv("ANTHROPIC_MODEL", model)  # it decides, the files are still read
+
+    res = audit_context.run(config, _MCP_TOOLS, project_dir=project)
+
+    assert res["window"] == window
+    assert sorted(res["skipped"]) == sorted(str(path) for path in paths)
+
+
+def test_explicit_window_reads_no_settings_file(tmp_path, monkeypatch):
+    config, project, paths = _write_settings(tmp_path, *[_env(_SMALL)] * 3)
+    monkeypatch.setenv("ANTHROPIC_MODEL", _LARGE)
+    opened = [_record_opens(monkeypatch, path) for path in paths]
+
+    res = audit_context.run(config, _MCP_TOOLS, 500_000, project)
+
+    _assert_window(res, 500_000, [])
+    assert opened == [[], [], []]
+
+    audit_context.run(config, _MCP_TOOLS, project_dir=project)
+    assert all(opened)  # control: the recorder sees the reads
+
+
+@pytest.mark.parametrize("model, window", [(_SMALL, 200_000), (_LARGE, 1_000_000)])
+@pytest.mark.parametrize("is_flagged", [True, False])
+def test_cli_project_is_the_flag_or_the_current_folder(
+    tmp_path, monkeypatch, capsys, model, window, is_flagged
+):
+    config, project, _ = _write_settings(tmp_path, {"model": model}, None, {"model": "opus"})
+    other = tmp_path / "other"
+    (other / ".claude").mkdir(parents=True)
+    (other / ".claude" / "settings.json").write_text(json.dumps(_env("opus")))
+    monkeypatch.chdir(other if is_flagged else project)
+    flags = ["--project-dir", str(project)] if is_flagged else []
+
+    _assert_window(_run_main(monkeypatch, capsys, config, *flags), window, [])
+
+
+def test_help_names_no_fixed_window(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "argv", ["audit_context.py", "--help"])
+
+    with pytest.raises(SystemExit) as stop:
+        audit_context.main()
+
+    text = capsys.readouterr().out
+    assert stop.value.code == 0
+    assert "--context-window" in text and "--project-dir" in text
+    assert "1000000" not in text and "200000" not in text
