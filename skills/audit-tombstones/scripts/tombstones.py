@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shlex
+import stat
 import sys
 from collections import Counter
 from collections.abc import Iterator
@@ -30,6 +31,7 @@ MAX_ENTRIES = 10_000  # directory entries examined per pattern
 MAX_MATCHES = 100  # matches kept per pattern
 MAX_COMMAND = 4096  # characters of one command or args string examined
 MAX_NESTING = 3  # levels of `bash -c '...'` strings opened
+MAX_BYTES = 5 * 1024 * 1024  # of one file read
 
 VARIABLES = ("HOME", "CLAUDE_CONFIG_DIR", "CLAUDE_PROJECT_DIR")
 _NAMES = "|".join(VARIABLES)
@@ -38,6 +40,7 @@ _OPERATOR = re.compile(r"[();<>|&]+")
 _UNBALANCED_SPLIT = re.compile(r"[\s();<>|&]+")
 _MAYBE_SHELL = re.compile(r"[\s\"'();<>|&]")
 _PIECE_SPLIT = re.compile(r"[\s=;&|()<>\"'`]+")
+_UNCLEAR = re.compile(r"\.\.|[*?\[\]{}$`\\\0]")
 
 HOW_TO_PROCEED = """## How to proceed
 
@@ -73,6 +76,28 @@ def _resolve(text: str, dirs: dict[str, str]) -> str:
         text = f"$HOME{text[1:]}"
     path = os.path.normpath(_VARIABLE.sub(lambda match: dirs[match[1] or match[2]], text))
     return path[1:] if path.startswith("//") else path
+
+
+def known_dirs(config: Path, project_dir: Path) -> dict[str, str]:
+    """The directory each known variable stands for."""
+    return {"HOME": str(Path.home()), "CLAUDE_CONFIG_DIR": os.path.abspath(config),
+            "CLAUDE_PROJECT_DIR": os.path.abspath(project_dir)}
+
+
+def read_limited(path: Path) -> bytes:
+    """A regular file of at most MAX_BYTES bytes; OSError for anything else."""
+    # O_NONBLOCK: opening a pipe without a writer must not wait.
+    descriptor = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+    try:
+        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+            raise OSError(f"not a regular file: {path}")
+        with open(descriptor, "rb", closefd=False) as stream:
+            data = stream.read(MAX_BYTES + 1)
+    finally:
+        os.close(descriptor)
+    if len(data) > MAX_BYTES:
+        raise OSError(f"more than {MAX_BYTES} bytes: {path}")
+    return data
 
 
 # --- register ---------------------------------------------------------------
@@ -116,7 +141,7 @@ def _entry_error(entry: object) -> str | None:
 def load_register(path: Path) -> tuple[list[Tombstone], list[Finding]]:
     """Valid entries and one finding per malformed entry; a missing file is empty."""
     try:
-        text = path.read_bytes().decode("utf-8")
+        text = read_limited(path).decode("utf-8")
         entries = json.loads(text) if text.strip() else []
     except FileNotFoundError:
         return [], []
@@ -192,7 +217,7 @@ def settings_commands(
         if target in read:
             continue
         try:
-            found = list(_registrations(json.loads(path.read_bytes().decode("utf-8"))))
+            found = list(_registrations(json.loads(read_limited(path).decode("utf-8"))))
         except FileNotFoundError:
             continue  # not read: another name may still reach the target
         except (OSError, ValueError, RecursionError):
@@ -244,6 +269,11 @@ def path_matches(pattern: str, path: str) -> bool:
     return len(actual) >= len(wanted) and all(
         want == have or (not _OPERATOR.search(have) and fnmatchcase(have, want))
         for want, have in zip(wanted, actual))
+
+
+def is_unclear(command: str, args: tuple[str, ...] | None) -> bool:
+    """True when a text holds `..`, a wildcard or an expansion of an unknown variable."""
+    return any(_UNCLEAR.search(_VARIABLE.sub("", text)) for text in (command, *(args or ())))
 
 
 # --- disk -------------------------------------------------------------------
@@ -310,7 +340,7 @@ def filesystem_survivors(
 # --- report -----------------------------------------------------------------
 
 
-def _resolved_registrations(
+def resolved_registrations(
         commands: list[tuple[str, str, str, tuple[str, ...] | None]],
         dirs: dict[str, str],
 ) -> tuple[list[tuple[str, str, set[str]]], list[Finding]]:
@@ -383,10 +413,9 @@ def run(register: Path, config: Path, project_dir: Path, today: date) -> str:
     tombstones, others = load_register(register)
     if not tombstones and not others:
         return "no tombstones tracked"
-    dirs = {"HOME": str(Path.home()), "CLAUDE_CONFIG_DIR": os.path.abspath(config),
-            "CLAUDE_PROJECT_DIR": os.path.abspath(project_dir)}
+    dirs = known_dirs(config, project_dir)
     commands, unreadable = settings_commands(config, project_dir)
-    registrations, too_long = _resolved_registrations(commands, dirs)
+    registrations, too_long = resolved_registrations(commands, dirs)
     survivors, problems = [], []
     for tombstone in tombstones:
         age = (today - tombstone.decided_on).days
