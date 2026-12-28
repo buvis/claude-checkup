@@ -54,3 +54,16 @@
 - A link or a file in place of `<config>/hooks` or `<config>/skills` makes the line `not restored`, with its own reason text.
 - The journal is decoded as UTF-8 in every locale; other bytes make a line "not a line of this tool" and stop nothing else.
 - Undo does not count a missing last newline against the size limit, because it writes nothing.
+
+## 7: Emit a fix manifest from audit-tombstones with --manifest
+
+- The manifest does not hold incomplete checks and malformed register entries; `--manifest` names them on stderr and exits 0.
+- With an empty or missing register stderr stays empty, also when a settings file is unreadable: the report shows no finding there.
+- One registration that matches several artifacts names the first one; two hooks of one event that match different artifacts give two entries.
+- A matching `statusLine` command gives a settings entry with the event `statusLine`, as in the report.
+- The order of the stderr lines is not the sorted order of the report.
+
+## 8: Document the fix-findings skill
+
+- README says "the only skill with a script that changes your Claude Code config", not "the only one that changes files": an audit can apply a fix that the user approves, and `audit-prefix` records a baseline.
+- The README row sits in the audit table, marked "Not an audit"; the count of audit skills does not change.
