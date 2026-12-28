@@ -22,7 +22,8 @@ Generated: 2026-12-27
 - [x] 00038-correct-release-notes-before-release-v1 (1 cycle, full lane, design skip; 3332 passed; nothing deferred)
 - [x] 00039-use-real-window-and-one-budget-v1 (1 cycle, full lane, design skip; 3781 passed at 63135f8; nothing deferred): real window via `lib/context_window.py`, listing budget via `lib/skill_listing.py`, shared `BOOT_PREFIX_BUDGET` in `lib/tokens.py`
 - hold: 00040-count-files-claude-code-loads-v1 (stalled, sub_skill_fail: design failed twice; 1 open blocker with its proposed fix in designs/00040-...-design-failed.md; 00043 to 00050 wait for it)
-- [ ] backlog: 00041 to 00050 (from the product checks of 2026-12-27; order in `plans/next-master.md`)
+- [ ] wip: 00041-share-one-hook-command-reader-v1
+- [ ] backlog: 00042 to 00050 (from the product checks of 2026-12-27; order in `plans/next-master.md`)
 - hold: 00017 (waits for session t2d3), 00010 (re-elicit)
 
 Observations: the codex probe was unhealthy (nested sandbox). Two changelog faults that 0.2.2 disproves are a manual step in `plans/next-master.md`.
