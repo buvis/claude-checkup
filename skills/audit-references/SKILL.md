@@ -72,8 +72,8 @@ to repair those inputs before the re-run.
 
 ## Dependencies
 
-- `scripts/references.py` and `scripts/hook_commands.py`. The first also loads
-  the shared modules in the plugin's lib folder and the audit-config scripts
-  folder.
+- `scripts/references.py` and `${CLAUDE_PLUGIN_ROOT}/lib/hook_commands.py`. The
+  first also loads the other shared modules in the plugin's lib folder and the
+  audit-config scripts folder.
 - `${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`: finding schema and
   script-failure contract.

@@ -14,16 +14,16 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from hook_commands import _command_targets, _exec_targets, _is_excluded
-
 # Bootstrap the shared lib and the audit-config modules onto sys.path before they
-# are imported (inside the functions below). Fail loud if either is missing.
+# are imported (below and inside the functions). Fail loud if either is missing.
 _SKILLS = Path(__file__).resolve().parents[2]
 for _entry in (_SKILLS.parent / "lib", _SKILLS / "audit-config" / "scripts"):
     if not _entry.is_dir():
         sys.exit(f"claude-checkup: shared modules not found at {_entry}")
     if str(_entry) not in sys.path:
         sys.path.insert(0, str(_entry))
+
+from hook_commands import command_targets, exec_targets, is_excluded
 
 if TYPE_CHECKING:
     from findings import Finding
@@ -214,9 +214,9 @@ class _Settings:
             return
         args = entry.get("args")
         if "args" in entry and self.typed(args, list):
-            targets = _exec_targets(command, [arg for arg in args if self.typed(arg, str)])
+            targets = exec_targets(command, [arg for arg in args if self.typed(arg, str)])
         else:
-            targets = _command_targets(command)
+            targets = command_targets(command)
         line = self.line_of("hooks", command)
         for target, reason in targets.items():
             self.add("hook-script", line, target, reason)
@@ -224,7 +224,7 @@ class _Settings:
     def add_matcher(self, matcher: str) -> None:
         line = self.line_of("hooks", matcher)
         for part in matcher.split("|"):
-            if "mcp__" not in part or part == "mcp__.*" or _is_excluded(part):
+            if "mcp__" not in part or part == "mcp__.*" or is_excluded(part):
                 continue
             named = _NAMESPACE.fullmatch(part)
             if named:
@@ -244,14 +244,14 @@ class _Settings:
                     continue
                 line = self.line_of("permissions", rule)
                 skill = _SKILL_RULE.fullmatch(rule)
-                if skill and skill[1] != "*" and not _is_excluded(skill[1]):
+                if skill and skill[1] != "*" and not is_excluded(skill[1]):
                     self.add("skill-permission", line, skill[1])
 
     def walk_plugins(self, plugins: object) -> None:
         if not self.typed(plugins, dict):
             return
         for name, enabled in plugins.items():
-            if enabled is True and not _is_excluded(name):
+            if enabled is True and not is_excluded(name):
                 self.add("enabled-plugin", self.line_of("enabledPlugins", name), name)
 
 
@@ -283,7 +283,7 @@ def _is_path_span(span: str) -> bool:
 def _line_targets(line: str) -> list[str]:
     spans = [span for span in _SPAN.findall(line) if _is_path_span(span) and not re.search(r"\s", span)]
     links = [link.split("#")[0] for link in _LINK.findall(line) if not _URL.match(link)]
-    return [target for target in dict.fromkeys(spans + links) if target and not _is_excluded(target, True)]
+    return [target for target in dict.fromkeys(spans + links) if target and not is_excluded(target, True)]
 
 
 def _section_lines(scan: _Scan, path: Path) -> list[tuple[int, str]]:

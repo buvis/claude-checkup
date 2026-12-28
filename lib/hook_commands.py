@@ -25,7 +25,7 @@ _URL = re.compile(r"""[A-Za-z][\w+.-]*://[^\s"';|<>()`]*""")
 _HOME = re.compile(r"~|\$HOME(?!\w)|\$\{HOME\}")
 
 
-def _is_excluded(raw: str, dependency: bool = False) -> bool:
+def is_excluded(raw: str, dependency: bool = False) -> bool:
     home = os.path.expanduser("~")
     for part in filter(None, _PART_BREAK.split(raw)):
         expanded = re.sub(r"^(\$HOME(?!\w)|\$\{HOME\})", lambda _: home, os.path.expanduser(part))
@@ -87,7 +87,7 @@ def _launch_targets(command: str, words: list[str]) -> list[tuple[str, str, str 
 def _script_parts(word: str) -> list[str]:
     """Script-like parts of a word, with its URLs removed first."""
     return [part for part in _SCRIPT_BREAK.split(_URL.sub(" ", word))
-            if part.endswith(_SCRIPT_SUFFIXES) and not _is_excluded(part)]
+            if part.endswith(_SCRIPT_SUFFIXES) and not is_excluded(part)]
 
 
 def _first_program(words: list[str]) -> str:
@@ -99,34 +99,34 @@ def _first_program(words: list[str]) -> str:
     return program.replace('"', "").replace("'", "")
 
 
-def _command_targets(command: str) -> dict[str, str | None]:
+def command_targets(command: str) -> dict[str, str | None]:
     """Map each script target in a shell-form hook command to its unverified reason."""
     words, plain = _split_command(command)
     launched = _launch_targets(command, words) if plain else []
-    targets = {target: reason for raw, target, reason in launched if not _is_excluded(raw)}
+    targets = {target: reason for raw, target, reason in launched if not is_excluded(raw)}
     launch_words = {target for _, target, _ in launched}
     for word in words:
-        if word in launch_words or _is_excluded(word):
+        if word in launch_words or is_excluded(word):
             continue
         for part in _script_parts(word):
             targets.setdefault(part, _UNRECOGNIZED)
     program = "" if plain else _first_program(words)
-    if "/" in program and not _is_excluded(program):
+    if "/" in program and not is_excluded(program):
         targets.setdefault(program, _UNRECOGNIZED)
     return targets
 
 
-def _exec_targets(command: str, args: list[str]) -> dict[str, str | None]:
-    """Like _command_targets for exec form: every word is literal and is never split by a shell."""
+def exec_targets(command: str, args: list[str]) -> dict[str, str | None]:
+    """Like command_targets for exec form: every word is literal and is never split by a shell."""
     launched = _launch_targets("", [command, *args])
-    targets = {target: reason for raw, target, reason in launched if not _is_excluded(raw)}
+    targets = {target: reason for raw, target, reason in launched if not is_excluded(raw)}
     launch_words = {target for _, target, _ in launched}
     words = [command, *args]
     _, start = _skip_env(words)
     program = posixpath.basename(words[start]) if start < len(words) else ""
     command_string = program in _SHELLS and any(_COMMAND_OPTION.fullmatch(word) for word in words[start + 1:])
     for word in args:
-        if word in launch_words or not word.endswith(_SCRIPT_SUFFIXES) or _is_excluded(word):
+        if word in launch_words or not word.endswith(_SCRIPT_SUFFIXES) or is_excluded(word):
             continue
         whole = (word.startswith(("/", "~/", "$")) and not _URL.search(word)
                  and not _SHELL_SYNTAX.intersection(word) and " -" not in word)
