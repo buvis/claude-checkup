@@ -1497,3 +1497,11 @@
 {"id":"ffe5142f","kind":"pat","task":"9","queued_at":1798462800,"prompt_bytes":5519}
 {"id":"ffe5142f","ended_at":1798462812,"elapsed_s":12,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1798462891,"phase":"review","prd":"00041-share-one-hook-command-reader-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798462907,"phase":"review","prd":"00041-share-one-hook-command-reader-v1.md"}
+{"id":"ca0bde7f","kind":"bob","task":"review-00041-c2-20261228","queued_at":1798462979,"prompt_bytes":27296}
+{"id":"aee3735b","kind":"carl","task":"review-00041-c2-20261228","queued_at":1798462979,"prompt_bytes":20374}
+{"id":"aee3735b","ended_at":1798463208,"elapsed_s":229,"outcome":"error","detail":"exit 1"}
+{"id":"ca0bde7f","ended_at":1798463209,"elapsed_s":230,"outcome":"ok","detail":null}
+{"id":"409cb237","kind":"carl","task":"review-00041-c2-20261228","queued_at":1798463209,"detail":"retry of aee3735b"}
+{"id":"409cb237","ended_at":1798463227,"elapsed_s":18,"outcome":"error","detail":"retry: exit 1"}
+{"kind":"handoff","site":"review","edge":"leave","at":1798463321,"phase":"build","prd":"00041-share-one-hook-command-reader-v1.md"}

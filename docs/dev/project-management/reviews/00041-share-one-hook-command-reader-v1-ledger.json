@@ -110,5 +110,141 @@
     "issue": "An exec-form path with `~` inside it (`com~apple~CloudDocs`) is marked `NO_SHELL`, so a missing script there gives no finding",
     "file": "lib/hook_commands.py:27",
     "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "high",
+    "issue": "Rework regression: quoted command text that holds an option before its script keeps only the program. `eval \"/usr/bin/nice -n 10 /x/risky.sh\"` yields `/usr/bin/nice`, so the risky script is not scanned and a missing one is not reported; the pre-PRD reader and 910f9f7 gave `/x/risky.sh`. `ssh host \"/usr/bin/python3 -u /srv/x.py\"` and exec `bash -c` with an inner `eval` fail the same way. Look for a second path in the text behind the cut, not only in `head`, and add a case with an option before the script",
+    "file": "lib/hook_commands.py:143",
+    "reason": "rework cap reached with this finding unresolved"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "high",
+    "issue": "Rework regression: quoted command text that starts with a path and ends in a relative script is now one target that holds its arguments. `ssh host \"/usr/bin/login hunter2 deploy.sh\"` makes the config audit print `INFO ... not fully read: /usr/bin/login hunter2 deploy.sh`, where the older readers gave `deploy.sh`. This prints a password and breaks \"A target holds no text behind the path\"; `\"/usr/bin/python3 script.py\"` also gives a false missing-file INFO. Split such text when it starts with a program followed by more words, and test both cases while keeping quoted paths with spaces whole",
+    "file": "lib/hook_commands.py:144",
+    "reason": "rework cap reached with this finding unresolved"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "high",
+    "issue": "The new shell payload parser loses outer expansion. In `bash -c \"bash '$HOME/hooks/a.sh'\"`, the outer shell expands `$HOME`, but the recursive reader assigns `UNEXPANDED` and skips the script. Preserve the outer quoting context and test against an exec payload where the single quotes really prevent expansion",
+    "file": "lib/hook_commands.py:177",
+    "reason": "rework cap reached with this finding unresolved"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "high",
+    "issue": "`_take_command_string` treats any argument named `bash`, `sh` or `zsh` as a launched shell. `exec_targets(\"echo\", [\"bash\", \"-c\", \"$HOME/ghost.sh\"])` now checks a literal argument as an expanded script. Restrict payload recognition to executable positions and supported wrappers",
+    "file": "lib/hook_commands.py:168",
+    "reason": "rework cap reached with this finding unresolved"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "high",
+    "issue": "The fallback can still print a token after a supported script suffix. `bash \"My Hooks/a.sh --token=SECRET.sh\" > /dev/null` splits the original word because the cut head contains whitespace. The references audit receives `SECRET.sh`. Apply the cut before splitting a path-like word and test this compound case",
+    "file": "lib/hook_commands.py:146",
+    "reason": "rework cap reached with this finding unresolved"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "high",
+    "issue": "The new whole-word handling exposes excluded memory paths containing spaces. `uv run \"/srv/projects/Client Name/memory/a.sh\"` retains the full private path because `is_excluded` splits the project name at whitespace. Check the intact path before splitting embedded command text. Add both exclusion modes to the regression test",
+    "file": "lib/hook_commands.py:156",
+    "reason": "rework cap reached with this finding unresolved"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "high",
+    "issue": "`flatten_hooks` still crashes on `{\"hooks\":{\"Stop\":[{\"hooks\":5}]}}` (TypeError) because iteration begins before the nested container is validated, and on a top-level `hooks` that is not an object (AttributeError). The new changelog line says that a malformed hook entry no longer stops the audit. Validate both containers and test that later valid groups still run",
+    "file": "skills/audit-config/scripts/checks_hooks.py:46",
+    "reason": "rework cap reached with this finding unresolved"
+  },
+  {
+    "cycle": 2,
+    "disposition": "settled-deferral",
+    "severity": "medium",
+    "issue": "The config audit imports the private `_SCRIPT_SUFFIXES` of the shared reader. Give the constant a public name and update both users",
+    "file": "skills/audit-config/scripts/checks_hooks.py:17",
+    "reason": "rework cap reached with this finding unresolved"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The new option-name stripping has no test: with `word = _OPTION_NAME.sub(\"\", word)` removed, all 774 related tests pass, although `--config=\"/x/My Dir/a.py\"` then loses its folder. Add that case",
+    "file": "lib/hook_commands.py:140",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Single-quote tracking applies only to plain launched words. `bash '$HOME/ghost.sh' > /dev/null` and `uv run '$HOME/ghost.py'` still expand literal variables and produce false missing-file findings. Carry the per-word quote information through fallback extraction",
+    "file": "lib/hook_commands.py:188",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_take_command_string` does not consume the value of `--rcfile`. `exec_targets(\"bash\", [\"--rcfile\", \"/tmp/rc\", \"-c\", \"/opt/risky.sh --quiet\"])` misses the script. Handle shell options with separate values and add a regression case",
+    "file": "lib/hook_commands.py:172",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_check_target` repeats filesystem lookups with `exists()` after the guarded `stat()` loop, outside the error handler. Record whether the first pass found an existing non-file without a script suffix and use that flag after the loop",
+    "file": "skills/audit-config/scripts/checks_hooks.py:140",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`exec_targets` constructs artificial launch records with empty targets solely to skip arguments. Pass the skipped indices separately to `_word_targets`",
+    "file": "lib/hook_commands.py:201",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The rework changes the first changelog entry that task 6 requires verbatim. Restore the prescribed entry and put the `bash -c` correction in the additional rework entry",
+    "file": "CHANGELOG.md:40",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "38 touched reader cases pass against the pre-change code; they are controls for existing behavior beside cases that fail there",
+    "file": "lib/tests/test_hook_commands_words.py:121",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "8 touched edge cases pass against the pre-change code; they keep the treatment of folders with a script suffix and of ordinary paths",
+    "file": "skills/audit-config/scripts/test_hook_edge_cases.py:70",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The slow-operation test passes against the pre-change code, which already read the joined text. The added `sleep` case now finds a removal of the argument scan, which resolves R7 of cycle 1",
+    "file": "skills/audit-config/scripts/test_hook_forms.py:230",
+    "reason": "single-voice"
   }
 ]

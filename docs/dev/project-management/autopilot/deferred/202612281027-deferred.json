@@ -7,6 +7,109 @@
       "detail": "design-solution failed twice: open blocker after dispatch 3 (walk budget exhaustion lets an imported conditional rule load); proposed fix is in designs/00040-count-files-claude-code-loads-v1-design-failed.md",
       "op_id": "12f71e3d1598",
       "prd": "00040-count-files-claude-code-loads-v1.md"
+    },
+    {
+      "type": "stall",
+      "site": "cap_regression",
+      "detail": "R1 a3f77fe; R2 a3f77fe; R3 a3f77fe; R4 a3f77fe; R5 a3f77fe; R6 a3f77fe",
+      "op_id": "15b56cfd397f",
+      "prd": "00041-share-one-hook-command-reader-v1.md"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "Rework regression: quoted command text that holds an option before its script keeps only the program. `eval \"/usr/bin/nice -n 10 /x/risky.sh\"` yields `/usr/bin/nice`, so the risky script is not scanned and a missing one is not reported; the pre-PRD reader and 910f9f7 gave `/x/risky.sh`. `ssh host \"/usr/bin/python3 -u /srv/x.py\"` and exec `bash -c` with an inner `eval` fail the same way. Look for a second path in the text behind the cut, not only in `head`, and add a case with an option before the script",
+      "severity": "high",
+      "consensus": "1/3",
+      "file": "lib/hook_commands.py:143",
+      "action": "deferred",
+      "reason": "rework cap reached with this finding unresolved",
+      "prd": "00041-share-one-hook-command-reader-v1.md",
+      "op_id": "15b56cfd397f-dd0"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "Rework regression: quoted command text that starts with a path and ends in a relative script is now one target that holds its arguments. `ssh host \"/usr/bin/login hunter2 deploy.sh\"` makes the config audit print `INFO ... not fully read: /usr/bin/login hunter2 deploy.sh`, where the older readers gave `deploy.sh`. This prints a password and breaks \"A target holds no text behind the path\"; `\"/usr/bin/python3 script.py\"` also gives a false missing-file INFO. Split such text when it starts with a program followed by more words, and test both cases while keeping quoted paths with spaces whole",
+      "severity": "high",
+      "consensus": "1/3",
+      "file": "lib/hook_commands.py:144",
+      "action": "deferred",
+      "reason": "rework cap reached with this finding unresolved",
+      "prd": "00041-share-one-hook-command-reader-v1.md",
+      "op_id": "15b56cfd397f-dd1"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "The new shell payload parser loses outer expansion. In `bash -c \"bash '$HOME/hooks/a.sh'\"`, the outer shell expands `$HOME`, but the recursive reader assigns `UNEXPANDED` and skips the script. Preserve the outer quoting context and test against an exec payload where the single quotes really prevent expansion",
+      "severity": "high",
+      "consensus": "1/3",
+      "file": "lib/hook_commands.py:177",
+      "action": "deferred",
+      "reason": "rework cap reached with this finding unresolved",
+      "prd": "00041-share-one-hook-command-reader-v1.md",
+      "op_id": "15b56cfd397f-dd2"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "`_take_command_string` treats any argument named `bash`, `sh` or `zsh` as a launched shell. `exec_targets(\"echo\", [\"bash\", \"-c\", \"$HOME/ghost.sh\"])` now checks a literal argument as an expanded script. Restrict payload recognition to executable positions and supported wrappers",
+      "severity": "high",
+      "consensus": "1/3",
+      "file": "lib/hook_commands.py:168",
+      "action": "deferred",
+      "reason": "rework cap reached with this finding unresolved",
+      "prd": "00041-share-one-hook-command-reader-v1.md",
+      "op_id": "15b56cfd397f-dd3"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "The fallback can still print a token after a supported script suffix. `bash \"My Hooks/a.sh --token=SECRET.sh\" > /dev/null` splits the original word because the cut head contains whitespace. The references audit receives `SECRET.sh`. Apply the cut before splitting a path-like word and test this compound case",
+      "severity": "high",
+      "consensus": "1/3",
+      "file": "lib/hook_commands.py:146",
+      "action": "deferred",
+      "reason": "rework cap reached with this finding unresolved",
+      "prd": "00041-share-one-hook-command-reader-v1.md",
+      "op_id": "15b56cfd397f-dd4"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "The new whole-word handling exposes excluded memory paths containing spaces. `uv run \"/srv/projects/Client Name/memory/a.sh\"` retains the full private path because `is_excluded` splits the project name at whitespace. Check the intact path before splitting embedded command text. Add both exclusion modes to the regression test",
+      "severity": "high",
+      "consensus": "1/3",
+      "file": "lib/hook_commands.py:156",
+      "action": "deferred",
+      "reason": "rework cap reached with this finding unresolved",
+      "prd": "00041-share-one-hook-command-reader-v1.md",
+      "op_id": "15b56cfd397f-dd5"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "`flatten_hooks` still crashes on `{\"hooks\":{\"Stop\":[{\"hooks\":5}]}}` (TypeError) because iteration begins before the nested container is validated, and on a top-level `hooks` that is not an object (AttributeError). The new changelog line says that a malformed hook entry no longer stops the audit. Validate both containers and test that later valid groups still run",
+      "severity": "high",
+      "consensus": "3/3",
+      "file": "skills/audit-config/scripts/checks_hooks.py:46",
+      "action": "deferred",
+      "reason": "rework cap reached with this finding unresolved",
+      "prd": "00041-share-one-hook-command-reader-v1.md",
+      "op_id": "15b56cfd397f-dd6"
+    },
+    {
+      "type": "cap-overflow",
+      "cycle": 2,
+      "issue": "The config audit imports the private `_SCRIPT_SUFFIXES` of the shared reader. Give the constant a public name and update both users",
+      "severity": "medium",
+      "consensus": "2/3",
+      "file": "skills/audit-config/scripts/checks_hooks.py:17",
+      "action": "deferred",
+      "reason": "rework cap reached with this finding unresolved",
+      "prd": "00041-share-one-hook-command-reader-v1.md",
+      "op_id": "15b56cfd397f-dd7"
     }
   ]
 }
