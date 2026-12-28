@@ -107,3 +107,7 @@ Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25
    Do: run `/elicit-requirements` with `prds/hold/00010-add-audit-routing-skill-v1.md` as the idea. Then run `/create-prd` for a v2 under the same number. Ask the user only for a fact that only the user has.
    Order: after the loop run. A second session that writes on master makes the loop stand down.
 - [ ] Remove the merged worktrees 00029, 00031 and 00033 (waiting for their tabs to close)
+   Wait check: `! lsof -a -d cwd | rg -q worktrees/claude-checkup/`
+   Why: all three branches are merged into master, and the folders hold only caches and session logs outside git (measured 2026-12-28 15:55).
+   Do: `git worktree remove` for each of the three folders below `~/git/src/worktrees/claude-checkup/`, then `git branch -d` for each branch.
+   Check: `git worktree list` shows master only.
