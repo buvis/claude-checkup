@@ -426,7 +426,7 @@ def _budget_findings(
     from context_window import configured_model
 
     # The deny check has already noted a settings.json of the wrong shape.
-    if _settings_words(settings) is None:
+    if not isinstance(settings, dict):
         return []
     value = settings.get("skillListingBudgetFraction", 0.01)
     if type(value) not in (int, float) or not 0 < value < float("inf"):
@@ -456,10 +456,14 @@ def _listed_skills(
             unreadable += 1
             continue
         listed = listed_text(values, too_complex)
-        if listed is not None:
-            # The plugin root is <plugin name>/<version>.
-            prefix = "" if plugin_root is None else f"{plugin_root.parent.name}:"
-            found.append((prefix + skill_dir.name, listed))
+        if listed is None:
+            continue
+        if {"when_to_use", "disable-model-invocation"}.intersection(too_complex):
+            unreadable += 1
+            continue
+        # The plugin root is <plugin name>/<version>.
+        prefix = "" if plugin_root is None else f"{plugin_root.parent.name}:"
+        found.append((prefix + skill_dir.name, listed))
     return found, unreadable
 
 

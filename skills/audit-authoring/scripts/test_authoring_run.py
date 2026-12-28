@@ -386,6 +386,27 @@ def test_unreadable_descriptions_are_counted_in_one_info(
 
 
 @pytest.mark.parametrize(
+    "field", ["when_to_use: 2 files changed", "disable-model-invocation: 2 files"]
+)
+def test_unreadable_listing_field_is_noted(tmp_path: Path, field: str) -> None:
+    budget(tmp_path, 1)
+    raw_skill(tmp_path, "odd", f"---\ndescription: short\n{field}\n---\n")
+
+    assert titles(run(tmp_path)) == [unreadable(1)]
+
+
+def test_malformed_deny_rules_do_not_stop_the_budget_check(tmp_path: Path) -> None:
+    deny = {"deny": None}
+    settings(tmp_path, {"permissions": deny, "skillListingBudgetFraction": 0.0001})
+    block_skill(tmp_path, "one", 20)
+
+    found = titles(run(tmp_path))
+
+    assert SETTINGS_NOTE in found
+    assert any(title.startswith("the skill listing needs") for title in found)
+
+
+@pytest.mark.parametrize(
     ("frontmatter", "size"),
     [
         ("no frontmatter at all\n", 6306),
