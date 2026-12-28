@@ -30,3 +30,7 @@
 - Inside a command string a sure target becomes unsure; when a path is also an ordinary argument, the command string's reason wins.
 - `X=$(pwd)/sub /opt/x` is a known miss: no target is reported, none is false.
 - `--rcfile FILE` and `--init-file FILE` before `-c` are not read as options with a value.
+
+## 8: [D1] Config audit: non-file targets, bad hook entries, chmod quoting
+- A skipped malformed hook entry produces no finding.
+- The non-script-suffix rule applies to any existing non-regular target, whichever launcher runs it.
