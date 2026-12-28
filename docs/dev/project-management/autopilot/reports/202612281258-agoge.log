@@ -1,0 +1,17 @@
+Done. agoge ran on `feature/00029-fix-tombstone-candidates-in-nested-commands` at `fe076c0` and found 12 issues: 4 MEDIUM, 8 LOW, none CRITICAL or HIGH. The report is committed as `b419592` (not pushed): `docs/dev/project-management/audit-results/agoge-2026-12-28-2.md`, with a `.json` sidecar.
+
+The MEDIUM ones, all in the new `fix-findings` skill:
+
+1. `--apply` can move a hook that `apiKeyHelper` runs through a link, and the helper then fails. `--undo` restores it.
+2. One ordinary hook command (a URL, `npx`, `[ -f x ]`) stops every move.
+3. A "by hand" reason does not say what matched.
+4. "not a hook file in `hooks/`" is printed for real hooks, for example when the folder is a link.
+
+**Checks:** recon and walter, heidi, wendy, peggy and trudy ran; judy did not (no browser surface). The run left the target's code unchanged. Not verified: Linux (`docker` was refused), the skill's behaviour in a live model session, and CI for this HEAD. No tests were written, because the tree already had uncommitted files.
+
+Decided: trudy ran under `--authorized autoclaude-drain`. Why: the profile does not assert authorization itself. Undo: nothing to undo, it only probed scratch copies.
+
+**Call to action**
+
+- Required: none.
+- Follow-up: the 12 findings await accept, defer or reject, and no PRDs were filed. Run `/run-agoge --resume docs/dev/project-management/audit-results/agoge-2026-12-28-2.md`.

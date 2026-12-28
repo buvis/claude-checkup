@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **audit-tombstones**: `--manifest` prints the survivors as a fix manifest (JSON) in place of the report, so that fix-findings can move the clear ones to the trash folder and list the rest to apply by hand; a check that could not finish is named on stderr.
+- **fix-findings**: `--undo <run id>` moves the items of one run from the trash folder back to where they were, and reports each item that it cannot restore.
+- **fix-findings**: a documented fix manifest format (`reference/fix-manifest-schema.md`) lists the fixes of an audit as typed actions; a manifest with an unknown action is rejected as a whole.
 - **audit-authoring**: a new check script reports paths a personal or active plugin skill names in its code but that do not exist, and a `CHANGELOG.md` kept inside a skill folder. It reads paths that start with `scripts/`, `references/`, `reference/`, `assets/` or a placeholder; other ways to write a path are not checked.
 - **audit-authoring**: the check script also reports a skill script that the skill runs by path but that is not executable. For a personal skill it gives the `chmod +x` command that fixes it; for a plugin skill it points to the plugin's source repo.
 - **audit-authoring**: the check script also reports a `bash` or `sh` instruction in a skill that runs a command your settings or the aegis plugin deny; a deny list it cannot read is noted. It looks at only the first word of each command, not inside loops, conditions or `$(...)`.
@@ -27,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-tombstones**: see which components you retired are still on disk or still registered in Claude Code settings, oldest retirement first, each with its age and successor; a check that could not finish is reported, and nothing is changed.
 - **audit-claude-config**: the full audit now also runs audit-tombstones.
 - **audit-references**: see which hook scripts, MCP matchers, `Skill()` permissions, enabled plugins and skill dependencies in your Claude Code config point at something that no longer exists; a pointer it cannot check is listed as "could not verify", and nothing is changed.
+- **fix-findings**: `fix_findings.py --plan <manifest>` shows which hook files and skills of a fix manifest can move to the trash folder, and lists every other action under "apply by hand" with its reason; nothing is changed.
+- **fix-findings**: `fix_findings.py --apply <manifest>` moves the clear hook files and skills of a fix manifest to the dated trash folder and logs each move with its undo command; every other action is listed under "apply by hand", and a failed step stops the run and shows what did not run.
+- **fix-findings**: new skill that gets a fix manifest, shows the plan, applies it only after you agree, and undoes a run on request.
 
 ### Changed
 

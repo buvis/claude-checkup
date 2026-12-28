@@ -87,10 +87,16 @@ Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25
 - [ ] Run PRD 00050 count-only-offered-plugin-skills
    Do: the loop (`autoclaude`) takes `prds/backlog/00050-count-only-offered-plugin-skills-v1.md` after PRD 00018 and 00038, 00039, 00040, 00042, 00043, 00046, 00047.
    Check: the PRD is in `prds/done/`.
-- [ ] Finish PRD 00017 (waiting for session t2d3)
+- [x] Finish PRD 00017 (waiting for session t2d3)
    Wait check: `ls docs/dev/project-management/prds/done/00017-*`
    State 2026-12-28: its design is repaired in the worktree of `feature/00029-fix-tombstone-candidates-in-nested-commands`. It shares no file with PRDs 00038 to 00050, so it can run beside them.
    Before the merge: PRD number 00051 is used twice. On that branch it is `hold/00051-remove-allow-entries-with-fix-findings-v1.md`, on master it is a triage stub of PRD 00041. Give the one of the branch the next free number, also in the references to it.
+   Done 2026-12-28: built, reviewed (2 cycles) and merged into master. The PRD about settings edits is now `hold/00059-remove-allow-entries-with-fix-findings-v1.md`. Its product check is `audit-results/agoge-2026-12-28-2.md`: 0 critical, 0 high, 4 medium, 8 low.
+- [ ] Make the non-ASCII undo test of fix-findings pass on Linux
+   Why: the review of PRD 00017 found that `test_non_ascii_config_dir_is_read_as_utf8_in_an_ascii_locale` (`skills/fix-findings/scripts/test_fix_findings_undo.py`) must fail on Linux. There, Python 3.9 decodes the path as ASCII, and `_is_unsafe` rejects the result, so the script exits with 2. Not run on Linux.
+   Do: run the test on Linux with Python 3.9. If it fails, compare the path after `os.fsencode` and a UTF-8 decode, or limit the test to systems with a UTF-8 file system encoding.
+   Check: `test.yml` is green on Python 3.9, 3.10 and 3.14.
+   Order: before the next push of master.
 - [ ] Run one complete product check with `/run-agoge` (waiting for the last open PRD)
    Wait check: `! ls docs/dev/project-management/prds/backlog/*.md && ! ls docs/dev/project-management/prds/wip/*.md && ls docs/dev/project-management/prds/done/00017-* && ! pgrep -f '[a]utoclaude'`
    Why: the checks of 2026-12-27 each looked at one branch. One run must see all PRDs together.

@@ -1,0 +1,19 @@
+{
+  "fixture": "feature-00029-fix-tombstone-candidates-in-nested-commands",
+  "authorization": {"route": "invocation", "source": "autoclaude-drain"},
+  "target_integrity": {"status": "unchanged", "violations": [], "touched": []},
+  "findings": [
+    {"domain": "integration", "severity": "MEDIUM", "paths": ["skills/fix-findings/scripts/fix_findings.py", "skills/audit-tombstones/scripts/tombstones.py"], "status": "verified", "title": "`fix-findings --apply` moves a hook that apiKeyHelper runs through a link, and the helper then fails", "lanes": ["heidi"]},
+    {"domain": "journey", "severity": "MEDIUM", "paths": ["skills/fix-findings/scripts/fix_findings.py"], "status": "verified", "title": "One common hook command (URL, npx, `[ -f x ]`) stops every fix-findings move", "lanes": ["walter"]},
+    {"domain": "journey", "severity": "MEDIUM", "paths": ["skills/fix-findings/scripts/fix_findings.py"], "status": "verified", "title": "A `by hand` reason does not say what matched or which hook", "lanes": ["walter"]},
+    {"domain": "integration", "severity": "MEDIUM", "paths": ["skills/fix-findings/scripts/fix_findings.py", "skills/fix-findings/SKILL.md", "skills/audit-tombstones/SKILL.md"], "status": "verified", "title": "A real hook is refused as `not a hook file in hooks/` when the folder is linked, the path is spelled differently or --config-dir is missing", "lanes": ["heidi", "walter"]},
+    {"domain": "integration", "severity": "LOW", "paths": ["skills/audit-references/scripts/hook_commands.py"], "status": "verified", "title": "The references audit reports a made-up fragment as the hook script for an exec-form path holding `(`, `&` or ` -`", "lanes": ["heidi"]},
+    {"domain": "journey", "severity": "LOW", "paths": ["skills/fix-findings/scripts/fix_findings.py"], "status": "verified", "title": "A linked --project-dir is refused as the wrong project and every move stops", "lanes": ["walter"]},
+    {"domain": "performance", "severity": "LOW", "paths": ["skills/fix-findings/scripts/fix_findings.py"], "status": "verified", "title": "`fix-findings --plan` and `--apply` slow down with actions x files (44 s with 4,500 extra hook files)", "lanes": ["peggy"]},
+    {"domain": "security", "severity": "LOW", "paths": ["skills/fix-findings/scripts/fix_findings.py"], "status": "verified", "title": "The printed `undo:` command fails in an interactive shell when a path holds `!`", "lanes": ["trudy", "heidi"]},
+    {"domain": "journey", "severity": "LOW", "paths": ["skills/fix-findings/scripts/fix_findings.py", "skills/fix-findings/SKILL.md"], "status": "verified", "title": "After apply and undo the same target cannot be applied again that day, with no hint what to do", "lanes": ["walter"]},
+    {"domain": "journey", "severity": "LOW", "paths": ["skills/fix-findings/SKILL.md", "skills/fix-findings/scripts/fix_findings.py"], "status": "verified", "title": "A lost run id: nothing says it is in the undo log", "lanes": ["walter"]},
+    {"domain": "release", "severity": "LOW", "paths": ["CHANGELOG.md"], "status": "verified", "title": "The changelog lists fixes for unreleased audits, and the merge with master can restore deleted lines", "lanes": ["wendy"]},
+    {"domain": "release", "severity": "LOW", "paths": ["skills/fix-findings/SKILL.md"], "status": "verified", "title": "fix-findings step 1 can hide that the manifest is partial after a malformed register entry", "lanes": ["wendy"]}
+  ]
+}

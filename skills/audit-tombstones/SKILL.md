@@ -25,6 +25,7 @@ FAIL.
 | `--register <file>` | Tombstone register. Default `~/.local/state/claude-checkup/tombstones.json`. |
 | `--config-dir <dir>` | Config dir whose settings are read. Default is the config dir (`~/.claude`). |
 | `--project-dir <dir>` | Project whose `.claude` settings are read. Default is the current directory. |
+| `--manifest` | Print a fix manifest as JSON in place of the report, for the fix-findings skill. A check that could not finish is named on stderr. |
 
 ## The register
 

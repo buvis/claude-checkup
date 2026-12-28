@@ -1,0 +1,258 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "high",
+    "issue": "`_journal_problem` checks the open descriptor's link count but never checks that the journal path still names that descriptor. Renaming the journal before locking preserves one hard link and lets apply write to the displaced file. Compare `os.fstat` and `os.lstat` identities under the lock. Test a rename before locking in both modes.",
+    "file": "skills/fix-findings/scripts/fix_findings.py:263",
+    "reason": "contradicts the approved design: another program that writes in the config dir during a run is an accepted risk; no tool renames the journal, and a replaced or deleted one is caught by st_nlink"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "high",
+    "issue": "`_restore` returns success for a present source and absent destination before validating the source parent. A replacement `hooks` symlink pointing to an unrelated file can therefore conceal an emptied trash. Validate the source parent before evaluating the state table.",
+    "file": "skills/fix-findings/scripts/fix_findings.py:623",
+    "reason": "contradicts the approved design: the undo state table puts this row first, and the message says that the source is present and the trash holds nothing, so nothing is concealed"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "high",
+    "issue": "`_decide` excludes previously moved paths from the live apply search. If an earlier dispatcher reappears and names the next target, apply ignores it and moves the dependency. Exclude prior moves only during planning. Test recreation between actions.",
+    "file": "skills/fix-findings/scripts/fix_findings.py:504",
+    "reason": "contradicts the approved design: apply uses the same exclusion set as plan; it matters only when another program recreates a file during the run, an accepted risk"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "high",
+    "issue": "A dangling `hooks/reader` link to the absent journal blocks planning. Apply creates the journal before scanning, making the link readable and allowing a move the plan withheld. Treat search entries that lead to the journal consistently in both modes. Test this case with an unchanged initial tree.",
+    "file": "skills/fix-findings/scripts/fix_findings.py:600",
+    "reason": "contradicts the approved design: an action that was by hand in the plan can run in the apply when it passes every check live; the new journal is empty and names nothing"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`--plan`/`--apply` drop the reason for an unusable journal or manifest: a journal over 5 MiB prints only `error: cannot read the journal: OSError`, and an over-size or folder manifest prints only `cannot read the manifest: OSError` (all reproduced). `read_limited` raises OSError with no strerror (skills/audit-tombstones/scripts/tombstones.py:93, :99) and `_error_text` keeps only the class (skills/fix-findings/scripts/fix_findings.py:486-487). Name the path and \"not a regular file of at most MAX_BYTES bytes\" for these two reads, and keep errno unset because `_searched_text` depends on it",
+    "file": "skills/fix-findings/scripts/fix_findings.py:269",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The list of active settings files is built three times, and `tombstones.settings_commands` hardcodes the two names instead of sharing `SETTINGS_NAMES`. If one list changes, `settings_lead_inside` and check 5 drift from what the scan reads. Add one `settings_paths(config, project_dir)` helper in tombstones.py and use it at skills/audit-tombstones/scripts/tombstones.py:212-213 and fix_findings.py:202-205 and :364-365",
+    "file": "skills/fix-findings/scripts/fix_findings.py:364",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The \"trash path leads through something that is no real folder\" loop over `parents[:3]`, message included, is duplicated in `_check_trash` (fix_findings.py:350-352) and `_restore` (:635-637). Use one helper that takes the destination and the allowed kinds",
+    "file": "skills/fix-findings/scripts/fix_findings.py:635",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Only hook and statusLine commands are checked for unclear text, so a wildcard or unknown variable in another live settings command (apiKeyHelper, fileSuggestion, awsAuthRefresh, otelHeadersHelper) does not stop a move. In a fixture, `\"apiKeyHelper\": \"sh $HOME/config/hooks/o*.sh\"` let `--apply` trash hooks/old.sh, against \"the settings ... may name\", and the `not checked:` line does not mention these keys",
+    "file": "skills/fix-findings/scripts/fix_findings.py:361",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "A permission grant whose target object has a `file` that is not the exact absolute active path (for example `~/.claude/settings.json`) refuses every trash move in the manifest with \"run this from the project of ~/.claude/settings.json\". The loop checks every action type, and this breaks the PRD edge case \"the move applied, grant printed under apply by hand\" (reproduced)",
+    "file": "skills/fix-findings/scripts/fix_findings.py:366",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Ordinary hook commands count as unclear and block every move: a URL (`curl https://example.com/ping`), `echo yes/no`, a sed expression (any word with `/` that is no path in the project) or a `[ -f x ]` test (all reproduced). The PRD names only a wildcard, an unknown variable, a command substitution or an unknown folder, and the reason does not say which word caused it",
+    "file": "skills/fix-findings/scripts/fix_findings.py:389",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "A quoted string over 255 bytes in a live hook command (a long echo message) makes `lstat` raise ENAMETOOLONG in the path walk, so every trash move goes to \"apply by hand\" with \"a check failed: OSError: File name too long\", which names no settings file or hook (reproduced)",
+    "file": "skills/fix-findings/scripts/fix_findings.py:401",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`json.loads` accepts `NaN`, `Infinity` and `-Infinity` in ignored fields. An invalid JSON manifest can therefore execute valid moves. Reject nonstandard constants through `parse_constant` and test whole-manifest rejection.",
+    "file": "skills/fix-findings/scripts/fix_findings.py:106",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`_kind` performs two `lstat` calls for every present path. `trail` also calls `islink`, which hides filesystem errors. Use a single `lstat` helper that returns the file type or absence and propagates other errors. Reuse it for presence and link checks.",
+    "file": "skills/fix-findings/scripts/fix_findings.py:316",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`build_manifest` retains all duplicate actions until the final JSON serialization pass. Repeated registrations and tombstones multiply memory use. Deduplicate as actions are produced, preserving first occurrence and stable move ordering.",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:463",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The read-only emitter test uses `_files`, which excludes the journal and empty trash directories. It would miss writes to those paths. Use a complete tree snapshot for this test and reserve the exclusions for undo comparisons.",
+    "file": "skills/audit-tombstones/scripts/test_tombstones_manifest.py:269",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The end-to-end `_apply` helper discards the return code. Its tests can accept correct output and disk changes despite an erroneous failure exit. Assert that `fix_findings.run` returns zero.",
+    "file": "skills/audit-tombstones/scripts/test_tombstones_manifest.py:418",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`assert len(source) == 500` checks a literal constructed entirely inside the test. Remove the constant assertion and retain the parsed-value comparison.",
+    "file": "skills/fix-findings/scripts/test_fix_findings.py:138",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "settled-deferral",
+    "severity": "medium",
+    "issue": "The non-ASCII undo test disables UTF-8 mode and locale coercion. Run `test_non_ascii_config_dir_is_read_as_utf8_in_an_ascii_locale` on Linux with Python 3.9 and an ASCII filesystem encoding. Check whether surrogate-escaped command-line paths trigger `_is_unsafe` before undo.",
+    "file": "skills/fix-findings/scripts/test_fix_findings_undo.py:248",
+    "reason": "one voice, so the gate allows no task; deferred because the finding is supported: an ASCII-decoded config dir is `unsafe` (probed), so the test exits 2 on Linux, the only CI system, and the CI run of the pull request would be red. Not run on Linux"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "`settings_lead_inside` turns every OSError into True, so an unreadable project `.claude` with no settings link reports \"a settings file leads into a folder that this tool changes\" (reproduced). Stopping is correct per the design, but the printed cause is wrong; also print the error class and strerror (fix_findings.py:593 and :685)",
+    "file": "skills/fix-findings/scripts/fix_findings.py:206",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Untested new branches: \"cannot read the journal\" (fix_findings.py:268-269) and apply's \"cannot open the journal\" (:601-602) show as missed in a branch coverage run; the check 5 reason for a non-string `file` value, which must not echo the value (:369), has no test either",
+    "file": "skills/fix-findings/scripts/fix_findings.py:369",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "A command or agent definition whose frontmatter holds only values the parser cannot read (for example only `argument-hint: [pr]`) gets \"frontmatter has hooks or is not readable\" and blocks every move, although it has no hooks (reproduced)",
+    "file": "skills/fix-findings/scripts/fix_findings.py:221",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Check-then-act: `os.rename` silently replaces a file that appears at the trash path after `_check_trash` ran (the settings and file searches run in between), and at the source path during undo. The shared convention says never overwrite (`mv -n`), and the journal lock does not stop other audits' shell moves",
+    "file": "skills/fix-findings/scripts/fix_findings.py:531",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "An interrupt or kill between the rename and the journal append leaves the item in the trash with no journal line and no printed line, so `--undo` cannot restore it (only OSError is handled)",
+    "file": "skills/fix-findings/scripts/fix_findings.py:537",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The CLI adds `--config-dir` and `--project-dir`, which the PRD interface (`--plan`/`--apply`/`--undo`) does not list",
+    "file": "skills/fix-findings/scripts/fix_findings.py:706",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "A register can produce a manifest larger than the consumer's 5 MiB limit. The design review explicitly retained this limitation. The consumer rejects it before moving anything.",
+    "file": "skills/audit-tombstones/scripts/tombstones.py:456",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "high",
+    "issue": "The alias fix drops the entire config prefix and the opening delimiter. A journal entry for a different config directory with the same dated trash suffix now blocks a valid move or undo. Extract quoted or arrow-delimited destinations and compare their resolved config directories. Test unrelated directories alongside aliases.",
+    "file": "skills/fix-findings/scripts/fix_findings.py:242",
+    "reason": "the approved design has this case in its undo state table: a second journal line that names the trash path is `not restored`, with that line printed. Probed: undo prints the line in the way, nothing is lost, and undo works after that line is removed. A line of another config dir gets into this journal only when a person puts it there, and then the tool refuses, the safe side"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "high",
+    "issue": "Failed truncation leaves the original recovery problem unresolved. A fragment containing the quoted destination blocks undo even after the operator adds the printed line. Report the original journal length and truncation error, and instruct the operator to repair the incomplete tail before adding the line. Test a partial write through the destination and failed truncation.",
+    "file": "skills/fix-findings/scripts/fix_findings.py:304",
+    "reason": "the approved design has this case in its undo state table: a second journal line that names the trash path is `not restored`, with that line printed. Probed: undo prints the line in the way, nothing is lost, and undo works after that line is removed. It needs two disk errors in one step, and the error text says that a fragment can be in the journal"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`names_trash_path` now has two modes chosen by a string prefix, and production uses only one. Both callers (lines 361 and 654) pass a below-config path, so the quoted/arrow branch runs only in tests (skills/fix-findings/scripts/test_fix_findings_paths.py:357-379), whose `/x{TRASHED}` non-match cases describe a rule production no longer has. Simpler: take only the below-config path (`return f'{below}\"' in line or f\"{below} (pipe) \" in line`), derive it in one helper instead of twice (lines 360 and 652), and give those tests below-config inputs",
+    "file": "skills/fix-findings/scripts/fix_findings.py:242",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Any word with a slash that is not an existing project path counts as \"runs in an unknown folder\". A hook such as `curl -s https://ntfy.sh/mytopic -d done` or `echo \"update tests and/or docs\"` therefore blocks every move. The spec limits \"unclear\" to wildcards, unknown variables, command substitution and an unknown run folder (probe confirmed)",
+    "file": "skills/fix-findings/scripts/fix_findings.py:402",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The post-move verification failure test checks only the journal prefix. It would pass if the unverified move also received a journal line. Assert exact journal contents containing only the first verified move.",
+    "file": "skills/fix-findings/scripts/test_fix_findings_apply_journal.py:507",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "A missing project dir now exits 2, but the exit code table names only \"missing config dir\". Change it to \"missing config dir or project dir\"",
+    "file": "skills/fix-findings/SKILL.md:88",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 2,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Settings values other than hooks and statusLine are only searched for the literal name. With `apiKeyHelper: \"sh $CLAUDE_CONFIG_DIR/hooks/oldg*.py\"` or a wildcard in an `env` value, `--plan` still reports `would apply 1` for hooks/oldguard.py, although the settings \"may name\" it. The `not checked:` line does not mention this (probe confirmed)",
+    "file": "skills/fix-findings/scripts/fix_findings.py:374",
+    "reason": "single-voice"
+  }
+]

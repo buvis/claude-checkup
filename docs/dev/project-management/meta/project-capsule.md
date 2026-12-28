@@ -18,13 +18,17 @@ Generated: 2026-12-27
 
 ## Active Work
 
+### Batch 202612281258 (complete, merged into master; branch feature/00029-fix-tombstone-candidates-in-nested-commands)
+- [x] 00017-add-fix-findings-apply-layer-v1 (2 cycles, full lane; 4010 passed, 1 skipped; 1 item deferred: a non-ASCII undo test is likely to fail on Linux CI, check before push or PR)
+- 00017 delivered (bounded reads and scan helpers in `tombstones.py`; manifest parser, classifier and schema document; path, frontmatter and journal helpers; `--plan` with every by-hand check; `--apply` with the locked journal; `--undo`; `tombstones.py --manifest`; fix-findings SKILL.md and README)
+
 ### Batch 202612281027 (in progress; master)
 - [x] 00038-correct-release-notes-before-release-v1 (1 cycle, full lane, design skip; 3332 passed; nothing deferred)
 - [x] 00039-use-real-window-and-one-budget-v1 (1 cycle, full lane, design skip; 3781 passed at 63135f8; nothing deferred): real window via `lib/context_window.py`, listing budget via `lib/skill_listing.py`, shared `BOOT_PREFIX_BUDGET` in `lib/tokens.py`
 - hold: 00040-count-files-claude-code-loads-v1 (stalled, sub_skill_fail: design failed twice; 1 open blocker with its proposed fix in designs/00040-...-design-failed.md; 00043 to 00050 wait for it)
-- [ ] wip: 00041-share-one-hook-command-reader-v1
+- hold: 00041-share-one-hook-command-reader-v1 (stalled, cap_regression after 2 review cycles; 7 high findings open, its commits are on master; how to resume: `plans/next-master.md`)
 - [ ] backlog: 00042 to 00050 (from the product checks of 2026-12-27; order in `plans/next-master.md`)
-- hold: 00017 (waits for session t2d3), 00010 (re-elicit)
+- hold: 00010 (re-elicit)
 
 Observations: the codex probe was unhealthy (nested sandbox). Two changelog faults that 0.2.2 disproves are a manual step in `plans/next-master.md`.
 
@@ -42,7 +46,7 @@ Observations: single-voice findings of both review cycles were discarded, some r
 - `dist/claude-checkup/` is regenerated only by `dev/bin/release-build`; no test compares its bytes with the committed sources, and PRD 00033 does not list it
 ### Batch 202612271909 (branch feature/00029-fix-tombstone-candidates-in-nested-commands)
 - [x] 00029-fix-tombstone-candidates-in-nested-commands-v1 (1 cycle, fast-track; 2834 passed; nothing deferred)
-- hold: 00017-add-fix-findings-apply-layer-v1 (stalled, sub_skill_fail: design failed twice; draft in designs/00017-...-design-failed.md with 3 open blockers and their proposed fixes; to resume, apply them and move the PRD to backlog/)
+- [ ] 00017-add-fix-findings-apply-layer-v1: stalled in this batch (design failed twice), then split on 2026-12-28 and moved back to backlog/. It now only moves files into the trash root and back; the loop reuses designs/00017-add-fix-findings-apply-layer-v1-design.md. Settings edits are 00059 in hold/ (start when an audit emits a `permissions.allow` action)
 - [ ] 00018, 00020: in this worktree's backlog
 - `dist/claude-checkup/` is a committed built payload (`dev/bin/build-payload`); a source change under `skills/` or `lib/` must be rebuilt into it
 
