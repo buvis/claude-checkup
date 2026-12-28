@@ -5,7 +5,8 @@ import os
 import sys
 
 import pytest
-from checks_hooks import check_hooks, flatten_hooks, resolve_executable
+from checks_hooks import check_hooks, flatten_hooks
+from hook_commands import script_paths
 from checks_permissions import (
     check_permissions,
     check_unused_permissions,
@@ -192,18 +193,18 @@ def test_flatten_includes_all_event_types():
     assert events == {"PreToolUse", "UserPromptSubmit"}
 
 
-def test_resolve_executable_expands_claude_dir(tmp_path):
-    got = resolve_executable("bash ~/.claude/hooks/x.sh", tmp_path)
-    assert got == tmp_path / "hooks" / "x.sh"
+def test_script_paths_expands_claude_dir(tmp_path, home):
+    got = script_paths("~/.claude/hooks/x.sh", tmp_path, None)
+    assert got == (home / ".claude" / "hooks" / "x.sh", tmp_path / "hooks" / "x.sh")
 
 
 def test_flatten_hooks_skips_non_dict_entries():
     # a malformed settings.json must not crash the audit
     out = flatten_hooks({"hooks": {"PreToolUse": ["junk", {"hooks": [{"command": "ok"}]}]}})
-    assert out == [{"event": "PreToolUse", "matcher": "all", "command": "ok", "timeout": None}]
+    assert out == [{"event": "PreToolUse", "matcher": "all", "command": "ok", "args": None, "timeout": None}]
 
 
-def test_check_hooks_scans_script_body_for_suppression(tmp_path):
+def test_check_hooks_scans_script_body_for_suppression(tmp_path, home):
     (tmp_path / "hooks").mkdir()
     script = tmp_path / "hooks" / "h.sh"
     script.write_text("#!/bin/bash\nrun_thing 2>/dev/null\n")
@@ -213,13 +214,13 @@ def test_check_hooks_scans_script_body_for_suppression(tmp_path):
     assert any("hook script suppresses stderr" in f.title for f in findings)
 
 
-def test_check_hooks_flags_missing_script(tmp_path):
+def test_check_hooks_flags_missing_script(tmp_path, home):
     settings = {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "bash ~/.claude/hooks/ghost.sh"}]}]}}
     findings = check_hooks(settings, "global", tmp_path)
     assert any(f.severity == "CRITICAL" and "not found" in f.title for f in findings)
 
 
-def test_check_hooks_flags_non_executable_shell_script(tmp_path):
+def test_check_hooks_flags_non_executable_shell_script(tmp_path, home):
     (tmp_path / "hooks").mkdir()
     script = tmp_path / "hooks" / "x.sh"
     script.write_text("#!/bin/bash\necho hi\n")
@@ -229,7 +230,7 @@ def test_check_hooks_flags_non_executable_shell_script(tmp_path):
     assert any(f.severity == "HIGH" and "not executable" in f.title for f in findings)
 
 
-def test_check_hooks_flags_injection_and_perf(tmp_path):
+def test_check_hooks_flags_injection_and_perf(tmp_path, home):
     settings = {
         "hooks": {
             "PreToolUse": [{"hooks": [{"type": "command", "command": "process ${tool_input}", "timeout": 30}]}],
