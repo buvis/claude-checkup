@@ -391,33 +391,39 @@ def denied_instructions(skill_dir: Path, deny_words: dict[str, str]) -> list[Fin
     return found
 
 
-def listing_budget(descriptions: list[str], fraction: float | None) -> list[Finding]:
-    """Whether the skill descriptions fit the listing budget."""
+def listing_budget(
+    skills: list[tuple[str, str]], fraction: float | None, model: str | None
+) -> list[Finding]:
+    """Whether the (name, text) pairs of the listed skills fit the listing budget."""
+    from context_window import listing_base
     from findings import Finding
-    from tokens import prose_tokens
+    from skill_listing import listing_size
 
-    if fraction is None:
-        return [_note("listing budget not set")]
-    tokens = prose_tokens(sum(len(text.split()) for text in descriptions))
-    budget = fraction * 200000
-    if tokens <= budget:
+    if not skills:
         return []
-    # int.is_integer() does not exist before 3.12.
-    shown = repr(int(budget)) if budget == int(budget) else repr(budget)
+    size = listing_size(skills)
+    budget = round((0.01 if fraction is None else fraction) * listing_base(model))
+    if size <= budget:
+        return []
     return [
         Finding(
             severity="MEDIUM",
-            title=f"skill descriptions use {tokens} tokens, budget {shown} (estimate)",
-            fix="shorten skill descriptions or raise skillListingBudgetFraction",
+            title=f"the skill listing needs {size} characters, "
+            f"its budget is {budget} (estimate)",
+            fix="shorten descriptions, hide a skill with "
+            "disable-model-invocation: true, or raise skillListingBudgetFraction; "
+            "/doctor shows the estimate of Claude Code",
             audit="authoring",
         )
     ]
 
 
 def _budget_findings(
-    config: Path, settings: object, descriptions: list[str]
+    config: Path, settings: object, skills: list[tuple[str, str]]
 ) -> list[Finding]:
     """The budget check against settings.json; nothing if that was not readable."""
+    from context_window import configured_model
+
     # The deny check has already noted a settings.json of the wrong shape.
     if _settings_words(settings) is None:
         return []
@@ -426,16 +432,20 @@ def _budget_findings(
     if "skillListingBudgetFraction" in settings and not valid:
         title = "listing budget setting is invalid"
         return [_note(title, config / "settings.json")]
-    return listing_budget(descriptions, value if valid else None)
+    model, _ = configured_model([(str(config / "settings.json"), settings)])
+    return listing_budget(skills, value if valid else None, model)
 
 
-def _descriptions(skills: list[tuple[Path, Path | None]]) -> tuple[list[str], int]:
-    """The text descriptions of the skills, and how many could not be read."""
+def _listed_skills(
+    skills: list[tuple[Path, Path | None]],
+) -> tuple[list[tuple[str, str]], int]:
+    """Name and text of each listed skill, and how many could not be read."""
     from frontmatter import DOCUMENT, typed_fields
+    from skill_listing import listed_text
 
-    found: list[str] = []
+    found: list[tuple[str, str]] = []
     unreadable = 0
-    for skill_dir, _ in skills:
+    for skill_dir, plugin_root in skills:
         try:
             text = _read_text(skill_dir / "SKILL.md", "replace")
         except OSError:
@@ -444,8 +454,12 @@ def _descriptions(skills: list[tuple[Path, Path | None]]) -> tuple[list[str], in
         values, too_complex = typed_fields(text)
         if values is None or {"description", DOCUMENT}.intersection(too_complex):
             unreadable += 1
-        elif isinstance(values.get("description"), str):
-            found.append(values["description"])
+            continue
+        listed = listed_text(values, too_complex)
+        if listed is not None:
+            # The plugin root is <plugin name>/<version>.
+            prefix = "" if plugin_root is None else f"{plugin_root.parent.name}:"
+            found.append((prefix + skill_dir.name, listed))
     return found, unreadable
 
 
@@ -485,8 +499,8 @@ def run(config: Path) -> dict:
             fix = "report it to the source repo of the plugin"
             found = [replace(f, fix=fix) for f in found]
         findings += found
-    descriptions, unreadable = _descriptions(skills)
-    findings += _budget_findings(config, settings, descriptions)
+    listed, unreadable = _listed_skills(skills)
+    findings += _budget_findings(config, settings, listed)
     if unreadable:
         title = f"{unreadable} skill descriptions unreadable, not counted"
         findings.append(_note(title))
