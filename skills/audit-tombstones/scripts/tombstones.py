@@ -454,14 +454,14 @@ def _action(action: str, target: object, source_finding: str) -> dict:
 
 
 def build_manifest(register: Path, config: Path, project_dir: Path, today: date) -> dict:
-    """Each equal action once: settings removals, then moves by path; `today` changes nothing."""
-    tombstones, _ = load_register(register)
+    """Each equal action once: removals, then moves by path; report problems go to stderr."""
+    tombstones, others = load_register(register)
     # A manifest is applied later, maybe from another directory.
     config, project_dir = (Path(os.path.abspath(path)) for path in (config, project_dir))
     dirs = known_dirs(config, project_dir)
-    commands, _ = settings_commands(config, project_dir)
-    registrations, _ = resolved_registrations(commands, dirs)
-    removals, moves = [], []
+    commands, unreadable = settings_commands(config, project_dir)
+    registrations, too_long = resolved_registrations(commands, dirs)
+    removals, moves, stopped = [], [], []
     for tombstone in tombstones:
         dead = f"{tombstone.name}: dead since {tombstone.decided_on}"
         patterns = _patterns(tombstone, dirs)
@@ -469,7 +469,14 @@ def build_manifest(register: Path, config: Path, project_dir: Path, today: date)
             _action("remove-settings-entry", {"file": file, "event": event},
                     f"{dead}, remove each {event} hook that matches {raw}")
             for file, event, raw in _matching_hooks(patterns, registrations)]
-        moves += [_action("trash-path", path, dead) for path in _disk_matches(patterns)[0]]
+        paths, problems = _disk_matches(patterns)
+        moves += [_action("trash-path", path, dead) for path in paths]
+        stopped += problems
+    # An empty register gives a report without findings, whatever the settings hold.
+    if tombstones or others:
+        others += unreadable + too_long + [_incomplete(text) for text in stopped]
+        for title in dict.fromkeys(finding.title for finding in others):
+            print(f"audit-tombstones: {_one_line(title)}", file=sys.stderr)
     moves.sort(key=lambda move: move["target"])
     # A target is a dict for a removal, so the whole action is compared as JSON text.
     unique = {json.dumps(action): action for action in removals + moves}
