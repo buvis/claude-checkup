@@ -229,9 +229,9 @@ def test_known_variable_or_dot_path_behind_a_space_starts_a_new_path(start):
     assert command_targets(f'ssh host "/usr/bin/python3 {start}hooks/a.sh"') == {f"{start}hooks/a.sh": U}
 
 
-@pytest.mark.parametrize("operator", ["&&", "||", "|", ";"])
-def test_operator_behind_a_space_makes_quoted_text_a_command(operator):
-    assert command_targets(f'ssh host "/usr/bin/true {operator} bash run.sh"') == {"run.sh": U}
+@pytest.mark.parametrize("operator", [" && ", " || ", " | ", " ; ", "; ", "| ", " ;", "&&"])
+def test_operator_beside_a_space_makes_quoted_text_a_command(operator):
+    assert command_targets(f'ssh host "/usr/bin/true{operator}bash run.sh"') == {"run.sh": U}
 
 
 @pytest.mark.parametrize(
