@@ -143,13 +143,19 @@ def test_step_5_names_an_overfull_context():
     blocks = step_5_blocks()
     failed = conditions_above_clean(r"\bfail\b", r"\binputs\b")
     assert len(failed) == 1
-    overfull = conditions_above_clean(
-        r"\bif `audit-context` `over_budget` is true"
-        r" or its `pct_of_window` is above 30: "
-        r"say that the context overhead is over its limit\b",
-        r": .*`totals\.loaded_overhead`",
-        r": .*`budget`",
-        r": .*`pct_of_window`",
-    )
+    # Every block on this topic, so no second one can exempt the condition.
+    overfull = [
+        block
+        for block in blocks
+        if re.search(r"context overhead|over_budget|pct_of_window", block)
+    ]
     assert len(overfull) == 1
-    assert blocks.index(overfull[0]) < blocks.index(failed[0])
+    # The whole block, so no added text can cancel or reverse the message.
+    assert re.fullmatch(
+        r"- if `audit-context` `over_budget` is true"
+        r" or its `pct_of_window` is above 30: "
+        r"say that the context overhead is over its limit, "
+        r"and give `totals\.loaded_overhead`, `budget` and `pct_of_window`\.",
+        overfull[0],
+    )
+    assert blocks.index(overfull[0]) < blocks.index(failed[0]) < clean_index()
