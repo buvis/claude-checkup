@@ -102,6 +102,9 @@ Apply every line that matches. An absent field counts as empty (in `fast` mode
   incomplete and give the counts.
 - If `audit-tombstones` reports a `tombstone check incomplete` finding: say
   that the tombstone check is incomplete and name each such finding.
+- If `audit-context` `over_budget` is true or its `pct_of_window` is above 30:
+  say that the context overhead is over its limit, and give
+  `totals.loaded_overhead`, `budget` and `pct_of_window`.
 - If any audit has status FAIL: say which audit failed and that its inputs
   were not read.
 - Only if none of the lines above matches: "Setup is clean — consider scheduling periodic audits with `/schedule`."
