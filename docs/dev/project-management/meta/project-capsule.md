@@ -20,7 +20,7 @@ Generated: 2026-12-27
 
 ### Batch 202612271909 (branch feature/00029-fix-tombstone-candidates-in-nested-commands)
 - [x] 00029-fix-tombstone-candidates-in-nested-commands-v1 (1 cycle, fast-track; 2834 passed; nothing deferred)
-- hold: 00017-add-fix-findings-apply-layer-v1 (stalled, sub_skill_fail: design failed twice; draft in designs/00017-...-design-failed.md with 3 open blockers and their proposed fixes; to resume, apply them and move the PRD to backlog/)
+- [ ] 00017-add-fix-findings-apply-layer-v1: stalled in this batch (design failed twice), then split on 2026-12-28 and moved back to backlog/. It now only moves files into the trash root and back; the loop reuses designs/00017-add-fix-findings-apply-layer-v1-design.md. Settings edits are 00051 in hold/ (start when an audit emits a `permissions.allow` action)
 - [ ] 00018, 00020: in this worktree's backlog
 - `dist/claude-checkup/` is a committed built payload (`dev/bin/build-payload`); a source change under `skills/` or `lib/` must be rebuilt into it
 
