@@ -301,10 +301,16 @@ def test_script_paths_look_in_the_real_home_first(tmp_path, monkeypatch, name, p
     start = str(home) if prefix == "absolute" else prefix
     real = home / ".claude"
 
-    for tail in ("hooks/a.sh", "b.py"):
+    for tail in ("hooks/a.sh", "b.py", "skills/x/scripts/a.sh"):
         target = f"{start}/.claude/{tail}"
-        assert hook_commands.script_paths(target, config, None) == (real / tail, config / tail)
+        pair = (real / tail, config / tail)
+        assert hook_commands.script_paths(target, config, None) == pair
+        assert hook_commands.script_paths(target, config, tmp_path / "project") == pair
         assert hook_commands.script_paths(target, real, None) == (real / tail,)
+        # A script that exists in the real home does not hide the config path.
+        (real / tail).parent.mkdir(parents=True, exist_ok=True)
+        (real / tail).write_text("#!/bin/sh\n")
+        assert hook_commands.script_paths(target, config, None) == pair
     assert hook_commands.script_paths(f"{start}/.claude", config, None) == (real, config)
 
     for tail in (".claude-old/a.sh", ".claude.json", "work/.claude/a.sh", "a.sh"):
@@ -323,6 +329,8 @@ def test_script_paths_look_in_the_real_home_first(tmp_path, monkeypatch, name, p
         ("/backup${HOME}/b.py", "/backup{home}/b.py"),
         ("/backup$CLAUDE_CONFIG_DIR$CLAUDE_PROJECT_DIR/a.sh", "/backup{config}{project}/a.sh"),
         ("/opt/a.sh", "/opt/a.sh"),
+        ("/opt/a.mjs", "/opt/a.mjs"),
+        ("/opt/run", "/opt/run"),
         ("/opt/~/a.sh", "/opt/~/a.sh"),
         ("/opt/My Scripts/it's]}>.sh", "/opt/My Scripts/it's]}>.sh"),
     ],
@@ -354,7 +362,14 @@ def test_script_paths_expand_the_known_variables(
         "$OTHER/a.sh",
         "/opt/$OTHER/a.sh",
         "$HOME/.claude/${OTHER}/a.sh",
+        "/opt/$other/a.sh",
+        "/opt/${other}/a.sh",
+        "/opt/$1/a.sh",
+        "/opt/$(whoami)/a.sh",
         "$HOMEBREW/a.sh",
+        "$HOME_OLD/a.sh",
+        "$HOME2/a.sh",
+        "$HOMEdir/a.sh",
         "$CLAUDE_CONFIG_DIRS/a.sh",
         "/opt/*.sh",
         "/opt/?.sh",
@@ -375,3 +390,6 @@ def test_script_paths_give_nothing_for_other_variables(tmp_path, monkeypatch, ta
     for known in ("$CLAUDE_PROJECT_DIR/a.sh", "${CLAUDE_PROJECT_DIR}/a.sh"):
         assert hook_commands.script_paths(known, config, project) == (project / "a.sh",)
         assert hook_commands.script_paths(known, config, None) == ()
+        assert hook_commands.script_paths(f"/backup{known}", config, None) == ()
+        # The character check reads the expanded path, not the raw target.
+        assert hook_commands.script_paths(known, config, tmp_path / "[client]") == ()
