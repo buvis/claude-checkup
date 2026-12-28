@@ -18,6 +18,11 @@ Generated: 2026-12-27
 
 ## Active Work
 
+### Batch 202612281027 (in progress; master)
+- wip: 00038-correct-release-notes-before-release-v1 (full lane, design skip)
+- backlog: 00039 to 00050 (from the product checks of 2026-12-27; order in `plans/next-master.md`)
+- hold: 00017 (waits for session t2d3), 00010 (re-elicit)
+
 ### Batch 202612272124 (complete; 1 done, drained; worktree `feature/00033-close-frontmatter-confinement-gaps`)
 - [x] 00018-fix-audit-accuracy-and-add-dimensions-v1 (2 cycles, full lane; 3331 passed at 88c78dd; nothing deferred)
 
@@ -107,10 +112,9 @@ Observations: codex was usage-limited at Phase 8 (exit 4) for PRD 00002 — doub
 
 ## Related context
 
-- `prds/done/00020-fix-false-sessions-context-authoring-signals-v1.md:62-63 — 0.0161`: the previous fix of the authoring checks (`validate_skill.py`).
-- `reviews/00019-fix-false-config-audit-signals-v1-review-1.md:18 — 0.0154`: review of the config audit; weak match.
-- Portfolio: no further relevant hits.
-- Topic: "Fix Audit-Authoring Accuracy And Add Its Missing Checks". Index partly stale (memory stale=18, prd stale=5 dead=853, code stale=183 dead=718; 2026-12-27).
+- `prds/backlog/00039-use-real-window-and-one-budget-v1.md:1-6 — 0.0164`, `00041:1-6 — 0.0161`, `00048:1-6 — 0.0159`: sibling PRDs of the same product checks that touch neighbouring texts.
+- Portfolio: not queried.
+- Topic: "Correct release notes and audit texts before release". Index partly stale (memory stale=18, prd stale=5 dead=899, code stale=185 dead=718; 2026-12-28).
 
 ## GitHub State
 
