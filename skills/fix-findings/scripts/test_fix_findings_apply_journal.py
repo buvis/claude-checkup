@@ -7,19 +7,24 @@ from __future__ import annotations
 
 import errno
 import fcntl
+import json
 import os
 import stat
 import subprocess
 import sys
+from dataclasses import replace
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
 
 import fix_findings
-from test_fix_findings_apply import (OLD_ENTRY, applier, assert_moved, assert_nothing_ran,
-                                     counts, journal_text, watch_renames)
-from test_fix_findings_checks import (LEADS_INSIDE, LOCATIONS, Outcome, Place, link,
-                                      make_place, manifest_text, planner, snapshot, write)
+from test_fix_findings_apply import (CAN_BE_MISSING, OLD_ENTRY, applier, assert_moved,
+                                     assert_nothing_ran, call_main, counts, journal_text,
+                                     watch_renames)
+from test_fix_findings_checks import (LEADS_INSIDE, LOCATIONS, NOW, RUN_ID, Outcome, Place,
+                                      link, make_place, manifest_text, planner, snapshot,
+                                      write)
 
 import tombstones
 
@@ -334,3 +339,234 @@ def test_settings_link_into_a_dotfiles_repo_is_fine(place, apply):
 
     assert apply(place.hook).lines[-1] == counts(1, 0, 0)
     assert_moved(place, before, place.hook)
+
+
+# --- one config dir, two spellings ------------------------------------------
+
+
+@pytest.mark.parametrize("link_first", [True, False], ids=["link first", "real first"])
+def test_trash_path_used_through_another_spelling_is_by_hand(place, capsys, link_first):
+    other = replace(place, config=link(place.root / "alias", place.config))
+    first, second = (other, place) if link_first else (place, other)
+    later_id = "2026-12-28T11:11:12.345678Z"
+    undo = ("--undo", RUN_ID, "--config-dir", first.config, "--project-dir", place.project)
+    assert applier(first, capsys)(first.hook).lines[-1] == counts(1, 0, 0)
+    assert call_main(capsys, *undo).code == 0
+
+    outcome = applier(second, capsys)(second.hook, second.skill, now=NOW + timedelta(hours=1))
+
+    assert (outcome.code, outcome.lines[-1]) == (0, counts(1, 0, 1))
+    [(target, reason)] = outcome.by_hand()
+    assert target == str(second.hook)
+    assert "trash path" in reason
+    stored = place.journal.read_text()
+    assert stored.startswith(journal_text(first, first.hook))
+    assert stored.endswith(journal_text(second, second.skill, run_id=later_id))
+    call_main(capsys, *undo)
+    assert place.hook.read_text() == "x = 1\n"
+    assert not place.skill.exists()
+
+
+# --- a line that is only partly written -------------------------------------
+
+
+def write_only_part(monkeypatch, marker: Path) -> None:
+    """The line that names `marker` is cut short, then the disk is full."""
+    real = os.write
+    cut = []
+
+    def part(handle, data):
+        if handle in cut:
+            cut.remove(handle)
+            raise OSError(errno.ENOSPC, "No space left on device")
+        if os.fsencode(str(marker)) in bytes(data):
+            cut.append(handle)
+            return real(handle, bytes(data)[:40])
+        return real(handle, data)
+
+    monkeypatch.setattr(os, "write", part)
+
+
+def watch_truncates(monkeypatch, place: Place, error: OSError | None = None) -> list:
+    """For each truncate, record whether the journal is locked; `error` makes it fail."""
+    held = []
+    for name in ("ftruncate", "truncate"):
+        def cut(target, length, real=getattr(os, name)):
+            held.append(is_locked(place.journal))
+            if error:
+                raise error
+            real(target, length)
+
+        monkeypatch.setattr(os, name, cut)
+    return held
+
+
+@pytest.mark.parametrize("old, moved_first", [
+    (b"", True), (OLD_ENTRY.encode(), False),
+], ids=["after a stored line", "old end without newline"])
+def test_part_of_a_line_is_taken_back_and_the_printed_line_restores(
+        place, apply, capsys, monkeypatch, old, moved_first):
+    write(place.journal, old)
+    before = snapshot(place.root)
+    earlier = (place.hook,) if moved_first else ()
+    kept = old + journal_text(place, *earlier).encode()
+
+    with monkeypatch.context() as patch:
+        write_only_part(patch, place.skill)
+        held = watch_truncates(patch, place)
+        outcome = apply(*earlier, place.skill)
+
+    assert (outcome.code, outcome.lines[-1]) == (1, counts(len(earlier), 0, 0))
+    assert '"OSError: No space left on device"' in outcome.err
+    assert place.journal.read_bytes() == kept
+    assert held and all(held)
+    line = outcome.lines[outcome.lines.index(CAN_BE_MISSING) + 1]
+    assert line == journal_text(place, place.skill).rstrip("\n")
+
+    gap = b"\n" if kept and not kept.endswith(b"\n") else b""
+    with open(place.journal, "ab") as handle:
+        handle.write(gap + line.encode() + b"\n")
+    undone = call_main(capsys, "--undo", RUN_ID, "--config-dir", place.config,
+                       "--project-dir", place.project)
+
+    assert (undone.code, undone.lines[-1]) == (
+        0, f"restored {len(earlier) + 1}, nothing to do 0, not restored 0")
+    after = snapshot(place.root)
+    before.pop(str(place.journal))
+    assert {path: after.get(path) for path in before} == before
+
+
+def test_fragment_that_cannot_be_taken_back_is_said(tmp_path, monkeypatch, capsys):
+    outputs = []
+    for name, error in (("a", None), ("b", OSError(errno.EPERM, "Not permitted"))):
+        spot = make_place(tmp_path / name, monkeypatch)
+        with monkeypatch.context() as patch:
+            write_only_part(patch, spot.skill)
+            watch_truncates(patch, spot, error)
+            outcome = applier(spot, capsys)(spot.hook, spot.skill)
+
+        assert (outcome.code, outcome.lines[-1]) == (1, counts(1, 0, 0))
+        assert journal_text(spot, spot.skill).rstrip("\n") in outcome.lines
+        whole = journal_text(spot, spot.hook).encode()
+        stored = spot.journal.read_bytes()
+        assert stored.startswith(whole)
+        assert (len(stored) > len(whole)) is bool(error)
+        text = (outcome.out + outcome.err).replace(str(spot.root), "<root>")
+        outputs.append(text.splitlines())
+
+    assert set(outputs[1]) - set(outputs[0])
+
+
+# --- a failure after the move -----------------------------------------------
+
+
+def fail_after_the_move(monkeypatch, place: Place, fault: str) -> None:
+    """Once the skill has moved, `fault` happens before the script looks at the result."""
+    source = str(place.skill)
+    destination = fix_findings.trash_path(place.config, RUN_ID, source)
+    broken = {"source": source, "destination": destination}.get(fault)
+    moved = []
+    rename, lstat = os.rename, os.lstat
+
+    def move(old, new):
+        rename(old, new)
+        if str(old) == source:
+            moved.append(True)
+            if fault == "source is back":
+                write(place.skill / "SKILL.md")
+
+    def look(path, *args, **kwargs):
+        if moved and str(path) == broken:
+            raise OSError(errno.EIO, "Input/output error")
+        return lstat(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "rename", move)
+    monkeypatch.setattr(os, "lstat", look)
+
+
+@pytest.mark.parametrize("fault", ["destination", "source", "source is back"])
+def test_failure_after_the_move_is_blocked_and_prints_the_line(
+        place, apply, monkeypatch, fault):
+    banner = write(place.config / "hooks/old_banner.sh", "echo old\n")
+
+    with monkeypatch.context() as patch:
+        fail_after_the_move(patch, place, fault)
+        outcome = apply(place.hook, place.skill, banner)
+
+    assert (outcome.code, outcome.lines[-1]) == (1, counts(1, 0, 0))
+    assert outcome.err.startswith(
+        f"error: blocked at trash-path {json.dumps(str(place.skill))}: ")
+    assert len(outcome.err.splitlines()) == 1
+    assert ("Input/output error" in outcome.err) is (fault != "source is back")
+    first = outcome.lines.index(CAN_BE_MISSING)
+    assert outcome.lines[first + 1:first + 4] == [
+        journal_text(place, place.skill).rstrip("\n"),
+        "not run:", f"- trash-path {json.dumps(str(banner))}"]
+    assert Path(fix_findings.trash_path(place.config, RUN_ID, str(place.skill))).is_dir()
+    assert place.journal.read_text().startswith(journal_text(place, place.hook))
+    assert banner.exists()
+
+
+# --- project dir ------------------------------------------------------------
+
+
+@pytest.mark.parametrize("mode", ["plan", "apply", "undo"])
+@pytest.mark.parametrize("kind", ["absent", "broken link", "file"])
+def test_project_dir_that_is_no_folder_is_wrong_usage(place, apply, capsys, kind, mode):
+    bad = place.root / "elsewhere"
+    if kind == "broken link":
+        link(bad, "gone")
+    elif kind == "file":
+        write(bad)
+    if mode == "undo":
+        assert apply(place.hook).code == 0
+        argv = ("--undo", RUN_ID, "--config-dir", place.config, "--project-dir")
+    else:
+        manifest = write(place.root / "manifest.json", manifest_text(place.hook))
+        argv = (f"--{mode}", manifest, "--config-dir", place.config, "--project-dir")
+    before = snapshot(place.root)
+
+    outcome = call_main(capsys, *argv, bad)
+
+    assert (outcome.code, outcome.out) == (2, "")
+    assert outcome.err.strip()
+    assert snapshot(place.root) == before
+    assert call_main(capsys, *argv, place.project).code == 0
+
+
+# --- modes of the trash folders ---------------------------------------------
+
+
+def mode_of(path: Path) -> int:
+    return stat.S_IMODE(os.lstat(path).st_mode)
+
+
+@pytest.mark.parametrize("mask", [0o022, 0o000])
+def test_each_new_trash_folder_is_private(place, apply, mask):
+    trash = place.config / "_checkup_trash"
+    old = os.umask(mask)
+    try:
+        outcome = apply(place.hook, place.skill)
+    finally:
+        os.umask(old)
+
+    assert (outcome.code, outcome.lines[-1]) == (0, counts(2, 0, 0))
+    day = trash / "2026-12-28"
+    assert [mode_of(path) for path in (trash, day, day / "hooks", day / "skills")] == [0o700] * 4
+
+
+def test_trash_folder_that_exists_keeps_its_mode(place, apply):
+    trash = place.config / "_checkup_trash"
+    day = trash / "2026-12-28"
+    (day / "hooks").mkdir(parents=True)
+    modes = {trash: 0o755, day: 0o750, day / "hooks": 0o775}
+    for path, mode in modes.items():
+        path.chmod(mode)
+    before = snapshot(place.root)
+
+    outcome = apply(place.hook, place.skill)
+
+    assert (outcome.code, outcome.err, outcome.lines[-1]) == (0, "", counts(2, 0, 0))
+    assert {path: mode_of(path) for path in modes} == modes
+    assert mode_of(day / "skills") == 0o700
+    assert_moved(place, before, place.hook, place.skill)
