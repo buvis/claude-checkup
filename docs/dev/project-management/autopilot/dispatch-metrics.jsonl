@@ -1223,3 +1223,13 @@
 {"id":"e6afe68c","kind":"pat","task":"10","queued_at":1798467283,"prompt_bytes":5473}
 {"id":"e6afe68c","ended_at":1798467334,"elapsed_s":51,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"review","edge":"leave","at":1798467396,"phase":"review","prd":"00017-add-fix-findings-apply-layer-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798467415,"phase":"review","prd":"00017-add-fix-findings-apply-layer-v1.md"}
+{"id":"08797388","kind":"bob","task":"review-00017-c2","queued_at":1798467460,"prompt_bytes":39817}
+{"id":"94e05018","kind":"carl","task":"review-00017-c2","queued_at":1798467460,"prompt_bytes":33274}
+{"id":"08797388","ended_at":1798467597,"elapsed_s":137,"outcome":"ok","detail":null}
+{"id":"94e05018","ended_at":1798467598,"elapsed_s":138,"outcome":"error","detail":"exit 1"}
+{"id":"174fed22","kind":"carl","task":"review-00017-c2","queued_at":1798467599,"detail":"retry of 94e05018"}
+{"id":"174fed22","ended_at":1798467610,"elapsed_s":11,"outcome":"error","detail":"retry: exit 1"}
+{"id":"08797388","ended_at":1798467775,"elapsed_s":315,"outcome":"ok","detail":null}
+{"id":"174fed22","ended_at":1798467775,"elapsed_s":176,"outcome":"error","detail":null}
+{"kind":"handoff","site":"review","edge":"leave","at":1798467797,"phase":"review","prd":"00017-add-fix-findings-apply-layer-v1.md"}
