@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "fix-findings" / "s
 
 import fix_findings
 import tombstones
+from test_tombstones import _entry, _hook, _register
 
 TODAY = date(2026, 12, 1)
 EMPTY = {"version": 1, "actions": []}
@@ -33,21 +34,6 @@ def env(tmp_path, monkeypatch):
     monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
     return SimpleNamespace(**dirs, root=root, hooks=dirs["cfg"] / "hooks",
                            register=root / "state" / "tombstones.json")
-
-
-def _entry(*artifacts, name="pidash", decided_on="2026-07-13"):
-    return {"name": name, "decided_on": decided_on, "successor": "tracon",
-            "artifacts": [str(a) for a in artifacts]}
-
-
-def _register(env, *entries) -> None:
-    env.register.parent.mkdir(exist_ok=True)
-    env.register.write_text(json.dumps(list(entries)))
-
-
-def _hook(command: str, *args: str) -> dict:
-    hook = {"type": "command", "command": command}
-    return {**hook, "args": list(args)} if args else hook
 
 
 def _settings(path: Path, events: dict) -> Path:
