@@ -1,5 +1,8 @@
-## 1: Merge branch feature/payload-release-wiring into master
+## 1: Bound the tombstones file reads and expose its settings scan helpers
 
-- The PRD's merge command ran in the main session. No implementor was dispatched, because the task writes no file by hand.
-- The per-task review read the diff without `dist/claude-checkup/`. A fresh build of the payload is identical to the committed tree (`diff -r`).
-- Pat LOW, left open: the new tests spell out `dist/claude-checkup` in five places instead of one constant.
+- `is_unclear`: `$HOMEDIR` is unclear, because only the exact known variable names are removed first.
+- A settings file that is a pipe keeps exit 0 and gives the INFO line "tombstone check incomplete".
+- An unusable register keeps the text "cannot use register" in its stderr line.
+- `known_dirs` returns the paths that the caller gives. It ignores a `CLAUDE_PROJECT_DIR` value in the environment.
+- `resolved_registrations` keeps the order of its input. No test pins the type of its findings.
+- The implementor used the existing test file as the specification, and put the changelog line first under Fixed.

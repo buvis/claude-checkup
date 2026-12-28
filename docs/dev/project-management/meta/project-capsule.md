@@ -18,6 +18,11 @@ Generated: 2026-12-27
 
 ## Active Work
 
+### Batch 202612281258 (active; branch feature/00029-fix-tombstone-candidates-in-nested-commands)
+- [ ] wip: 00017-add-fix-findings-apply-layer-v1 (full lane; reviewed design reused)
+- [ ] backlog: 00018, 00020
+- Local master is 142 commits ahead of this branch (2026-12-28, still moving). It moved `hook_commands.py` from `audit-references/scripts/` to `lib/`; `tombstones.py` is not changed there
+
 ### Batch 202612271909 (branch feature/00029-fix-tombstone-candidates-in-nested-commands)
 - [x] 00029-fix-tombstone-candidates-in-nested-commands-v1 (1 cycle, fast-track; 2834 passed; nothing deferred)
 - [ ] 00017-add-fix-findings-apply-layer-v1: stalled in this batch (design failed twice), then split on 2026-12-28 and moved back to backlog/. It now only moves files into the trash root and back; the loop reuses designs/00017-add-fix-findings-apply-layer-v1-design.md. Settings edits are 00051 in hold/ (start when an audit emits a `permissions.allow` action)
