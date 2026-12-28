@@ -328,6 +328,28 @@ def test_run_reports_every_check_sorted_by_severity(tmp_path: Path) -> None:
     }
 
 
+def test_plugin_skill_findings_go_to_the_source_repo(tmp_path: Path) -> None:
+    make_skill(tmp_path / "skills", "`scripts/mine.py`\n", "helper")
+    own = [(f["title"], f["fix"]) for f in run(tmp_path)["findings"]]
+    body = fenced("${CLAUDE_PLUGIN_ROOT}/skills/helper/scripts/run.sh")
+    skill = plugin_skill(tmp_path, body + "`scripts/gone.py`\n")
+    touch(skill, "scripts/run.sh", "CHANGELOG.md")
+    (skill / "scripts" / "run.sh").chmod(0o644)
+    install(tmp_path, {"tool@market": "1.0.0"})
+
+    found = [(f["title"], f["fix"]) for f in run(tmp_path)["findings"]]
+
+    source_fix = "report it to the source repo of the plugin"
+    assert sorted(pair for pair in found if pair not in own) == [
+        ("script scripts/run.sh is run by path but is not executable", source_fix),
+        ("skill dir holds CHANGELOG.md", source_fix),
+        ("skill references missing path scripts/gone.py", source_fix),
+    ]
+    assert [pair for pair in found if pair in own] == own
+    assert len(own) == 2
+    assert source_fix not in [fix for _, fix in own]
+
+
 @pytest.mark.parametrize("skills", [0, 3])
 def test_deny_notes_are_added_once_whatever_the_skill_count(
     tmp_path: Path, skills: int
