@@ -276,6 +276,7 @@ def test_over_budget_is_one_medium_with_estimate_and_budget(
         pytest.param([], 0.0001, id="no-listed-skills"),
         pytest.param([("one", "x"), ("two", "y")], 1, id="integer-fraction"),
         pytest.param([("one", "x")], 2, id="other-integer-fraction"),
+        pytest.param([("one", "x")], 1e308, id="huge-fraction"),
     ],
 )
 def test_within_budget_yields_nothing(

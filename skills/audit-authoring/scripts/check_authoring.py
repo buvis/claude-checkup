@@ -402,7 +402,8 @@ def listing_budget(
     if not skills:
         return []
     size = listing_size(skills)
-    budget = round(fraction * listing_base(model))
+    # A huge fraction makes the product infinite, which round() refuses.
+    budget = round(min(fraction * listing_base(model), sys.maxsize))
     if size <= budget:
         return []
     return [
