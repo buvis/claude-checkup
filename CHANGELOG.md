@@ -9,9 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **audit-authoring**: a new check script reports paths a personal or active plugin skill names in its code but that do not exist, and a `CHANGELOG.md` kept inside a skill folder.
+- **audit-authoring**: a new check script reports paths a personal or active plugin skill names in its code but that do not exist, and a `CHANGELOG.md` kept inside a skill folder. It reads paths that start with `scripts/`, `references/`, `reference/`, `assets/` or a placeholder; other ways to write a path are not checked.
 - **audit-authoring**: the check script also reports a skill script that the skill runs by path but that is not executable, with the `chmod +x` command that fixes it.
-- **audit-authoring**: the check script also reports a `bash` or `sh` instruction in a skill that runs a command your settings or the aegis plugin deny; a deny list it cannot read is noted.
+- **audit-authoring**: the check script also reports a `bash` or `sh` instruction in a skill that runs a command your settings or the aegis plugin deny; a deny list it cannot read is noted. It looks at only the first word of each command, not inside loops, conditions or `$(...)`.
 - **audit-authoring**: run the check script on a config folder to get one JSON report of all its findings, including skill descriptions that exceed your `skillListingBudgetFraction`; descriptions or a plugin manifest it cannot read are noted.
 - **audit-prefix**: measure the boot prefix of a fresh session against a token budget and get warned when it grows; a first run only records the baseline.
 - **audit-mcp-health**: each configured MCP server now gets a keep, replace or drop recommendation with the failing prong, a substitute and a reason; nothing is removed.
@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-claude-config**: the full audit now also runs audit-spend.
 - **audit-frictions**: see which tool errors and hook blocks recur over the last 30 days, per project and with whole messages, with findings for hook-blocked commands, contended files and edits before a read; input it cannot read is reported, and a run that can open no transcript fails and says why.
 - **audit-claude-config**: the full audit now also runs audit-frictions.
-- **audit-native-parity**: see which of your own hooks, wrappers and workflows have a native Claude Code twin, each with a verdict and a keep, stop-extending or fold recommendation; unregistered ones are listed as unclassified, and nothing is changed.
+- **audit-native-parity**: see which of your own hooks, wrappers and workflows have a native Claude Code twin, each with a verdict and a keep, stop-extending or fold recommendation; unregistered ones are listed as unclassified, and nothing is changed. It downloads the public settings list, so it needs a network connection.
 - **audit-claude-config**: the full audit now also runs audit-native-parity.
 - **audit-tombstones**: see which components you retired are still on disk or still registered in Claude Code settings, oldest retirement first, each with its age and successor; a check that could not finish is reported, and nothing is changed.
 - **audit-claude-config**: the full audit now also runs audit-tombstones.
@@ -31,18 +31,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **audit-authoring**: the non-executable check flags only scripts that a skill runs by path, and `README.md` is exempt.
-- **audits**: recognize `docs/dev/project-management/` as the tracked working
-  document root and `docs/dev/tmp/` as the ignored temporary root.
+- **audits**: the full audit now saves its report to `docs/dev/project-management/audit-results/` in the current project instead of `dev/local/audit-results/`, and audit-spend and audit-frictions save a report there too. A report can hold private text: read it before you commit it.
 - **install**: installs from this repo's own marketplace no longer carry tests and dev files.
+- **audits**: Python 3.9, the stock macOS `python3`, is now the stated minimum.
 
 ### Fixed
 
-- **audit-authoring**: a named pipe in place of a settings, skill, hook or manifest file no longer hangs the check script.
 - **audits**: skills now cite the shared conventions file by its plugin-root path, so it is found from any working directory.
 - **audit-authoring**: skill discovery now uses `rg --files` commands that run when the build registers no Glob tool, and honors `CLAUDE_CONFIG_DIR`.
 - **audit-sessions**: the rule-addition advice now points at the user-global instructions file (`AGENTS.md` when `CLAUDE.md` imports it) instead of always `CLAUDE.md`.
-- **audit-tombstones**: a retired path inside a quoted option value of a wrapped shell command (`bash -c`) is now reported when the command also holds an operator such as `;`.
-- **audit-references**: a hook in exec form whose argument is a whole shell command now lists the script paths of that command instead of the command text with its inline values.
 - **audit-config**: a settings or MCP file that is a pipe or another special file is now reported as unreadable instead of hanging the audit.
 - **audit-filesystem**: the fix for an orphan project config is now a move into `projects-archive/` or the dated trash folder instead of `rm -rf`.
 - **audit-filesystem**: memories are now flagged when they cite a missing path, with the citing line quoted; age alone is INFO at most and only in active projects. Elided paths ending in `...` are skipped.
@@ -57,9 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-config**: current Claude Code settings keys such as `statusLine`, `autoMode` and `fastMode` are no longer reported as unknown, and unknown keys are now INFO instead of MEDIUM.
 - **audit-config**: a grant finding now points at the line in the allow list, not at a hook matcher with the same name higher in the file.
 - **audit-config**: MCP servers in `.claude.json`, project `.mcp.json` and active plugin manifests are now audited, hardcoded secrets in settings `env` are reported, and a non-UTF-8 config file no longer crashes the audit.
-- **audit-config**: a wrongly typed MCP server field or plugin install record is now reported as incomplete results instead of crashing the audit or being skipped silently.
+- **audit-config**: a wrongly typed MCP server field, or a wrong value inside a plugin install record, is now reported as incomplete results instead of crashing the audit or being skipped silently.
 - **audit-config**: a settings file that cannot be loaded (huge integer, deep nesting) or a non-object `mcpServers` value no longer crashes the audit.
-- **audit-config**: the audit no longer crashes on Python 3.9, the stock macOS `python3`, when a plugin or an MCP server is configured; 3.9 is now the stated minimum.
 - **audit-config**: an MCP server entry that is not an object is now reported as HIGH instead of being skipped silently.
 - **audit-config**: a settings file that exists but cannot be read or parsed is now listed in `scanned.skipped` with the reason, next to its HIGH finding.
 - **audit-config**: a hook script that exists but cannot be read is now reported as HIGH and listed in `scanned.skipped` instead of being skipped silently.
@@ -69,7 +65,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-mcp-health**: no longer searches a retired usage source; "Last Used" is reported as `unknown` and no server is flagged as never used, because MCP tool calls are not tracked.
 - **audit-mcp-health**: servers configured for any project are now listed with their project path, and working plugin servers are no longer reported as disconnected.
 - **audit-sessions**: plugin skills are now inventoried from the plugin cache (so `never_invoked` and `skill_unused` can grow sharply, which is not a regression), and `CLAUDE_CONFIG_DIR` is honored.
-- **audit-sessions**: a malformed or non-UTF-8 `installed_plugins.json` no longer crashes the analyzer.
 - **audit-sessions**: session files that exist but cannot be read or parsed are now counted in `scanned.sessions_unparseable`, with up to 10 paths listed in one INFO finding, instead of being skipped silently.
 - **audit-sessions**: findings for `grep`/`ag` and `find` in Bash now recommend `rg` and `rg --files` instead of the Grep and Glob tools.
 - **audit-context**: a memory, skill, agent or command file that exists but cannot be read is now listed in `skipped` instead of being counted as 0 tokens.
@@ -80,14 +75,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-authoring**: one frontmatter value the skill validator cannot read (wrapped text, escaped quotes, quoted brackets) no longer hides problems in the other fields, and a stray line between fields is now an error.
 - **audit-authoring**: the skill validator now reports a skill directory it may not search, or a missing shared `lib/`, with a clear message instead of a traceback.
 - **audit-authoring**: one unreadable frontmatter value, such as an unclosed quote or bracket, no longer hides the other fields from the skill validator.
-- **audit-authoring**: a frontmatter line such as `name:x` (no space after the colon) is now reported as "not a YAML dictionary" instead of skipping all field checks.
-- **audit-authoring**: the skill validator no longer warns about a TODO placeholder when the TODO is quoted as code in `SKILL.md`.
+- **audit-authoring**: a frontmatter line such as `name:x` (no space after the colon) is now an error; the other fields are checked after you correct it.
+- **audit-authoring**: the skill validator no longer warns about a TODO placeholder when the TODO is in inline code or in a closed code fence of `SKILL.md`.
 - **audit-authoring**: a tab in a frontmatter value no longer makes the skill validator skip every field check.
-- **audit-authoring**: a closing bracket or quote at the start of a line, a line that holds only a tab, a comment after a tab, or stray text starting with a character such as `.` or `<` no longer makes the skill validator skip every field check.
+- **audit-authoring**: a closing bracket or quote at the start of a line, a line that holds only a tab, or a comment after a tab no longer makes the skill validator skip every field check, and stray text starting with a character such as `.` or `<` is now an error.
 - **audit-authoring**: the skill validator now warns about a `scripts/`, `references/` or `assets/` directory it cannot list instead of crashing.
-- **audit-authoring**: a link into a directory the skill validator may not read no longer crashes it or counts as a broken reference.
-- **audit-authoring**: a stray line such as `-1` or `--flag` between frontmatter fields is now reported as invalid frontmatter, and nested brackets that close over several lines no longer hide errors in the fields below them.
-- **audit-authoring**: a link in a skill whose target cannot be checked is now reported as a warning instead of being passed in silence.
+- **audit-authoring**: a link into a directory the skill validator may not read no longer crashes it or counts as a broken reference; it is now a warning.
 
 ## [0.2.2] - 2026-08-29
 
