@@ -1,0 +1,114 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "An existing script under a folder whose name holds ` -` (`OneDrive - Acme`) is reported as INFO not found at the cut path, and its body is not scanned. The design accepts this ambiguity so that no argument is printed",
+    "file": "lib/hook_commands.py:96",
+    "reason": "approved design contract: a cut path is unsure, so that no argument is printed; Bob lists it as KNOWN"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "No test covers the new `run` wiring: with the `.absolute()` line removed and `project_dir` no longer passed to `check_hooks`, all audit-config tests still pass",
+    "file": "skills/audit-config/scripts/audit_config.py:93",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "No test covers \"a candidate that is not a regular file does not end the lookup\"; a mutant that stops at the first such candidate passes all tests",
+    "file": "skills/audit-config/scripts/checks_hooks.py:126",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`references.py` still defines `_VARIABLE`, identical to the new one in `lib/hook_commands.py`, and a near copy of `_UNCHECKABLE`",
+    "file": "skills/audit-references/scripts/references.py:361",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`own_dir` uses a substring test, so a literal `~/.claude/hooks/CLAUDE_CONFIG_DIR_backup.sh` loses its config fallback",
+    "file": "lib/hook_commands.py:182",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The exec-form parity table has no case for a SessionStart script body that downloads and runs code; its scripts hold HTTP POSTs",
+    "file": "skills/audit-config/scripts/test_hook_forms.py:176",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Both readers repeat the construction of the target dictionary and of the raw launch-word set",
+    "file": "lib/hook_commands.py:130",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The unknown-variable test repeats the same project-directory assertions for every unrelated parameter",
+    "file": "lib/tests/test_hook_commands.py:390",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`test_started_binary_is_not_read_as_text` passes against the pre-change code; the PRD asks for this guard",
+    "file": "skills/audit-config/scripts/test_hook_forms.py:275",
+    "reason": "single-voice; the PRD asks for this guard, which passes on the old code by design"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "10 touched cases pass against the pre-change code; they protect fallback, exclusion and dependency behavior that the PRD keeps",
+    "file": "skills/audit-references/scripts/test_references_real_home.py:31",
+    "reason": "single-voice; tests of kept behavior pass on the old code by design"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Secrets inside a script name or behind an unsupported suffix can still be printed; the PRD gives this to PRD 00042",
+    "file": "lib/hook_commands.py:32",
+    "reason": "single-voice; covered by backlog PRD 00042"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The new fallback reason \"the path cannot be checked\" has no test",
+    "file": "skills/audit-references/scripts/references.py:422",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "`curl` piped to `shasum` in a SessionStart command gives HIGH \"downloads and executes a script\", because the pattern has no word end behind `sh`; the pattern is old, but inline commands are newly read with it",
+    "file": "skills/audit-config/scripts/checks_hooks.py:20",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "An exec-form path with `~` inside it (`com~apple~CloudDocs`) is marked `NO_SHELL`, so a missing script there gives no finding",
+    "file": "lib/hook_commands.py:27",
+    "reason": "single-voice"
+  }
+]

@@ -1457,3 +1457,13 @@
 {"id":"1b690c4d","kind":"pat","task":"5","queued_at":1798460538,"prompt_bytes":36888}
 {"id":"1b690c4d","ended_at":1798460583,"elapsed_s":45,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1798460638,"phase":"review","prd":"00041-share-one-hook-command-reader-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798460655,"phase":"review","prd":"00041-share-one-hook-command-reader-v1.md"}
+{"id":"21abb720","kind":"bob","task":"review-00041-c1-20261228","queued_at":1798460734,"prompt_bytes":13695}
+{"id":"a9477178","kind":"carl","task":"review-00041-c1-20261228","queued_at":1798460734,"prompt_bytes":6633}
+{"id":"21abb720","ended_at":1798460875,"elapsed_s":141,"outcome":"ok","detail":null}
+{"id":"a9477178","ended_at":1798460876,"elapsed_s":142,"outcome":"error","detail":"exit 1"}
+{"id":"076d6e58","kind":"carl","task":"review-00041-c1-20261228","queued_at":1798460876,"detail":"retry of a9477178"}
+{"id":"076d6e58","ended_at":1798460886,"elapsed_s":10,"outcome":"error","detail":"retry: exit 1"}
+{"id":"21abb720","ended_at":1798461052,"elapsed_s":318,"outcome":"ok","detail":null}
+{"id":"a9477178","ended_at":1798461052,"elapsed_s":318,"outcome":"error","detail":null}
+{"kind":"handoff","site":"review","edge":"leave","at":1798461079,"phase":"review","prd":"00041-share-one-hook-command-reader-v1.md"}
