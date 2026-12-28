@@ -6,7 +6,6 @@ import os
 import posixpath
 import re
 import shlex
-from itertools import dropwhile
 from pathlib import Path
 
 _UNRECOGNIZED = "compound command or unrecognized launcher"
@@ -17,13 +16,19 @@ _SHELL_SYNTAX = frozenset(";&|<>()`\n\\")
 _INTERPRETERS = frozenset(("python", "python3", "node", "bun", "bash", "sh", "zsh"))
 _SHELLS = frozenset(("bash", "sh", "zsh"))
 _COMMAND_OPTION = re.compile(r"-[A-Za-z]*c[A-Za-z]*")
+_VALUE_OPTION = re.compile(r"[-+][A-Za-z]*[oO]")
 _SCRIPT_SUFFIXES = (".sh", ".bash", ".py", ".mjs", ".js", ".cjs", ".ts")
 _ASSIGNMENT = re.compile(r"[A-Za-z_]\w*=")
+_OPTION_NAME = re.compile(r"^[\w-]+=")
 _QUOTED = re.compile(r""""[^"]*"|'([^']*)'""")
 _PART_BREAK = re.compile(r"""[\s="']+""")
 _SCRIPT_BREAK = re.compile(r"""[\s="';&|<>()`]+""")
-_PROGRAM_END = re.compile(r"[;&|<>()`]")
-_URL = re.compile(r"""[A-Za-z][\w+.-]*://[^\s"';|<>()`]*""")
+# A raw word with its quotes, or one shell operator; an open quote matches neither.
+_TOKEN = re.compile(r"""(?:"(?:[^"\\]|\\.)*"|'[^']*'|\\.|[^\s"'\\;&|<>()`])+|[;&|<>()`\n]""", re.DOTALL)
+_URL = re.compile(r"[A-Za-z][\w+.-]*://\S*")
+_PATH_START = re.compile(r"(?:~|\.\.?|\$[^\s/]+)?/")
+# An address, a command substitution or shell syntax behind a script: the text is not one path.
+_NO_PATH = re.compile(r"://|\$\(|`|\.(?:sh|bash|py|[mc]?js|ts)[;&|<>()]")
 _HOME = re.compile(r"~|\$HOME(?!\w)|\$\{HOME\}")
 _VARIABLE = re.compile(r"\$(?:\{(HOME|CLAUDE_CONFIG_DIR|CLAUDE_PROJECT_DIR)\}"
                        r"|(HOME|CLAUDE_CONFIG_DIR|CLAUDE_PROJECT_DIR)(?!\w))")
@@ -51,13 +56,20 @@ def is_excluded(raw: str, dependency: bool = False) -> bool:
     return False
 
 
-def _split_command(command: str) -> tuple[list[str], bool]:
-    """Return (words, plain); only a plain command's words can be checked."""
+def _split_command(command: str) -> tuple[list[list[str]], bool]:
+    """Return (raw words of each simple command, plain); only a plain command's words can be checked."""
+    plain = not _SHELL_SYNTAX.intersection(command)
     try:
-        words = shlex.split(command)
+        shlex.split(command)
     except ValueError:
-        return command.split(), False
-    return words, not _SHELL_SYNTAX.intersection(command)
+        plain = False
+    commands: list[list[str]] = [[]]
+    for token in _TOKEN.findall(command):
+        if token in _SHELL_SYNTAX:
+            commands.append([])
+        else:
+            commands[-1].append(token)
+    return commands, plain
 
 
 def _skip_assignments(words: list[str], start: int) -> int:
@@ -66,11 +78,11 @@ def _skip_assignments(words: list[str], start: int) -> int:
     return start
 
 
-def _skip_env(words: list[str]) -> tuple[list[str], int]:
-    """Return ([the env word] or [], index of the program word)."""
+def _skip_env(words: list[str]) -> tuple[list[int], int]:
+    """Return ([index of the env word] or [], index of the program word)."""
     start = _skip_assignments(words, 0)
     if start < len(words) and posixpath.basename(words[start]) == "env":
-        return [words[start]], _skip_assignments(words, start + 1)
+        return [start], _skip_assignments(words, start + 1)
     return [], start
 
 
@@ -82,87 +94,104 @@ def _is_address(target: str) -> bool:
     return "@" in target.split("/", 1)[0]
 
 
-def _launch_targets(command: str, words: list[str]) -> list[tuple[str, str, str | None]]:
-    """Return (raw word, target, unverified reason) for the programs a plain command launches.
+def _launch_targets(words: list[str], unexpanded: set[int]) -> list[tuple[int, str, str | None]]:
+    """Return (word index, target, unverified reason) for the programs a plain command launches.
 
-    The target is empty when the cut leaves no path; the raw word still counts as launched.
+    The target is empty when the cut leaves no path; the word still counts as launched.
     """
     env, start = _skip_env(words)
-    head = words[start:start + 2]
-    literal = [span for span in _QUOTED.findall(command) if "$" in span]
 
-    def path_target(word: str) -> tuple[str, str, str | None]:
-        target = _cut_argument(word)
-        reason = None if target == word else _UNRECOGNIZED
-        if any(span in word for span in literal):
+    def path_target(index: int) -> tuple[int, str, str | None]:
+        target = _cut_argument(words[index])
+        reason = None if target == words[index] else _UNRECOGNIZED
+        if index in unexpanded:
             reason = UNEXPANDED
-        return word, target if "/" in target else "", reason
+        return index, target if "/" in target else "", reason
 
-    found = [path_target(word) for word in env + head[:1] if "/" in word]
-    program = posixpath.basename(head[0]) if head else ""
-    if program in _INTERPRETERS and len(head) > 1:
-        if head[1].startswith("-"):
-            found.append((head[0], program, _UNRECOGNIZED))
-        elif "/" in head[1]:
-            found.append(path_target(head[1]))
+    found = [path_target(index) for index in [*env, start] if index < len(words) and "/" in words[index]]
+    if start + 1 < len(words) and posixpath.basename(words[start]) in _INTERPRETERS:
+        if words[start + 1].startswith("-"):
+            found.append((start, posixpath.basename(words[start]), _UNRECOGNIZED))
+        elif "/" in words[start + 1]:
+            found.append(path_target(start + 1))
     return [entry for entry in found if not _URL.search(entry[1])]
 
 
-def _script_parts(word: str, skip_excluded: bool) -> list[str]:
-    """Script-like parts of a word, with its URLs removed first."""
-    return [part for part in _SCRIPT_BREAK.split(_URL.sub(" ", word))
-            if part.endswith(_SCRIPT_SUFFIXES) and not (skip_excluded and is_excluded(part))]
-
-
-def _first_program(words: list[str]) -> str:
-    """The first program of a shell command, cut at shell syntax and without quotes."""
+def _first_program(words: list[str]) -> list[tuple[int, str, str | None]]:
+    """Like _launch_targets for a command that is not plain: only its first program."""
     _, start = _skip_env(words)
-    if start >= len(words):
-        return ""
-    program = _PROGRAM_END.split(_URL.sub(" ", words[start]), maxsplit=1)[0]
-    return program.replace('"', "").replace("'", "")
+    target = _cut_argument(words[start]) if start < len(words) else ""
+    return [(start, target, _UNRECOGNIZED)] if "/" in target and not _NO_PATH.search(target) else []
+
+
+def _script_parts(word: str, skip_excluded: bool) -> list[str]:
+    """The path that a word starts with, or the script-like parts of its text without URLs."""
+    word = _OPTION_NAME.sub("", word)
+    head = _cut_argument(word)
+    is_script = head.endswith(_SCRIPT_SUFFIXES)
+    if _PATH_START.match(head) and not _NO_PATH.search(head):
+        parts = [head] if is_script or word.endswith(_SCRIPT_SUFFIXES) else []
+    else:
+        text = head if is_script and not _SCRIPT_BREAK.search(head) else word
+        parts = [part for part in _SCRIPT_BREAK.split(_URL.sub(" ", text)) if part.endswith(_SCRIPT_SUFFIXES)]
+    return [part for part in parts if not (skip_excluded and is_excluded(part))]
+
+
+def _word_targets(
+    words: list[str], launched: list[tuple[int, str, str | None]], skip_excluded: bool
+) -> dict[str, str | None]:
+    """The launched targets, then the script-like parts of the other words."""
+    kept = [index for index, word in enumerate(words) if not (skip_excluded and is_excluded(word))]
+    targets = {target: reason for index, target, reason in launched if target and index in kept}
+    launch_words = {index for index, _, _ in launched}
+    for index in kept:
+        if index not in launch_words:
+            for part in _script_parts(words[index], skip_excluded):
+                targets.setdefault(part, _UNRECOGNIZED)
+    return {target: reason for target, reason in targets.items() if not _is_address(target)}
+
+
+def _take_command_string(words: list[str], skip_excluded: bool) -> tuple[list[str], dict[str, str | None]]:
+    """Return (the other words, the targets in the text that a shell's -c runs)."""
+    _, start = _skip_env(words)
+    while start < len(words) and posixpath.basename(words[start]) not in _SHELLS:
+        start += 1
+    start += 1
+    runs_text = False
+    while start < len(words) and words[start].startswith(("-", "+")):
+        runs_text = runs_text or bool(_COMMAND_OPTION.fullmatch(words[start]))
+        start += 2 if _VALUE_OPTION.fullmatch(words[start]) else 1
+    if not runs_text or start >= len(words):
+        return words, {}
+    inner = command_targets(words[start], skip_excluded)
+    return words[:start] + words[start + 1:], {target: reason or _UNRECOGNIZED for target, reason in inner.items()}
 
 
 def command_targets(command: str, skip_excluded: bool = True) -> dict[str, str | None]:
     """Map each script target in a shell-form hook command to its unverified reason."""
-    words, plain = _split_command(command)
-    launched = _launch_targets(command, words) if plain else []
-    targets = {target: reason for raw, target, reason in launched
-               if target and not (skip_excluded and is_excluded(raw))}
-    launch_words = {raw for raw, _, _ in launched}
-    for word in words:
-        if word in launch_words or (skip_excluded and is_excluded(word)):
-            continue
-        for part in _script_parts(word, skip_excluded):
-            targets.setdefault(part, _UNRECOGNIZED)
-    program = "" if plain else _first_program(words)
-    target = _cut_argument(program)
-    if "/" in target and not (skip_excluded and is_excluded(program)):
-        targets.setdefault(target, _UNRECOGNIZED)
-    return {target: reason for target, reason in targets.items() if not _is_address(target)}
+    commands, plain = _split_command(command)
+    targets: dict[str, str | None] = {}
+    for raw_words in commands:
+        words, in_string = _take_command_string([shlex.split(raw)[0] for raw in raw_words], skip_excluded)
+        if plain:
+            launched = _launch_targets(words, {index for index, raw in enumerate(raw_words)
+                                               if any("$" in span for span in _QUOTED.findall(raw))})
+        else:
+            launched = _first_program(words) if raw_words is commands[0] else []
+        for target, reason in {**_word_targets(words, launched, skip_excluded), **in_string}.items():
+            targets.setdefault(target, reason)
+    return targets
 
 
 def exec_targets(command: str, args: list[str], skip_excluded: bool = True) -> dict[str, str | None]:
-    """Like command_targets for exec form: every word is literal and is never split by a shell."""
-    launched = _launch_targets("", [command, *args])
-    targets = {target: reason for raw, target, reason in launched
-               if target and not (skip_excluded and is_excluded(raw))}
-    launch_words = {raw for raw, _, _ in launched}
-    words = [command, *args]
-    _, start = _skip_env(words)
-    from_shell = dropwhile(lambda word: posixpath.basename(word) not in _SHELLS, words[start:])
-    command_string = any(_COMMAND_OPTION.fullmatch(word) for word in from_shell)
-    for word in args:
-        if (word in launch_words or not word.endswith(_SCRIPT_SUFFIXES)
-                or (skip_excluded and is_excluded(word))):
-            continue
-        head = _cut_argument(word)
-        whole = (head.startswith(("/", "~/", "$")) and not _URL.search(head)
-                 and not _SHELL_SYNTAX.intersection(head))
-        for part in [head] if whole and not command_string else _script_parts(word, skip_excluded):
-            targets.setdefault(part, _UNRECOGNIZED)
-    return {target: NO_SHELL if _HOME.search(target) else reason
-            for target, reason in targets.items() if not _is_address(target)}
+    """Like command_targets for exec form: every word is literal, only a shell's -c text is split."""
+    words, in_string = _take_command_string([command, *args], skip_excluded)
+    # Only an argument that ends in a script suffix is searched; an empty target skips the others.
+    skipped = [(index, "", None) for index, word in enumerate(words)
+               if index == 0 or not word.endswith(_SCRIPT_SUFFIXES)]
+    targets = _word_targets(words, _launch_targets(words, set()) + skipped, skip_excluded)
+    return {**{target: NO_SHELL if _HOME.search(target) else reason for target, reason in targets.items()},
+            **in_string}
 
 
 def script_paths(target: str, config: Path, project_dir: Path | None) -> tuple[Path, ...]:
