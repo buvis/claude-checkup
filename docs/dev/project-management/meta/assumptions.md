@@ -10,6 +10,12 @@
 - A whitespace-only model text counts as set; an `env` that is not a dict is ignored.
 - `settings` contents are dicts (the caller passes only readable JSON objects).
 
+## 5: Use the client rule in the listing budget check
+- A skill with an unreadable header or description is left out of the listing size.
+- The listed name is the folder name, not the frontmatter `name`.
+- A `when_to_use` or `disable-model-invocation` value that is too complex to read is treated as absent.
+- The limit is rounded with `round()`; an exact .5 is not tested.
+
 ## 4: Print totals first with window_source, budget and over_budget
 - `run(window=...)` from Python reports `window_source` as `--context-window`, also for window 0.
 - User commands need no budget case: the context audit does not scan them.
