@@ -364,6 +364,33 @@ def _is_registered(pattern: str, candidates: set[str]) -> bool:
     return any(path_matches(pattern, path.rsplit("/", 1)[-1]) for path in candidates)
 
 
+def _patterns(tombstone: Tombstone, dirs: dict[str, str]) -> list[tuple[str, str]]:
+    """(artifact as the register writes it, resolved pattern) per artifact."""
+    return [(raw, _resolve(raw, dirs)) for raw in tombstone.artifacts]
+
+
+def _matching_hooks(
+        patterns: list[tuple[str, str]], registrations: list[tuple[str, str, set[str]]],
+) -> Iterator[tuple[str, str, str]]:
+    """(settings file, event, first matching artifact) per matching registration."""
+    for file, event, candidates in registrations:
+        for raw, pattern in patterns:
+            if _is_registered(pattern, candidates):
+                yield file, event, raw
+                break
+
+
+def _disk_matches(patterns: list[tuple[str, str]]) -> tuple[list[str], list[str]]:
+    """Sorted paths that match the path patterns, and the problems of the search."""
+    paths, problems = set(), []
+    for raw, pattern in patterns:
+        if "/" in pattern:
+            matches, stopped = filesystem_survivors(pattern, raw)
+            paths.update(matches)
+            problems += stopped
+    return sorted(paths), problems
+
+
 def _survivors(
         tombstone: Tombstone, age: int, registrations: list[tuple[str, str, set[str]]],
         dirs: dict[str, str],
@@ -371,24 +398,13 @@ def _survivors(
     """Findings for one tombstone, and the problems of its disk search."""
     title = f"{tombstone.name}: dead since {tombstone.decided_on} ({age} days)"
     fix = f"remove it (successor: {tombstone.successor or 'none'})"
-    patterns = [(raw, _resolve(raw, dirs)) for raw in tombstone.artifacts]
-    findings = []
-    for file, event, candidates in registrations:
-        for raw, pattern in patterns:
-            if _is_registered(pattern, candidates):
-                # Never print the command: it can hold credentials.
-                findings.append(_finding(
-                    "HIGH", f"{title}, still registered: {event} hook matches {raw}",
-                    fix, file))
-                break
-    paths, problems = set(), []
-    for raw, pattern in patterns:
-        if "/" in pattern:
-            matches, stopped = filesystem_survivors(pattern, raw)
-            paths.update(matches)
-            problems += stopped
-    findings += [_finding("MEDIUM", f"{title}, still on disk", fix, path)
-                 for path in sorted(paths)]
+    patterns = _patterns(tombstone, dirs)
+    # Never print the command: it can hold credentials.
+    findings = [
+        _finding("HIGH", f"{title}, still registered: {event} hook matches {raw}", fix, file)
+        for file, event, raw in _matching_hooks(patterns, registrations)]
+    paths, problems = _disk_matches(patterns)
+    findings += [_finding("MEDIUM", f"{title}, still on disk", fix, path) for path in paths]
     return findings, problems
 
 
@@ -430,19 +446,53 @@ def run(register: Path, config: Path, project_dir: Path, today: date) -> str:
     return _render(findings, len(tombstones))
 
 
+# --- fix manifest -----------------------------------------------------------
+
+
+def _action(action: str, target: object, source_finding: str) -> dict:
+    return {"action": action, "target": target, "source_finding": source_finding}
+
+
+def build_manifest(register: Path, config: Path, project_dir: Path, today: date) -> dict:
+    """Each equal action once: settings removals, then moves by path; `today` changes nothing."""
+    tombstones, _ = load_register(register)
+    # A manifest is applied later, maybe from another directory.
+    config, project_dir = (Path(os.path.abspath(path)) for path in (config, project_dir))
+    dirs = known_dirs(config, project_dir)
+    commands, _ = settings_commands(config, project_dir)
+    registrations, _ = resolved_registrations(commands, dirs)
+    removals, moves = [], []
+    for tombstone in tombstones:
+        dead = f"{tombstone.name}: dead since {tombstone.decided_on}"
+        patterns = _patterns(tombstone, dirs)
+        removals += [
+            _action("remove-settings-entry", {"file": file, "event": event},
+                    f"{dead}, remove each {event} hook that matches {raw}")
+            for file, event, raw in _matching_hooks(patterns, registrations)]
+        moves += [_action("trash-path", path, dead) for path in _disk_matches(patterns)[0]]
+    moves.sort(key=lambda move: move["target"])
+    # A target is a dict for a removal, so the whole action is compared as JSON text.
+    unique = {json.dumps(action): action for action in removals + moves}
+    return {"version": 1, "actions": list(unique.values())}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--register", type=Path,
                         default=Path.home() / ".local/state/claude-checkup/tombstones.json")
     parser.add_argument("--config-dir", type=Path, help="default: the config dir")
     parser.add_argument("--project-dir", type=Path, help="default: the current directory")
+    parser.add_argument("--manifest", action="store_true",
+                        help="print a fix manifest (JSON) instead of the report")
     args = parser.parse_args(argv)
 
     # Names and paths may hold text that stdout cannot encode.
     sys.stdout.reconfigure(errors="backslashreplace")
     try:
-        print(run(args.register, args.config_dir or config_dir(),
-                  args.project_dir or Path.cwd(), date.today()))
+        inputs = (args.register, args.config_dir or config_dir(),
+                  args.project_dir or Path.cwd(), date.today())
+        # json.dumps escapes all non-ASCII text, so each path arrives exact.
+        print(json.dumps(build_manifest(*inputs), indent=2) if args.manifest else run(*inputs))
     except RegisterError as error:
         print(f"audit-tombstones: {_one_line(error)}", file=sys.stderr)
         return 1

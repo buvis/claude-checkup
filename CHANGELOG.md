@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **audit-tombstones**: `--manifest` prints the survivors as a fix manifest (JSON) in place of the report, so that fix-findings can move the clear ones to the trash folder and list the rest to apply by hand.
 - **fix-findings**: `--undo <run id>` moves the items of one run from the trash folder back to where they were, and reports each item that it cannot restore.
 - **fix-findings**: a documented fix manifest format (`reference/fix-manifest-schema.md`) lists the fixes of an audit as typed actions; a manifest with an unknown action is rejected as a whole.
 - **audit-prefix**: measure the boot prefix of a fresh session against a token budget and get warned when it grows; a first run only records the baseline.
