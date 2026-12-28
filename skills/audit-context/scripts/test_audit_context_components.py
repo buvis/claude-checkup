@@ -509,11 +509,16 @@ def test_newest_transcript_that_cannot_be_read_is_listed_and_not_replaced(tmp_pa
     assert report["skipped"] == [str(newest)]
 
 
-def test_deeply_nested_transcript_line_is_passed_over(tmp_path):
-    nested = "[" * 100_000 + "]" * 100_000
-    line = _attachment("DEEP").replace('"DEEP"', nested)
-    with pytest.raises(RecursionError):  # control: the parser refuses this line
-        json.loads(line)
+def test_deeply_nested_transcript_line_is_passed_over(tmp_path, monkeypatch):
+    line = _attachment("DEEP")
+    real_loads = json.loads
+
+    def refuse_deep(text, *args, **kwargs):
+        if "DEEP" in text:
+            raise RecursionError
+        return real_loads(text, *args, **kwargs)
+
+    monkeypatch.setattr(json, "loads", refuse_deep)
     _transcript(tmp_path / "projects" / "p" / "s.jsonl",
                 _attachment(_words(10)), line, _attachment(_words(20)))
 
