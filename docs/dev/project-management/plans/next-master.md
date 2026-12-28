@@ -106,3 +106,4 @@ Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25
    Why: the backlog review of 2026-12-10 parked it (stale paths, inputs in another repo, placeholders, 322 lines) and said to re-elicit it before it returns. PRD 00113 of the `~/.claude` repo is blocked on it.
    Do: run `/elicit-requirements` with `prds/hold/00010-add-audit-routing-skill-v1.md` as the idea. Then run `/create-prd` for a v2 under the same number. Ask the user only for a fact that only the user has.
    Order: after the loop run. A second session that writes on master makes the loop stand down.
+- [ ] Remove the merged worktrees 00029, 00031 and 00033 (waiting for their tabs to close)
