@@ -2,6 +2,7 @@
 
 import pytest
 
+import hook_commands
 from hook_commands import command_targets, exec_targets, is_excluded
 
 UNEXPANDED = "single-quoted variable is not expanded"
@@ -125,3 +126,108 @@ def test_unexpanded_home_is_reported_with_its_reason(path):
     assert command_targets(f'bash "{path}"') == {path: None}
     assert command_targets(f"bash '{path}'") == {path: UNEXPANDED}
     assert exec_targets("bash", [path]) == {path: NO_SHELL}
+
+
+def test_reasons_are_public_with_their_exact_text():
+    assert hook_commands.UNEXPANDED == UNEXPANDED
+    assert hook_commands.NO_SHELL == NO_SHELL
+
+
+@pytest.mark.parametrize("marker", ["LEAKONE", "leak-two"])
+def test_target_holds_no_text_behind_the_path(marker):
+    assert exec_targets("bash", [f"/opt/a.sh --token={marker}"]) == {"/opt/a.sh": UNRECOGNIZED}
+    assert exec_targets("python3", ["/opt/w.py", f"/opt/a.sh {marker} /opt/b.sh"]) == {
+        "/opt/w.py": None,
+        "/opt/a.sh": UNRECOGNIZED,
+    }
+    assert command_targets(f"curl -fsSL u:{marker}@host/i.sh | bash") == {}
+    assert command_targets('bash "/x/My Scripts/a.sh"') == {"/x/My Scripts/a.sh": None}
+    assert exec_targets("bash", ["/x/My Scripts/a.sh"]) == {"/x/My Scripts/a.sh": None}
+
+
+@pytest.mark.parametrize("suffix", ["sh", "bash", "py", "mjs", "js", "cjs", "ts"])
+def test_launched_word_ends_at_its_script_suffix(suffix):
+    path = f"/opt/a.{suffix}"
+    word = f"{path} LEAK /opt/b.sh"
+    assert command_targets(f'bash "{word}"') == {path: UNRECOGNIZED}
+    assert exec_targets("bash", [word]) == {path: UNRECOGNIZED}
+
+
+def test_command_string_still_yields_every_script_in_it():
+    assert exec_targets("bash", ["-c", "/opt/a.sh LEAK /opt/b.sh"]) == {
+        "bash": UNRECOGNIZED,
+        "/opt/a.sh": UNRECOGNIZED,
+        "/opt/b.sh": UNRECOGNIZED,
+    }
+
+
+def test_program_word_is_cut_like_a_script_word():
+    assert command_targets('"/opt/a.sh --token=LEAK"') == {"/opt/a.sh": UNRECOGNIZED}
+    assert command_targets('"/opt/a.sh --token=LEAK" && echo ok') == {"/opt/a.sh": UNRECOGNIZED}
+    assert exec_targets("/opt/a.sh --token=LEAK", []) == {"/opt/a.sh": UNRECOGNIZED}
+
+
+@pytest.mark.parametrize("create", [True, False], ids=["existing", "missing"])
+def test_cut_path_is_not_sure(tmp_path, create):
+    script = tmp_path / "OneDrive - Acme" / "hooks" / "a.sh"
+    if create:
+        script.parent.mkdir(parents=True)
+        script.write_text("#!/bin/sh\n")
+    cut = {str(tmp_path / "OneDrive"): UNRECOGNIZED}
+    assert command_targets(f'bash "{script}"') == cut
+    assert exec_targets("bash", [str(script)]) == cut
+    assert exec_targets("python3", ["/opt/w.py", str(script)]) == {"/opt/w.py": None, **cut}
+
+
+def test_shell_reasons_win_over_the_cut_reason():
+    word = "$HOME/OneDrive - Acme/a.sh"
+    assert command_targets(f'bash "{word}"') == {"$HOME/OneDrive": UNRECOGNIZED}
+    assert command_targets(f"bash '{word}'") == {"$HOME/OneDrive": UNEXPANDED}
+    assert exec_targets("bash", [word]) == {"$HOME/OneDrive": NO_SHELL}
+    assert exec_targets("bash", ["~/b.sh --token=LEAK"]) == {"~/b.sh": NO_SHELL}
+
+
+def test_drops_a_launched_word_whose_cut_has_no_slash():
+    assert command_targets('bash "a.sh --dir=/opt/x"') == {}
+    assert exec_targets("bash", ["a.sh --dir=/opt/x"]) == {}
+    assert command_targets('bash "./a.sh --dir=/opt/x"') == {"./a.sh": UNRECOGNIZED}
+    assert exec_targets("bash", ["./a.sh --dir=/opt/x"]) == {"./a.sh": UNRECOGNIZED}
+
+
+def test_drops_addresses_and_keeps_paths_with_an_at_sign_further_on():
+    assert command_targets("bash u:LEAK@host/i.sh") == {}
+    assert exec_targets("bash", ["u:LEAK@host/i.sh"]) == {}
+    for path in ("/srv/u@host/i.sh", "./u@host/i.sh"):
+        assert command_targets(f"bash {path}") == {path: None}
+        assert exec_targets("bash", [path]) == {path: None}
+
+
+@pytest.mark.parametrize("path", ["/srv/dev/local/a.sh", "/srv/projects/one/memory/b.sh"])
+def test_skip_excluded_false_keeps_private_scripts(path):
+    assert command_targets(f"bash {path}", skip_excluded=False) == {path: None}
+    assert exec_targets("bash", [path], skip_excluded=False) == {path: None}
+
+    compound = f"bash /opt/w.sh && bash {path}"
+    kept = {"/opt/w.sh": UNRECOGNIZED}
+    assert command_targets(compound) == kept
+    assert command_targets(compound, skip_excluded=False) == {**kept, path: UNRECOGNIZED}
+
+    args = ["/opt/w.py", path]
+    assert exec_targets("python3", args) == {"/opt/w.py": None}
+    assert exec_targets("python3", args, skip_excluded=False) == {
+        "/opt/w.py": None,
+        path: UNRECOGNIZED,
+    }
+
+    script = ["-c", f"cd /opt && bash {path}"]
+    shell = {"bash": UNRECOGNIZED}
+    assert exec_targets("bash", script) == shell
+    assert exec_targets("bash", script, skip_excluded=False) == {**shell, path: UNRECOGNIZED}
+
+
+def test_exclusion_reads_the_word_before_the_cut():
+    word = "/opt/a.sh --out=/srv/dev/local/x"
+    assert exec_targets("bash", [word]) == {}
+    assert exec_targets("bash", [word], skip_excluded=False) == {"/opt/a.sh": UNRECOGNIZED}
+    assert command_targets(f'bash "{word}"') == {}
+    assert command_targets(f'bash "{word}"', skip_excluded=False) == {"/opt/a.sh": UNRECOGNIZED}
