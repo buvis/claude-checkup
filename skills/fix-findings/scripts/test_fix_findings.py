@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import dataclasses
 import json
+from uuid import uuid4
 
 import pytest
 
@@ -92,6 +93,35 @@ def test_every_action_is_returned_with_its_fields_in_manifest_order():
     ]
 
 
+def test_long_manifest_is_returned_in_full_and_in_order():
+    numbers = range(200)
+
+    assert parse_manifest(_manifest(*[
+        _item(target=f"/c/hooks/{number}.py", source=f"finding {number}")
+        for number in numbers
+    ])) == [
+        Action("trash-path", f"/c/hooks/{number}.py", f"finding {number}")
+        for number in numbers
+    ]
+
+
+def test_repeated_action_is_returned_each_time():
+    expected = Action("trash-path", "/c/hooks/old.py", "old.py is dead")
+
+    assert parse_manifest(_manifest(_item(), _item())) == [expected, expected]
+
+
+@pytest.mark.parametrize("action", [
+    "remove-settings-entry", "add-permission", "enable-plugin", "grant-scope",
+])
+@pytest.mark.parametrize("target", [
+    "any text", "/c/hooks/a", {"name": "x"}, {"file": "/c/settings.json", "list": [1]},
+])
+def test_action_other_than_trash_accepts_a_string_or_an_object(action, target):
+    assert parse_manifest(_manifest(_item(action, target))) == [
+        Action(action, target, "old.py is dead")]
+
+
 def test_empty_action_list_is_valid():
     assert parse_manifest(_manifest()) == []
 
@@ -100,6 +130,15 @@ def test_empty_action_list_is_valid():
 def test_trash_target_that_is_not_absolute_is_kept_as_written(target):
     assert parse_manifest(_manifest(_item(target=target))) == [
         Action("trash-path", target, "old.py is dead")]
+
+
+@pytest.mark.parametrize("target", ["/c/skills/z/", "/c/a ", "/c//a/../b", "/"])
+def test_absolute_trash_target_and_long_source_are_kept_as_written(target):
+    source = "kůň→死" * 100
+    assert len(source) == 500
+
+    assert parse_manifest(_manifest(_item(target=target, source=source))) == [
+        Action("trash-path", target, source)]
 
 
 def test_unknown_keys_are_ignored():
@@ -194,9 +233,17 @@ def test_target_that_is_empty_or_of_another_type_is_rejected(action, target):
     ("trash-path", "/c/skills/gone"),
     ("remove-settings-entry", ALLOW_ENTRY),
     ("remove-settings-entry", {"allow": "WebFetch", "file": "/p/settings.local.json"}),
+    ("remove-settings-entry", {**ALLOW_ENTRY, "allow": "Read"}),
+    ("remove-settings-entry", {**ALLOW_ENTRY, "allow": "mcp__x__y"}),
 ])
 def test_removing_a_file_or_an_allow_entry_narrows(action, target):
     assert classify(action, target) == NARROWING
+
+
+def test_removing_any_allow_rule_of_any_file_narrows():
+    target = {"file": f"/{uuid4().hex}/settings.json", "allow": f"Bash({uuid4().hex}:*)"}
+
+    assert classify("remove-settings-entry", target) == NARROWING
 
 
 @pytest.mark.parametrize("target", ["/c/hooks/old.py", ALLOW_ENTRY])
@@ -204,9 +251,15 @@ def test_removing_a_file_or_an_allow_entry_narrows(action, target):
     "add-permission", "enable-plugin", "grant-scope",
     "trash-paths", "trash", "Trash-Path", "remove-settings-entry ",
     "remove-settings", "narrowing", "",
+    " trash-path", "trash-path\n", "TRASH-PATH",
 ])
 def test_granting_or_unknown_action_widens_with_any_target(action, target):
     assert classify(action, target) == WIDENING
+
+
+@pytest.mark.parametrize("target", ["/c/hooks/old.py", ALLOW_ENTRY])
+def test_action_that_nobody_listed_widens(target):
+    assert classify(f"x-{uuid4().hex}", target) == WIDENING
 
 
 @pytest.mark.parametrize("target", [
@@ -232,6 +285,11 @@ def test_granting_or_unknown_action_widens_with_any_target(action, target):
 ])
 def test_any_other_settings_removal_widens(target):
     assert classify("remove-settings-entry", target) == WIDENING
+
+
+@pytest.mark.parametrize("known", [ALLOW_ENTRY, {"file": "/c/settings.json"}])
+def test_settings_removal_with_a_key_that_nobody_listed_widens(known):
+    assert classify("remove-settings-entry", {**known, uuid4().hex: "x"}) == WIDENING
 
 
 @pytest.mark.parametrize("action, target, expected", [
