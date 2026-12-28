@@ -26,21 +26,31 @@ from test_authoring_checks import (
 )
 
 SCRIPT = Path(__file__).resolve().parent / "check_authoring.py"
-NOT_SET = "listing budget not set"
 INVALID = "listing budget setting is invalid"
 MANIFEST_NOTE = (
     "plugin manifest unreadable; plugin skills and aegis rules are not checked"
 )
-BUDGET_FIX = "shorten skill descriptions or raise skillListingBudgetFraction"
+BUDGET_FIX = (
+    "shorten descriptions, hide a skill with disable-model-invocation: true, "
+    "or raise skillListingBudgetFraction; /doctor shows the estimate of Claude Code"
+)
 SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO")
+HIDDEN = "disable-model-invocation: true\n"
+
+
+@pytest.fixture(autouse=True)
+def _no_model_in_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ANTHROPIC_MODEL", raising=False)
 
 
 def words(count: int) -> str:
     return " ".join(["word"] * count)
 
 
-def over(tokens: int, budget: str) -> str:
-    return f"skill descriptions use {tokens} tokens, budget {budget} (estimate)"
+def over(size: int, limit: int) -> str:
+    return (
+        f"the skill listing needs {size} characters, its budget is {limit} (estimate)"
+    )
 
 
 def unreadable(count: int) -> str:
@@ -61,6 +71,12 @@ def block_skill(config: Path, name: str, count: int, extra: str = "") -> Path:
     return raw_skill(config, name, front)
 
 
+def many_skills(config: Path, count: int, length: int = 175, extra: str = "") -> None:
+    for index in range(count):
+        front = f"---\n{extra}description: {'d' * length}\n---\n"
+        raw_skill(config, f"s{index:03}", front)
+
+
 def settings(config: Path, data: object) -> None:
     config.mkdir(parents=True, exist_ok=True)
     (config / "settings.json").write_text(json.dumps(data), encoding="utf-8")
@@ -78,59 +94,162 @@ def brief(found: list) -> list[tuple[str, str, str, str]]:
     return [(f.severity, f.title, f.fix, f.audit) for f in found]
 
 
-@pytest.mark.parametrize("descriptions", [[], ["one two"], [words(500)]])
-def test_unset_fraction_is_one_info(descriptions: list[str]) -> None:
-    found = listing_budget(descriptions, None)
+@pytest.mark.parametrize(
+    ("count", "length", "expected"),
+    [
+        pytest.param(0, 0, [], id="no-skills"),
+        pytest.param(20, 1176, [], id="equal-to-default-budget"),
+        pytest.param(20, 1177, [over(30020, 30000)], id="over-default-budget"),
+    ],
+)
+def test_unset_fraction_is_one_percent(
+    tmp_path: Path, count: int, length: int, expected: list[str]
+) -> None:
+    many_skills(tmp_path, count, length)
 
-    assert [(f.severity, f.title, f.audit) for f in found] == [
-        ("INFO", NOT_SET, "authoring")
-    ]
+    assert titles(run(tmp_path)) == expected
 
 
 @pytest.mark.parametrize(
-    ("descriptions", "fraction", "tokens", "shown"),
+    ("count", "fraction", "model", "size", "limit"),
     [
-        ([words(20), words(20)], 0.0001, 52, "20"),
-        ([words(16)], 0.0001, 21, "20"),
-        (["a\nb\tc  d e", "f g h i j"], 0.0000625, 13, "12.5"),
-        ([words(10)], 0.000065, 13, "12.999999999999998"),
-        (["one", "two"], 0.0000125, 3, "2.5"),
-        ([words(80000), words(80000)], 1, 208000, "200000"),
+        pytest.param(40, None, None, 13660, None, id="40-default"),
+        pytest.param(150, None, None, 33900, 30000, id="150-default"),
+        pytest.param(150, 0.02, None, 33900, None, id="150-raised"),
+        pytest.param(40, 0.005, None, 13660, None, id="40-lowered"),
+        pytest.param(40, None, "claude-opus-4-5", 13660, 8000, id="40-older"),
+        pytest.param(150, 0.03, "claude-opus-4-5", 33900, 24000, id="150-older"),
+        pytest.param(150, 0.005, "claude-opus-4-6[1m]", 33900, 20000, id="150-1m"),
+        pytest.param(40, 0.005, None, None, None, id="40-hidden"),
+    ],
+)
+def test_listing_warning_matches_the_client(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    count: int,
+    fraction: float | None,
+    model: str | None,
+    size: int | None,
+    limit: int | None,
+) -> None:
+    """`size` None hides all skills; `limit` None expects no finding."""
+    many_skills(tmp_path, count, extra=HIDDEN if size is None else "")
+    if fraction is not None:
+        budget(tmp_path, fraction)
+    if model is not None:
+        monkeypatch.setenv("ANTHROPIC_MODEL", model)
+
+    report = run(tmp_path)
+
+    expected = [] if limit is None else [("MEDIUM", over(size, limit))]
+    assert [(f["severity"], f["title"]) for f in report["findings"]] == expected
+    assert report["scanned"]["skills"] == count
+
+
+@pytest.mark.parametrize(
+    ("data", "environment", "limit"),
+    [
+        ({"model": "claude-opus-4-5"}, None, 8000),
+        ({"env": {"ANTHROPIC_MODEL": "claude-opus-4-5"}}, None, 8000),
+        ({"model": "opus"}, "claude-opus-4-5", 8000),
+        ({"model": "claude-opus-4-5"}, "opus", None),
+    ],
+)
+def test_model_of_the_environment_or_the_settings_sets_the_budget(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    data: dict,
+    environment: str | None,
+    limit: int | None,
+) -> None:
+    many_skills(tmp_path, 40)
+    settings(tmp_path, data)
+    if environment is not None:
+        monkeypatch.setenv("ANTHROPIC_MODEL", environment)
+
+    expected = [] if limit is None else [over(13660, limit)]
+    assert titles(run(tmp_path)) == expected
+
+
+@pytest.mark.parametrize(
+    ("extra", "expected"),
+    [
+        (HIDDEN, []),
+        ("paths: src\n", []),
+        ('paths: ["**/*.py"]\n', []),
+        ("disable-model-invocation: false\n", [over(6668, 300)]),
+        ("path: src\n", [over(6668, 300)]),
+    ],
+)
+def test_small_budget_is_only_reported_when_a_skill_is_listed(
+    tmp_path: Path, extra: str, expected: list[str]
+) -> None:
+    budget(tmp_path, 0.0001)
+    many_skills(tmp_path, 2, extra=extra)
+
+    assert titles(run(tmp_path)) == expected
+
+
+def test_skill_overrides_and_character_budget_variable_are_not_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("SLASH_COMMAND_TOOL_CHAR_BUDGET", "9000000")
+    overrides = {"s000": "off", "s001": "off"}
+    settings(
+        tmp_path, {"skillListingBudgetFraction": 0.0001, "skillOverrides": overrides}
+    )
+    many_skills(tmp_path, 2)
+
+    assert titles(run(tmp_path)) == [over(6668, 300)]
+
+
+@pytest.mark.parametrize(
+    ("skills", "fraction", "model", "size", "limit"),
+    [
+        ([("one", "x" * 20), ("two", "y" * 30)], 0.0001, None, 6366, 300),
+        ([("demo", "")], 0.002, None, 6307, 6000),
+        ([("demo", "a\nb\tc  d")], 0.00012345, None, 6317, 370),
+        ([("tool:demo", "one")], 0.00012365, None, 6317, 371),
+        ([("a", "one")], 0.001, "claude-opus-4-5", 6309, 800),
+        ([("a", "one")], 0.001, "claude-opus-4-6[1m]", 6309, 4000),
+        ([("four", "x" * 1341), ("five", "x" * 1342)], 0.003, None, 9001, 9000),
     ],
 )
 def test_over_budget_is_one_medium_with_estimate_and_budget(
-    descriptions: list[str], fraction: float, tokens: int, shown: str
+    skills: list[tuple[str, str]],
+    fraction: float,
+    model: str | None,
+    size: int,
+    limit: int,
 ) -> None:
-    found = listing_budget(descriptions, fraction)
+    found = listing_budget(skills, fraction, model)
 
-    assert brief(found) == [
-        ("MEDIUM", over(tokens, shown), BUDGET_FIX, "authoring")
-    ]
+    assert brief(found) == [("MEDIUM", over(size, limit), BUDGET_FIX, "authoring")]
 
 
 @pytest.mark.parametrize(
-    ("descriptions", "fraction"),
+    ("skills", "fraction"),
     [
-        pytest.param([words(15)], 0.0001, id="equal-to-budget"),
-        pytest.param([words(9)], 0.0000625, id="under-fractional-budget"),
-        pytest.param([], 0.0001, id="no-descriptions"),
-        pytest.param([words(20), words(20)], 1, id="integer-fraction"),
-        pytest.param([words(20)], 2, id="other-integer-fraction"),
+        pytest.param([("four", "x" * 1341)] * 2, 0.003, id="equal-to-budget"),
+        pytest.param([("four", "x" * 1340)] * 2, 0.003, id="under-budget"),
+        pytest.param([], 0.0001, id="no-listed-skills"),
+        pytest.param([("one", "x"), ("two", "y")], 1, id="integer-fraction"),
+        pytest.param([("one", "x")], 2, id="other-integer-fraction"),
     ],
 )
 def test_within_budget_yields_nothing(
-    descriptions: list[str], fraction: float
+    skills: list[tuple[str, str]], fraction: float
 ) -> None:
-    assert listing_budget(descriptions, fraction) == []
+    assert listing_budget(skills, fraction, None) == []
 
 
-@pytest.mark.parametrize(("count", "tokens"), [(20, 52), (30, 78)])
+@pytest.mark.parametrize(("count", "size"), [(20, 6407), (30, 6457)])
 def test_block_scalar_descriptions_over_the_settings_budget_are_one_medium(
-    tmp_path: Path, count: int, tokens: int
+    tmp_path: Path, count: int, size: int
 ) -> None:
     budget(tmp_path, 0.0001)
     block_skill(tmp_path, "one", count)
-    block_skill(tmp_path, "two", count, "disable-model-invocation: true\n")
+    block_skill(tmp_path, "two", count, HIDDEN)
 
     report = run(tmp_path)
 
@@ -138,11 +257,11 @@ def test_block_scalar_descriptions_over_the_settings_budget_are_one_medium(
     assert report["scanned"] == {"config_dir": str(tmp_path), "skills": 2}
     assert [
         (f["severity"], f["title"], f["fix"], f["audit"]) for f in report["findings"]
-    ] == [("MEDIUM", over(tokens, "20"), BUDGET_FIX, "authoring")]
+    ] == [("MEDIUM", over(size, 300), BUDGET_FIX, "authoring")]
     assert report["summary"] == {**dict.fromkeys(SEVERITIES, 0), "MEDIUM": 1}
 
 
-def test_absent_budget_key_is_one_info_and_no_medium(tmp_path: Path) -> None:
+def test_fraction_outside_the_global_settings_file_is_not_read(tmp_path: Path) -> None:
     settings(tmp_path, {"model": "x"})
     (tmp_path / "settings.local.json").write_text(
         '{"skillListingBudgetFraction": 0.0001}'
@@ -152,8 +271,8 @@ def test_absent_budget_key_is_one_info_and_no_medium(tmp_path: Path) -> None:
 
     report = run(tmp_path)
 
-    assert titles(report) == [NOT_SET]
-    assert report["summary"] == {**dict.fromkeys(SEVERITIES, 0), "INFO": 1}
+    assert titles(report) == []
+    assert report["summary"] == dict.fromkeys(SEVERITIES, 0)
 
 
 def test_integer_fraction_in_settings_is_a_valid_budget(tmp_path: Path) -> None:
@@ -214,31 +333,35 @@ def test_unreadable_descriptions_are_counted_in_one_info(
 
     report = run(tmp_path)
 
-    assert [(f["severity"], f["title"]) for f in report["findings"]] == [
-        ("MEDIUM", over(26, "20")),
-        ("INFO", unreadable(len(frontmatters))),
-    ]
+    # A skill with an unreadable header is left out of the listing size.
+    medium, info = report["findings"]
+    assert medium["severity"] == "MEDIUM"
+    assert medium["title"] == over(6408, 300)
+    assert (info["severity"], info["title"]) == (
+        "INFO",
+        unreadable(len(frontmatters)),
+    )
     assert report["scanned"]["skills"] == len(frontmatters) + 1
 
 
 @pytest.mark.parametrize(
-    "frontmatter",
+    ("frontmatter", "size"),
     [
-        "no frontmatter at all\n",
-        "---\nname: x\n---\n",
-        "---\ndescription: true\n---\n",
-        "---\ndescription: 7\n---\n",
-        f"---\ndescription:\n  - {words(30)}\n---\n",
-        '---\nname: "a" b\ndescription: short text\n---\n',
+        ("no frontmatter at all\n", 6306),
+        ("---\nname: x\n---\n", 6306),
+        ("---\ndescription: true\n---\n", 6306),
+        ("---\ndescription: 7\n---\n", 6306),
+        (f"---\ndescription:\n  - {words(30)}\n---\n", 6306),
+        ('---\nname: "a" b\ndescription: short text\n---\n', 6318),
     ],
 )
 def test_absent_or_non_text_description_is_ignored_not_unreadable(
-    tmp_path: Path, frontmatter: str
+    tmp_path: Path, frontmatter: str, size: int
 ) -> None:
     budget(tmp_path, 0.0001)
     raw_skill(tmp_path, "odd", frontmatter)
 
-    assert titles(run(tmp_path)) == []
+    assert titles(run(tmp_path)) == [over(size, 300)]
 
 
 def plugin_skill(config: Path, body: str, version: str = "1.0.0") -> Path:
@@ -246,17 +369,19 @@ def plugin_skill(config: Path, body: str, version: str = "1.0.0") -> Path:
     return make_skill(plugin / "skills", body, "helper")
 
 
+@pytest.mark.parametrize(("plugin", "size"), [("tool", 6329), ("longer-tool", 6336)])
 def test_plugin_skills_are_scanned_and_their_descriptions_counted(
-    tmp_path: Path,
+    tmp_path: Path, plugin: str, size: int
 ) -> None:
-    budget(tmp_path, 0.0000125)
-    plugin_skill(tmp_path, "")
-    install(tmp_path, {"tool@market": "1.0.0"})
+    budget(tmp_path, 0.0001)
+    cache = tmp_path / "plugins" / "cache" / "market"
+    make_skill(cache / plugin / "1.0.0" / "skills", "", "helper")
+    install(tmp_path, {f"{plugin}@market": "1.0.0"})
 
     report = run(tmp_path)
 
     assert report["scanned"]["skills"] == 1
-    assert titles(report) == [over(4, "2.5")]
+    assert titles(report) == [over(size, 300)]
 
 
 @pytest.mark.parametrize(
@@ -290,15 +415,16 @@ def test_valid_empty_manifest_is_not_reported_as_unreadable(
     assert titles(run(tmp_path)) == []
 
 
-def test_missing_config_dir_reports_only_the_unset_budget(tmp_path: Path) -> None:
+def test_missing_config_dir_reports_nothing(tmp_path: Path) -> None:
     report = run(tmp_path / "absent")
 
     assert report["scanned"] == {"config_dir": str(tmp_path / "absent"), "skills": 0}
-    assert titles(report) == [NOT_SET]
+    assert titles(report) == []
 
 
 def test_run_reports_every_check_sorted_by_severity(tmp_path: Path) -> None:
-    deny_settings(tmp_path, "Bash(curl:*)")
+    deny = {"deny": ["Bash(curl:*)"]}
+    settings(tmp_path, {"permissions": deny, "skillListingBudgetFraction": 0})
     body = fenced(
         "curl x",
         "${CLAUDE_PLUGIN_ROOT}/skills/helper/scripts/run.sh",
@@ -317,7 +443,7 @@ def test_run_reports_every_check_sorted_by_severity(tmp_path: Path) -> None:
         ("MEDIUM", "instruction runs curl, denied by settings", FIRST + 1),
         ("LOW", "script scripts/run.sh is run by path but is not executable", None),
         ("LOW", "skill dir holds CHANGELOG.md", None),
-        ("INFO", NOT_SET, None),
+        ("INFO", INVALID, None),
     ]
     assert report["summary"] == {
         "CRITICAL": 0,
@@ -346,7 +472,7 @@ def test_plugin_skill_findings_go_to_the_source_repo(tmp_path: Path) -> None:
         ("skill references missing path scripts/gone.py", source_fix),
     ]
     assert [pair for pair in found if pair in own] == own
-    assert len(own) == 2
+    assert len(own) == 1
     assert source_fix not in [fix for _, fix in own]
 
 
@@ -416,7 +542,6 @@ def test_cli_unparseable_aegis_hook_is_one_info_and_settings_words_are_checked(
     assert [(f["severity"], f["title"]) for f in found] == [
         ("MEDIUM", "instruction runs curl, denied by settings"),
         ("INFO", AEGIS_NOTE),
-        ("INFO", NOT_SET),
     ]
 
 
