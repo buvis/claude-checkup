@@ -1,0 +1,122 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The listing size counts the skills of plugins set to `false` under `enabledPlugins`, which the client does not list, so a disabled plugin can cause a false \"skill listing needs N characters\" finding (reproduced with `enabledPlugins: {\"tool@m\": false}`); the PRD's \"not listed\" rule names only header keys, so this is a PRD gap",
+    "file": "skills/audit-authoring/scripts/check_authoring.py:448",
+    "reason": "covered by backlog PRD 00050, which leaves out plugins that are off in the authoring audit"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Redundant new tests: `test_context_window_help_states_the_old_rule_in_no_spelling` repeats `test_help_names_no_fixed_window`; `test_explicit_window_of_zero_wins_and_has_no_percentage` repeats the `window=0` cases of `test_window_source_is_the_flag_when_a_window_is_given`",
+    "file": "skills/audit-context/scripts/test_audit_context_window.py:133",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`OLDER_ID` accepts impossible dates such as `claude-opus-4-5-20261301`, assigning the older limits instead of the other-Claude limits",
+    "file": "lib/context_window.py:10",
+    "reason": "single-voice; no real model id has an impossible date"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`json.loads` accepts `NaN` and `Infinity` in malformed settings, so such a project file can select the model instead of entering `skipped`",
+    "file": "skills/audit-context/scripts/audit_context.py:142",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The standalone context skill's new warning condition has no regression test; the added contract test checks only the full audit",
+    "file": "lib/tests/test_skipped_input_contract.py:142",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Two new precedence tests can pass against the old 200K fallback without reading the requested model source; assert `window_source` or use `_LARGE` against an absent user model",
+    "file": "skills/audit-context/scripts/test_audit_context_window.py:25",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The FIFO availability guard also skips the independent deeply nested JSON cases on platforms without `mkfifo`",
+    "file": "skills/audit-context/scripts/test_audit_context_window.py:117",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "`listing_base` matches `OLDER_ID` twice for every older model through its call to `model_window`; extract the older-window calculation into one helper",
+    "file": "lib/context_window.py:43",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "An explicitly empty description with a nonempty `when_to_use` produces a leading ` - ` and counts the usage text; the behavior of the client for that case is not measured",
+    "file": "lib/skill_listing.py:16",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "21 touched tests pass against the pre-change code, among them `test_listing_warning_matches_the_client` and `test_small_budget_is_only_reported_when_a_skill_is_listed`",
+    "file": "skills/audit-authoring/scripts/test_authoring_run.py",
+    "reason": "single-voice; the table lists cases without a finding, which pass on the old code by design"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "25 touched tests pass against the pre-change code, among them `test_window_follows_the_top_level_model` and `test_explicit_window_wins_over_bad_settings`",
+    "file": "skills/audit-context/scripts/test_audit_context.py",
+    "reason": "single-voice; tests of kept behavior pass on the old code by design"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "2 touched tests pass against the pre-change code: `test_note_says_the_counts_are_estimates`",
+    "file": "skills/audit-context/scripts/test_audit_context_output.py",
+    "reason": "single-voice; a test of kept behavior passes on the old code by design"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "2 touched tests pass against the pre-change code: `test_main_prints_skipped_paths_with_the_existing_fields`, `test_config_dir_option_wins_over_the_environment`",
+    "file": "skills/audit-context/scripts/test_audit_context_skipped.py",
+    "reason": "single-voice; tests of kept behavior pass on the old code by design"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "Two test names are stale after the rule change: `..._in_place_of_not_set` names a note that no longer exists, and `..._description_is_ignored_not_unreadable` covers skills that now count by name",
+    "file": "skills/audit-authoring/scripts/test_authoring_run.py:331",
+    "reason": "single-voice"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The context audit still charges hidden skills for their entire frontmatter, which can trigger a warning for text that the client does not list; the PRD changes listing eligibility only in audit-authoring",
+    "file": "skills/audit-context/scripts/audit_context.py:196",
+    "reason": "single-voice; covered by backlog PRD 00040 (unlisted skill header is on_demand)"
+  }
+]
