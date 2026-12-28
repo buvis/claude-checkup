@@ -14,3 +14,24 @@
 - An empty `file` or `allow` string still counts as a string, so the entry classifies narrowing. It is by hand in any case.
 - `ManifestError` messages name the position and the broken rule, never the text of the manifest.
 - The full suite has one expected failure until task 4: `test_build_payload.py` wants a `__main__` block in `fix_findings.py`.
+
+## 3: Add the path, frontmatter and journal-line helpers of fix_findings
+
+- `trail` and `settings_lead_inside` need absolute paths; `main` makes both dirs absolute (task 4).
+- `trail` adds no step for `..`. A path that ends in `.` or `..` gets the real folder as its last element.
+- An error at `hooks`, `skills`, the trash root or the journal also makes `settings_lead_inside` true.
+- `journal_line` does not escape or refuse characters: check 1 rejects unsafe paths before the move and in the undo.
+- `names_trash_path` is true for a quoted destination anywhere in the line, also as a source.
+
+## 4: Add fix_findings --plan with every by-hand check
+
+- `skills` as a link to the config dir stops the run with exit 1 (settings lead inside), not a by-hand line.
+- Check 2: an absent `<config>/hooks` or `<config>/skills` folder makes the target by hand, not "nothing to do".
+- Check 5: a `file` value that is not a string counts as another project's file. Its value is not printed.
+- Check 6 is literal: a relative word with a `/` that the project does not have (`TOKEN=/x/y`, a URL) is unclear.
+- Check 7: a relative candidate also hits when its trail ends in a folder above the target.
+- Check 8: the first path that cannot be searched gives the reason, also when other files name the target.
+- Check 8: `agents`, `commands` or the project's `.claude/hooks` that is itself a link is searched through the link.
+- A missing read permission gives `PermissionError` and its system text, without the path.
+- The journal room counts every `trash-path` action of the right form, repeats and absent targets included.
+- A repeat of an earlier move is found with `casefold()`.
