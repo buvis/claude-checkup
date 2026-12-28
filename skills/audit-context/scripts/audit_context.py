@@ -124,8 +124,9 @@ def _read_bounded(path: Path, skipped: list[str]) -> str | None:
     return None
 
 
-def _context_window(config: Path, project_dir: Path | None, skipped: list[str]) -> int:
-    """Return the window of the configured model; project settings come before the user's."""
+def _context_window(config: Path, project_dir: Path | None,
+                    skipped: list[str]) -> tuple[int, str]:
+    """Return the configured model's window and source; project settings come before the user's."""
     from context_window import configured_model, model_window
 
     paths = [config / "settings.json"]
@@ -145,8 +146,8 @@ def _context_window(config: Path, project_dir: Path | None, skipped: list[str]) 
             settings.append((str(path), content))
         else:
             _record_skip(path, skipped)
-    model, _source = configured_model(settings)
-    return model_window(model)
+    model, source = configured_model(settings)
+    return model_window(model), source
 
 
 def _counts(path: Path) -> tuple[int, int] | None:
@@ -353,14 +354,15 @@ def _session_start_output(config: Path, skipped: list[str]) -> list[Component]:
 
 def run(config: Path, mcp_tools: int, window: int | None = None,
         project_dir: Path | None = None) -> dict:
-    from tokens import mcp_name_tokens, prose_tokens
+    from tokens import BOOT_PREFIX_BUDGET, mcp_name_tokens, prose_tokens
 
     global _input_bytes
     _input_bytes = 0
     components: list[Component] = []
     skipped: list[str] = []
+    window_source = "--context-window"
     if window is None:
-        window = _context_window(config, project_dir, skipped)
+        window, window_source = _context_window(config, project_dir, skipped)
     claude_md_text = _read_bounded(config / "CLAUDE.md", skipped)
     if claude_md_text is not None:
         components.append(Component(
@@ -387,14 +389,17 @@ def run(config: Path, mcp_tools: int, window: int | None = None,
     components.sort(key=lambda c: c.tokens, reverse=True)
     return {
         "audit": "context",
+        "totals": {**totals, "loaded_overhead": loaded},
+        "window": window,
+        "window_source": window_source,
+        "pct_of_window": round(100 * loaded / window, 1) if window else None,
+        "budget": BOOT_PREFIX_BUDGET,
+        "over_budget": loaded > BOOT_PREFIX_BUDGET,
         "note": "token counts are estimates (word x 1.3, MCP name x 50); "
                 "settings.json is read only for the model's window; "
                 "a resumed or compacted session sums every SessionStart attachment",
-        "components": [vars(c) for c in components],
         "skipped": skipped,
-        "totals": {**totals, "loaded_overhead": loaded},
-        "window": window,
-        "pct_of_window": round(100 * loaded / window, 1) if window else None,
+        "components": [vars(c) for c in components],
     }
 
 
