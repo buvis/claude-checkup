@@ -35,3 +35,14 @@
 - A missing read permission gives `PermissionError` and its system text, without the path.
 - The journal room counts every `trash-path` action of the right form, repeats and absent targets included.
 - A repeat of an earlier move is found with `casefold()`.
+
+## 5: Add fix_findings --apply with the trash move and the locked journal
+
+- After a failed step the by-hand list, the `not checked` line and the counts are still printed. The blocked action is not counted as applied.
+- `not run:` lists every later action, also those that would be by hand.
+- A journal line that failed to write or sync is printed raw as "can be missing": after a failed sync it can be in the file.
+- A failure to create the trash folder is a blocked step, as a failed rename.
+- An error of the presence check after the rename blocks the step without a journal line, although the item can be in the trash.
+- A journal that gets another name between open and lock is not noticed (replaced or deleted ones are).
+- The missing last newline is written together with the first new line, so a run without a move keeps the journal bytes.
+- An apply that moves nothing can leave a new empty journal.
