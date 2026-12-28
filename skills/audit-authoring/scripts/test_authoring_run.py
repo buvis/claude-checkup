@@ -153,6 +153,16 @@ def test_listing_warning_matches_the_client(
         ({"env": {"ANTHROPIC_MODEL": "claude-opus-4-5"}}, None, 8000),
         ({"model": "opus"}, "claude-opus-4-5", 8000),
         ({"model": "claude-opus-4-5"}, "opus", None),
+        (
+            {"env": {"ANTHROPIC_MODEL": "claude-opus-4-5"}, "model": "opus"},
+            None,
+            8000,
+        ),
+        (
+            {"env": {"ANTHROPIC_MODEL": "opus"}, "model": "claude-opus-4-5"},
+            None,
+            None,
+        ),
     ],
 )
 def test_model_of_the_environment_or_the_settings_sets_the_budget(
@@ -175,6 +185,8 @@ def test_model_of_the_environment_or_the_settings_sets_the_budget(
     ("extra", "expected"),
     [
         (HIDDEN, []),
+        ('disable-model-invocation: "true"\n', []),
+        ("disable-model-invocation: 1\n", []),
         ("paths: src\n", []),
         ('paths: ["**/*.py"]\n', []),
         ("disable-model-invocation: false\n", [over(6668, 300)]),
@@ -188,6 +200,30 @@ def test_small_budget_is_only_reported_when_a_skill_is_listed(
     many_skills(tmp_path, 2, extra=extra)
 
     assert titles(run(tmp_path)) == expected
+
+
+@pytest.mark.parametrize(
+    ("header", "size"),
+    [
+        pytest.param("description: One.", 6313, id="description-only"),
+        pytest.param("description: One.\nwhen_to_use: Two.", 6320, id="when-to-use"),
+        pytest.param('description: One.\nwhen_to_use: ""', 6313, id="empty-when"),
+        pytest.param('description: "a  b"', 6313, id="repeated-spaces"),
+        pytest.param(f"description: {'d' * 2000}", 7845, id="cut-description"),
+        pytest.param(
+            f"description: {'d' * 1000}\nwhen_to_use: {'w' * 1000}",
+            7845,
+            id="cut-joined-text",
+        ),
+    ],
+)
+def test_run_measures_the_listed_text_of_each_skill(
+    tmp_path: Path, header: str, size: int
+) -> None:
+    budget(tmp_path, 0.0001)
+    raw_skill(tmp_path, "demo", f"---\n{header}\n---\n")
+
+    assert titles(run(tmp_path)) == [over(size, 300)]
 
 
 def test_skill_overrides_and_character_budget_variable_are_not_read(
@@ -212,6 +248,10 @@ def test_skill_overrides_and_character_budget_variable_are_not_read(
         ([("tool:demo", "one")], 0.00012365, None, 6317, 371),
         ([("a", "one")], 0.001, "claude-opus-4-5", 6309, 800),
         ([("a", "one")], 0.001, "claude-opus-4-6[1m]", 6309, 4000),
+        ([("a", "one")], 0.001, "claude-sonnet-4-5-20250929", 6309, 800),
+        ([("a", "one")], 0.001, "claude-sonnet-4-6[1m]", 6309, 4000),
+        ([("a", "one")], 0.0001236, None, 6309, 371),
+        ([("a", "one")], 0.0001234, None, 6309, 370),
         ([("four", "x" * 1341), ("five", "x" * 1342)], 0.003, None, 9001, 9000),
     ],
 )
@@ -225,6 +265,7 @@ def test_over_budget_is_one_medium_with_estimate_and_budget(
     found = listing_budget(skills, fraction, model)
 
     assert brief(found) == [("MEDIUM", over(size, limit), BUDGET_FIX, "authoring")]
+    assert [(f.file, f.line) for f in found] == [(None, None)]
 
 
 @pytest.mark.parametrize(
@@ -290,7 +331,7 @@ def test_invalid_budget_value_is_one_info_in_place_of_not_set(
     tmp_path: Path, value: object
 ) -> None:
     budget(tmp_path, value)
-    block_skill(tmp_path, "one", 20)
+    many_skills(tmp_path, 150)  # larger than the default budget
 
     report = run(tmp_path)
 
@@ -302,8 +343,7 @@ def test_invalid_budget_value_is_one_info_in_place_of_not_set(
 def test_unreadable_settings_reports_only_the_unreadable_info(
     tmp_path: Path, content: bytes
 ) -> None:
-    block_skill(tmp_path, "one", 20)
-    block_skill(tmp_path, "two", 20)
+    many_skills(tmp_path, 150)  # larger than the default budget
     (tmp_path / "settings.json").write_bytes(content)
 
     assert titles(run(tmp_path)) == [SETTINGS_NOTE]

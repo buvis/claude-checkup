@@ -65,6 +65,7 @@ def test_skill_without_a_true_hiding_key_is_listed(header, description):
         pytest.param(["when_to_use: Late", "description: Early"], "Early - Late", id="reversed"),
         pytest.param(["description: One.", "when_to_use: 7"], "One.", id="when-is-a-number"),
         pytest.param(["description: One.", "when_to_use:"], "One.", id="when-is-empty"),
+        pytest.param(["description: One.", 'when_to_use: ""'], "One.", id="when-is-empty-text"),
         pytest.param(["description: One.", "when-to-use: Two."], "One.", id="other-key"),
         pytest.param(["description: " + "a" * LIMIT], "a" * LIMIT, id="at-the-limit"),
         pytest.param(["description: " + "a" * LIMIT + "b"], "a" * LIMIT, id="one-over"),
@@ -82,6 +83,23 @@ def test_skill_without_a_true_hiding_key_is_listed(header, description):
     ],
 )
 def test_when_to_use_is_part_of_the_text_and_the_text_is_cut(lines, expected):
+    assert _text_of(*lines) == expected
+
+
+@pytest.mark.parametrize(
+    ("lines", "expected"),
+    [
+        pytest.param(["description: |-", "  a", "  b"], "a\nb", id="line-break"),
+        pytest.param(["description: |-", "  a", "", "  b"], "a\n\nb", id="blank-line"),
+        pytest.param(['description: "a  b"'], "a  b", id="repeated-spaces"),
+        pytest.param(
+            ['description: "a  b"', "when_to_use: |-", "  c", "  d"],
+            "a  b - c\nd",
+            id="both-fields",
+        ),
+    ],
+)
+def test_listed_text_keeps_line_breaks_and_repeated_spaces(lines, expected):
     assert _text_of(*lines) == expected
 
 
