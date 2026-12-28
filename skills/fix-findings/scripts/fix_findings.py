@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Plan the moves of a fix manifest: only a clear one counts, the rest is by hand."""
+"""Plan or apply the moves of a fix manifest: only a clear one is done, the rest is by hand."""
 
 from __future__ import annotations
 
 import argparse
+import fcntl
 import itertools
 import json
 import os
 import stat
 import sys
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from fnmatch import fnmatchcase
 from pathlib import Path
@@ -33,6 +34,8 @@ ACTIONS = ("trash-path", "remove-settings-entry", "add-permission",
 TRASH_FOLDERS = ("hooks", "skills")
 TRASH_ROOT = "_checkup_trash"
 JOURNAL = "checkup-undo-log.md"
+# No link is followed, and a pipe does not block.
+JOURNAL_FLAGS = os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
 SETTINGS_NAMES = ("settings.json", "settings.local.json")
 MAX_ENTRIES = 5000  # directory entries examined in one search
 MAX_LINKS = 40  # links followed for one path
@@ -55,7 +58,7 @@ class ManifestError(Exception):
 
 
 class Blocked(Exception):
-    """An executed step failed: the run stops."""
+    """An executed step failed; args: the reason, the journal line that can be missing or None."""
 
 
 class _CannotSearch(Exception):
@@ -77,6 +80,7 @@ class _Run:
     config: Path
     project_dir: Path
     run_id: str
+    journal: int | None = None  # the open and locked journal of an apply
 
 
 @dataclass(frozen=True)
@@ -235,16 +239,27 @@ def names_trash_path(line: str, destination: str) -> bool:
     return f'"{destination}"' in line or f" -> {destination} | " in line
 
 
+def _journal_data(this: _Run) -> bytes:
+    """Return the journal, of the open file when there is one; an absent one is empty."""
+    if this.journal is None:
+        path = this.config / JOURNAL
+        return read_limited(path) if is_present(str(path)) else b""
+    with open(this.journal, "rb", closefd=False) as file:
+        file.seek(0)
+        return file.read(MAX_BYTES + 1)
+
+
 def _journal_problem(this: _Run) -> str | None:
     """Tell why the journal cannot take, and give back, the lines of all moves."""
     journal = f"{this.config}/{JOURNAL}"
     data = b""
     try:
-        if is_present(journal):
-            state = os.lstat(journal)
+        if this.journal is not None or is_present(journal):
+            state = os.lstat(journal) if this.journal is None else os.fstat(this.journal)
+            # An open journal that was replaced or deleted has no name left.
             if not stat.S_ISREG(state.st_mode) or state.st_nlink != 1:
                 return f"the journal is not a plain file with one name: {json.dumps(journal)}"
-            data = read_limited(Path(journal))
+            data = _journal_data(this)
     except OSError as error:
         return f"cannot read the journal: {_error_text(error)}"
     size = len(data) + (1 if data and not data.endswith(b"\n") else 0)
@@ -255,6 +270,25 @@ def _journal_problem(this: _Run) -> str | None:
     if size > MAX_BYTES:
         return f"the journal has no room for this run: {json.dumps(journal)}"
     return None
+
+
+def _lock_journal(this: _Run) -> str | None:
+    """Lock the open journal, then check it again: another run can have changed it."""
+    try:
+        fcntl.flock(this.journal, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as error:
+        return f"cannot lock the journal, another run can hold it: {_error_text(error)}"
+    return _journal_problem(this)
+
+
+def _append_line(journal: int, line: str) -> None:
+    """Store one whole line on disk; it never joins an old line without a newline."""
+    size = os.fstat(journal).st_size
+    gap = "\n" if size and os.pread(journal, 1, size - 1) != b"\n" else ""
+    data = f"{gap}{line}\n".encode("utf-8")
+    while data:
+        data = data[os.write(journal, data):]
+    os.fsync(journal)
 
 
 # --- checks 1 to 3: the target and its trash path ---------------------------
@@ -303,8 +337,7 @@ def _check_kind(target: str) -> str | None:
 def _check_trash(target: str, this: _Run) -> str | None:
     """One trash path has one journal line, ever."""
     destination = trash_path(this.config, this.run_id, target)
-    journal = this.config / JOURNAL
-    lines = read_limited(journal).decode("utf-8", "ignore") if is_present(str(journal)) else ""
+    lines = _journal_data(this).decode("utf-8", "ignore")
     if is_present(destination) or names_trash_path(lines.casefold(), destination.casefold()):
         return f"the trash path is taken or was used before: {destination}"
     for folder in list(Path(destination).parents)[:3]:
@@ -483,23 +516,54 @@ def _stop(problem: str, code: int) -> int:
     return code
 
 
-def run(actions: list[Action], config: Path, project_dir: Path, now: datetime,
-        execute: bool) -> int:
-    """Decide and report each action in manifest order; return the exit code."""
-    run_id = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-    this = _Run(actions, config, project_dir, run_id)
-    if settings_lead_inside(config, project_dir):
-        return _stop("a settings file leads into a folder that this tool changes", 1)
-    problem = _journal_problem(this)
-    if problem:
-        return _stop(problem, 1)
-    moved, by_hand, nothing = [], [], 0
-    for action in actions:
+def _move(source: str, this: _Run) -> None:
+    """Move one target to its trash path, then store its journal line."""
+    destination = trash_path(this.config, this.run_id, source)
+    try:
+        os.makedirs(os.path.dirname(destination), exist_ok=True)
+        os.rename(source, destination)
+        done = is_present(destination) and not is_present(source)
+    except OSError as error:
+        raise Blocked(_error_text(error), None) from error
+    if not done:
+        raise Blocked("after the move, the target is still there or not in the trash", None)
+    line = journal_line(this.run_id, source, destination)
+    try:
+        _append_line(this.journal, line)
+    except OSError as error:
+        raise Blocked(_error_text(error), line) from error
+
+
+def _report_blocked(blocked: Blocked, action: Action, later: list[Action]) -> None:
+    """Report the failed step, its journal line if that can be missing, and what did not run."""
+    reason, line = blocked.args
+    _stop(f"blocked at {action.action} {_shown(action.target)}: {json.dumps(reason)}", 1)
+    if line:
+        # Raw, because a person copies it; check 1 made it safe.
+        print("this journal line can be missing, add it if it is not there:", line, sep="\n")
+    if later:
+        print("not run:", *(f"- {item.action} {_shown(item.target)}" for item in later), sep="\n")
+
+
+def _run_actions(this: _Run) -> int:
+    """Decide and report each action in manifest order; an open journal means: do it too."""
+    execute = this.journal is not None
+    if execute:
+        print(f"run id: {this.run_id}")
+    moved, by_hand, nothing, code = [], [], 0, 0
+    for number, action in enumerate(this.actions, 1):
         shown = _shown(action.target)
         print(f"{classify(action.action, action.target)} {action.action} {shown} "
               f"({json.dumps(action.source_finding)})")
         reason = _decide(action, this, moved)
         if reason is None:
+            try:
+                if execute:
+                    _move(action.target, this)
+            except Blocked as blocked:
+                _report_blocked(blocked, action, this.actions[number:])
+                code = 1
+                break
             moved.append(action.target)
         elif reason == NOTHING:
             nothing += 1
@@ -508,14 +572,42 @@ def run(actions: list[Action], config: Path, project_dir: Path, now: datetime,
     if by_hand:
         print("apply by hand:", *by_hand, sep="\n")
     print(NOT_CHECKED)
-    print(f"would apply {len(moved)}, nothing to do {nothing}, by hand {len(by_hand)}")
-    return 0
+    print(f"{'applied' if execute else 'would apply'} {len(moved)}, "
+          f"nothing to do {nothing}, by hand {len(by_hand)}")
+    return code
+
+
+def run(actions: list[Action], config: Path, project_dir: Path, now: datetime,
+        execute: bool) -> int:
+    """Check the settings and the journal, then run the actions; return the exit code."""
+    run_id = now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    this = _Run(actions, config, project_dir, run_id)
+    if settings_lead_inside(config, project_dir):
+        return _stop("a settings file leads into a folder that this tool changes", 1)
+    problem = _journal_problem(this)
+    if problem:
+        return _stop(problem, 1)
+    if not execute:
+        return _run_actions(this)
+    try:
+        journal = os.open(f"{config}/{JOURNAL}", JOURNAL_FLAGS, 0o600)
+    except OSError as error:
+        return _stop(f"cannot open the journal: {_error_text(error)}", 1)
+    try:
+        this = replace(this, journal=journal)
+        problem = _lock_journal(this)
+        return _stop(problem, 1) if problem else _run_actions(this)
+    finally:
+        os.close(journal)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--plan", type=Path, required=True, metavar="MANIFEST",
-                        help="show what would be done; nothing on disk changes")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--plan", type=Path, metavar="MANIFEST",
+                      help="show what would be done; nothing on disk changes")
+    mode.add_argument("--apply", type=Path, metavar="MANIFEST",
+                      help="move the clear targets to the trash folder and log each move")
     parser.add_argument("--config-dir", type=Path, default=config_dir(),
                         help="Claude config dir (default: %(default)s)")
     parser.add_argument("--project-dir", type=Path, default=Path(),
@@ -531,12 +623,13 @@ def main(argv: list[str] | None = None) -> int:
     if not os.path.isdir(config):
         return _stop(f"no config dir at {json.dumps(str(config))}", 2)
     try:
-        actions = parse_manifest(read_limited(options.plan).decode("utf-8"))
+        actions = parse_manifest(read_limited(options.apply or options.plan).decode("utf-8"))
     except ManifestError as error:
         return _stop(str(error), 2)
     except (OSError, ValueError) as error:
         return _stop(f"cannot read the manifest: {_error_text(error)}", 2)
-    return run(actions, config, project_dir, datetime.now(timezone.utc), execute=False)
+    return run(actions, config, project_dir, datetime.now(timezone.utc),
+               execute=options.apply is not None)
 
 
 if __name__ == "__main__":
