@@ -41,6 +41,13 @@ def test_output_starts_with_the_totals(tmp_path, monkeypatch, capsys, window, is
     assert list(res) == _KEYS
 
 
+@pytest.mark.parametrize("window", [None, 500_000])
+def test_note_says_the_counts_are_estimates(tmp_path, window):
+    res = audit_context.run(tmp_path, _MCP_TOOLS, window)
+
+    assert "token counts are estimates" in res["note"]
+
+
 @pytest.mark.parametrize(
     "variable, contents, source, model",
     [
@@ -53,6 +60,10 @@ def test_output_starts_with_the_totals(tmp_path, monkeypatch, capsys, window, is
         ("", [{"model": _LARGE}, None, _env(_SMALL)], 2, _SMALL),
         ("", [{"model": _SMALL}, _env(_LARGE), _env("opus")], 1, _LARGE),
         ("", [{**_env("opus"), "model": _LARGE}, None, None], 0, "opus"),
+        ("my-gateway-model", [None, None, _env("opus")], "ANTHROPIC_MODEL", "my-gateway-model"),
+        ("haiku", [None, None, {"model": "opus"}], "ANTHROPIC_MODEL", "haiku"),
+        ("", [None, {"model": "my-gateway-model"}, {"model": "opus"}], 1, "my-gateway-model"),
+        ("", [{"model": "opus"}, None, _env("sonnet")], 2, "sonnet"),
         ("", [{"ANTHROPIC_MODEL": _LARGE}, {"env": {"model": _LARGE}}, None], "default", None),
         ("", [None, None, None], "default", None),
     ],
@@ -71,6 +82,21 @@ def test_window_source_names_what_decides_the_model(
 
     name = str(paths[source]) if isinstance(source, int) else source
     assert res["window_source"] == f"{name} ({model or 'no model set'})"
+    assert res["totals"]["loaded_overhead"] == 200_000
+    assert res["budget"] == 50_000  # whatever the window of the model is
+    assert res["over_budget"] is True
+
+
+@pytest.mark.parametrize("variable, window", [("", 200_000), (_LARGE, 1_000_000)])
+def test_window_source_without_a_project_dir(tmp_path, monkeypatch, variable, window):
+    config, _, paths = _write_settings(tmp_path, None, None, {"model": _SMALL})
+    monkeypatch.setenv("ANTHROPIC_MODEL", variable)
+
+    res = audit_context.run(config, _MCP_TOOLS)
+
+    source = f"ANTHROPIC_MODEL ({variable})" if variable else f"{paths[2]} ({_SMALL})"
+    assert res["window_source"] == source
+    assert res["window"] == window
 
 
 @pytest.mark.parametrize("window", [0, 200_000, 1_000_000])
@@ -89,6 +115,8 @@ def test_window_source_is_the_flag_when_a_window_is_given(
 
     assert res["window_source"] == "--context-window"
     assert res["window"] == window
+    assert res["totals"]["loaded_overhead"] == 200_000
+    assert res["over_budget"] is True  # also with a window of 0
 
 
 def test_window_source_passes_over_an_unusable_settings_file(tmp_path, monkeypatch):
@@ -100,6 +128,8 @@ def test_window_source_passes_over_an_unusable_settings_file(tmp_path, monkeypat
 
     assert res["skipped"] == [str(paths[0])]
     assert res["window_source"] == f"{paths[1]} ({_SMALL})"
+    assert res["totals"]["loaded_overhead"] == 200_000
+    assert res["over_budget"] is True  # a skipped file does not turn the check off
 
 
 @pytest.mark.parametrize(
@@ -129,6 +159,40 @@ def test_over_budget_above_the_shared_limit(
     assert res["totals"]["loaded_overhead"] == total
     assert res["budget"] == 50_000
     assert res["over_budget"] is is_over
+    assert res["pct_of_window"] == round(100 * total / window, 1)  # can be more than 100
+
+
+_AUTHORED = "---\nname: x\ndescription: d d d\n---\nbody"
+_PLUGIN = "plugins/cache/official/p/1.0.0"
+_HOOK_LINE = json.dumps({"attachment": {"hookEvent": "SessionStart", "content": "w w w"}})
+
+
+@pytest.mark.parametrize(
+    "mcp_tools, files, label",
+    [
+        (1000, {"rules/r.md": "w w w"}, "rules/r.md"),
+        # 999 names: the import line in CLAUDE.md costs a token too
+        (999, {"CLAUDE.md": "@a.md", "a.md": "w " * 40}, "import:a.md"),
+        (1000, {"projects/q/CLAUDE.md": "w w w"}, "q/CLAUDE.md"),
+        (1000, {"projects/q/memory/m.md": "w w w"}, "q/memory/m.md"),
+        (1000, {"projects/q/s.jsonl": _HOOK_LINE}, "SessionStart hook output (newest session)"),
+        (1000, {"skills/s/SKILL.md": _AUTHORED}, "skill:s"),
+        (1000, {f"{_PLUGIN}/skills/s/SKILL.md": _AUTHORED}, "p:s"),
+        (1000, {f"{_PLUGIN}/commands/c.md": _AUTHORED}, "p:c"),
+    ],
+)
+def test_every_loaded_component_counts_against_the_budget(tmp_path, mcp_tools, files, label):
+    installed = json.dumps({"plugins": {"p@official": [{"version": "1.0.0"}]}})
+    for name, text in {**files, "plugins/installed_plugins.json": installed}.items():
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    res = audit_context.run(tmp_path, mcp_tools)
+
+    tokens = {c["label"]: c["tokens"] for c in res["components"]}
+    assert res["totals"]["loaded_overhead"] - tokens[label] <= 50_000  # only this one exceeds it
+    assert res["over_budget"] is True
 
 
 def test_on_demand_tokens_do_not_count_against_the_budget(tmp_path):
