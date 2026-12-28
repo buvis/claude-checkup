@@ -1,0 +1,153 @@
+"""Tests for how the hook command reader splits words, command strings, addresses and quotes."""
+
+import pytest
+
+from hook_commands import command_targets, exec_targets
+
+U = "compound command or unrecognized launcher"
+UNEXPANDED = "single-quoted variable is not expanded"
+NO_SHELL = "no shell expands ~ or $HOME in exec form"
+
+
+@pytest.mark.parametrize("prefix", ["$HOME", "${HOME}", "~"])
+@pytest.mark.parametrize("shell", ["bash", "sh", "zsh"])
+@pytest.mark.parametrize("flag", ["-c", "-lc"])
+@pytest.mark.parametrize("tail", [".claude/hooks/x.sh", "bin/y.py"])
+def test_home_in_a_command_string_is_expanded_by_that_shell(prefix, shell, flag, tail):
+    path = f"{prefix}/{tail}"
+    assert exec_targets(shell, [flag, path]) == {shell: U, path: U}
+    assert exec_targets("timeout", ["5", shell, flag, path]) == {path: U}
+
+
+@pytest.mark.parametrize("path", ["$HOME/x.sh", "${HOME}/y.py", "~/a.sh"])
+def test_home_outside_the_command_string_is_not_expanded(path):
+    assert exec_targets("bash", [path]) == {path: NO_SHELL}
+    assert exec_targets("bash", ["-c", "true", path]) == {"bash": U, path: NO_SHELL}
+    assert exec_targets("bash", ["-c", "$HOME/in.sh", path]) == {
+        "bash": U,
+        "$HOME/in.sh": U,
+        path: NO_SHELL,
+    }
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/tmp/My Scripts/a.sh", "/srv/Our Own Hooks/b.py", "$HOME/My Scripts/c.mjs"],
+)
+@pytest.mark.parametrize(
+    "command",
+    [
+        'bash "{}" > /dev/null',
+        'bash "{}" && true',
+        'bash "{}" || true',
+        'bash "{}"; true',
+        'uv run "{}"',
+        '"{}" && true',
+    ],
+)
+def test_quoted_path_with_spaces_is_one_target_behind_any_command(command, path):
+    assert command_targets(command.format(path)) == {path: U}
+
+
+def test_every_quoted_path_with_spaces_is_kept_whole():
+    command = 'bash "/tmp/My Scripts/a.sh" && python3 "/srv/Our Hooks/b.py"; ~/"My Hooks"/c.sh'
+    assert command_targets(command) == {
+        "/tmp/My Scripts/a.sh": U,
+        "/srv/Our Hooks/b.py": U,
+        "~/My Hooks/c.sh": U,
+    }
+
+
+@pytest.mark.parametrize(("first", "second"), [("/opt/a.sh", "/opt/b.sh"), ("/srv/w.py", "/x/z.js")])
+def test_text_behind_a_quoted_path_is_still_cut(first, second):
+    assert command_targets(f'uv run "{first} SECRET {second}"') == {first: U}
+    # Unquoted, the same text is separate words.
+    assert command_targets(f"uv run {first} SECRET {second}") == {first: U, second: U}
+
+
+@pytest.mark.parametrize("folder", ["/srv/dev/local/My Scripts", "/srv/projects/one/memory/My Scripts"])
+def test_excluded_path_with_spaces_is_dropped_unless_asked_for(folder):
+    command = f'bash "{folder}/a.sh" && bash "/tmp/My Scripts/b.sh"'
+    kept = {"/tmp/My Scripts/b.sh": U}
+    assert command_targets(command) == kept
+    assert command_targets(command, skip_excluded=False) == {**kept, f"{folder}/a.sh": U}
+
+
+@pytest.mark.parametrize(
+    ("shell", "script", "paths"),
+    [
+        ("bash", "/opt/risky.sh --quiet", ["/opt/risky.sh"]),
+        ("sh", "/x/ghost.sh; echo done", ["/x/ghost.sh"]),
+        ("zsh", "/srv/w.py --out /tmp/log", ["/srv/w.py"]),
+        ("bash", "/opt/a.sh -v && /srv/b.py || true", ["/opt/a.sh", "/srv/b.py"]),
+        ("bash", "echo done", []),
+        ("sh", "cat /opt/a.sh.txt", []),
+    ],
+)
+def test_command_string_is_searched_whatever_its_last_characters_are(shell, script, paths):
+    found = dict.fromkeys(paths, U)
+    assert exec_targets(shell, ["-c", script]) == {shell: U, **found}
+    # The equal shell form gives the same scripts; it may or may not name the shell too.
+    from_shell = command_targets(f'{shell} -c "{script}"')
+    assert {target: reason for target, reason in from_shell.items() if target != shell} == found
+
+
+@pytest.mark.parametrize("path", ["/opt/a.py", "/srv/b.sh"])
+def test_argument_that_is_no_command_string_needs_a_script_suffix_at_its_end(path):
+    assert exec_targets("uv", ["run", f"{path} --quiet"]) == {}
+    assert exec_targets("uv", ["run", path]) == {path: U}
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.com/a;/ghost.sh",
+        "https://example.com/dl(1)/i.sh",
+        "http://example.org/get?a=1&/b/run.py",
+        "https://example.com/x|/y/z.sh",
+    ],
+)
+@pytest.mark.parametrize("program", ["curl", "bash"])
+def test_quoted_web_address_holds_no_target(url, program):
+    assert command_targets(f'{program} "{url}"') == {}
+    assert exec_targets(program, [url]) == {}
+    assert exec_targets("bash", ["-c", f'{program} "{url}"']) == {"bash": U}
+    # A script beside the address is still found.
+    assert command_targets(f'{program} "{url}"; /opt/a.sh') == {"/opt/a.sh": U}
+
+
+@pytest.mark.parametrize("separator", [";", "&&", "||", "|"])
+@pytest.mark.parametrize("path", ["/a/next.sh", "/srv/other.py"])
+def test_unquoted_separator_ends_a_web_address(separator, path):
+    command = f"curl https://example.com/i.sh{separator}{path}"
+    assert command_targets(command) == {path: U}
+    assert exec_targets("bash", ["-c", command]) == {"bash": U, path: U}
+
+
+@pytest.mark.parametrize("path", ["/opt/a.sh", "./a.sh", "/srv/hooks/b.py"])
+@pytest.mark.parametrize("rest", ["--token=SECRET.sh", "SECRET/c.sh"])
+@pytest.mark.parametrize("separator", ["&&", "||", ";"])
+def test_compound_program_word_gives_only_its_path(path, rest, separator):
+    assert command_targets(f'"{path} {rest}" {separator} true') == {path: U}
+
+
+@pytest.mark.parametrize(
+    ("command", "paths"),
+    [
+        ("/a/x.sh&&/a/y.sh||/a/z.sh", ["/a/x.sh", "/a/y.sh", "/a/z.sh"]),
+        ("/opt/p.py;/srv/q.sh|/x/r.js", ["/opt/p.py", "/srv/q.sh", "/x/r.js"]),
+    ],
+)
+def test_unquoted_separator_glued_to_a_program_starts_a_new_command(command, paths):
+    assert command_targets(command) == dict.fromkeys(paths, U)
+
+
+@pytest.mark.parametrize("home", ["$HOME", "${HOME}"])
+@pytest.mark.parametrize("tail", ["hooks/a.sh", "bin/b.py"])
+def test_single_quote_reason_belongs_to_the_word_with_the_quotes(home, tail):
+    path = f"{home}/{tail}"
+    folder, name = tail.split("/")
+    assert command_targets(f"bash \"{path}\" '{home}'") == {path: None}
+    assert command_targets(f"bash '{path}' \"{home}\"") == {path: UNEXPANDED}
+    assert command_targets(f"bash '{home}'/{tail}") == {path: UNEXPANDED}
+    assert command_targets(f"bash \"{home}\"/'{folder}'/{name}") == {path: None}

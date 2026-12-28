@@ -119,15 +119,12 @@ def test_risky_script_finding_points_at_the_script_line(home, config, tmp_path, 
     python_script = script(tmp_path / "my hooks" / "post.py", RISKY_PYTHON)
     no_suffix = script(tmp_path / "my hooks" / "post", RISKY_BODY)
 
-    # behind an unknown launcher the reader splits a quoted path at a space
-    unspaced_shell = script(tmp_path / "hooks" / "post.sh", RISKY_BODY)
-    unspaced_python = script(tmp_path / "hooks" / "post.py", RISKY_PYTHON)
-
+    # a quoted path keeps its spaces, also behind an unknown launcher
     for launcher, path, line in (
         (["bash"], shell_script, 2),
         (["python3"], python_script, 3),
-        (["uv", "run"], unspaced_python, 3),
-        (["uv", "run"], unspaced_shell, 2),
+        (["uv", "run"], python_script, 3),
+        (["uv", "run"], shell_script, 2),
     ):
         for hook in (
             {"command": f'{" ".join(launcher)} "{path}"'},
@@ -139,6 +136,34 @@ def test_risky_script_finding_points_at_the_script_line(home, config, tmp_path, 
     # only .sh, .bash and .py bodies are scanned
     for hook in ({"command": f'bash "{no_suffix}"'}, {"command": "bash", "args": [str(no_suffix)]}):
         assert _titled(_check(config, [hook]), POST) == []
+
+
+def test_script_in_a_command_string_or_redirected_hook_is_checked(home, config, tmp_path, script):
+    risky = script(tmp_path / "hooks" / "post.sh", RISKY_BODY)
+    clean = script(tmp_path / "hooks" / "clean.sh")
+    spaced = script(tmp_path / "my hooks" / "post.sh", RISKY_BODY)
+    spaced_clean = script(tmp_path / "my hooks" / "clean.sh")
+    ghost = tmp_path / "hooks" / "ghost.sh"
+
+    def posts(hook):
+        return [(f.severity, str(f.file), f.line) for f in _titled(_check(config, [hook]), POST)]
+
+    def forms(path):
+        text = f"{path} --quiet"
+        return {"command": f'bash -c "{text}"'}, {"command": "bash", "args": ["-c", text]}
+
+    for hook in forms(risky):
+        assert posts(hook) == [("MEDIUM", str(risky), 2)]
+    for hook in forms(clean):
+        assert posts(hook) == []
+
+    assert posts({"command": f'bash "{spaced}" > /dev/null'}) == [("MEDIUM", str(spaced), 2)]
+    assert posts({"command": f'bash "{spaced_clean}" > /dev/null'}) == []
+
+    missing = _check(config, [{"command": "bash", "args": ["-c", f"{ghost}; echo done"]}])
+    assert _missing(missing) == [("INFO", f"{UNSURE}{ghost}")]
+    present = _check(config, [{"command": "bash", "args": ["-c", f"{clean}; echo done"]}])
+    assert _missing(present) == []
 
 
 @pytest.mark.parametrize(
