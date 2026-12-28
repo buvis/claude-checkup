@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **audit-config**: hooks are now checked when their script path is quoted, uses `$HOME`, `$CLAUDE_PROJECT_DIR` or `$CLAUDE_CONFIG_DIR`, stands in a separate `args` list or is started through `bash -c`, and a download that runs code directly in the settings is reported; working hooks are no longer called "not found".
+- **audit-config**: a hook that starts a folder or `/dev/stdin` is no longer called "not found", a malformed hook entry no longer stops the audit, and the suggested `chmod +x` command now quotes the script path.
 - **audit-references**: a hook under `~/.claude` that exists is no longer called dangling when `CLAUDE_CONFIG_DIR` points to another folder.
 - **audits**: skills now cite the shared conventions file by its plugin-root path, so it is found from any working directory.
 - **audit-authoring**: skill discovery now uses `rg --files` commands that run when the build registers no Glob tool, and honors `CLAUDE_CONFIG_DIR`.
