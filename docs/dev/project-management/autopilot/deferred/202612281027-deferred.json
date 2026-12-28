@@ -1,0 +1,12 @@
+{
+  "batch_id": "202612281027",
+  "items": [
+    {
+      "type": "stall",
+      "site": "sub_skill_fail",
+      "detail": "design-solution failed twice: open blocker after dispatch 3 (walk budget exhaustion lets an imported conditional rule load); proposed fix is in designs/00040-count-files-claude-code-loads-v1-design-failed.md",
+      "op_id": "12f71e3d1598",
+      "prd": "00040-count-files-claude-code-loads-v1.md"
+    }
+  ]
+}

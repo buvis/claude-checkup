@@ -48,6 +48,9 @@ Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25
    Order: before hand-off step 3 of PRD 00021.
 - [ ] Run PRD 00040 count-files-claude-code-loads
    Do: the loop (`autoclaude`) takes `prds/backlog/00040-count-files-claude-code-loads-v1.md` after PRD 00018 and 00038, 00039.
+   Held 2026-12-28 (design failed twice, 1 open blocker). To resume: apply the proposed fix in
+   `designs/00040-count-files-claude-code-loads-v1-design-failed.md`, save it as `...-design.md`,
+   and move the PRD from `prds/hold/` to `prds/backlog/`. PRDs 00043 to 00050 wait for it.
    Check: the PRD is in `prds/done/`.
 - [ ] Run PRD 00041 share-one-hook-command-reader
    Do: the loop (`autoclaude`) takes `prds/backlog/00041-share-one-hook-command-reader-v1.md` after PRD 00018 and 00038.
