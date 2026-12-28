@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "claude-checkup",
-      "description": "6 audit skills + orchestrator that produces a prioritized remediation plan for your Claude Code setup",
+      "description": "Health-check and audit skills for Claude Code: settings, hooks, secrets and MCP risk, dangling references, retired components, disk hygiene, skills and rules, context and token spend, tool errors, native twins and sessions, plus an orchestrator that builds one remediation plan",
       "version": "0.2.2",
       "author": {
         "name": "buvis"
