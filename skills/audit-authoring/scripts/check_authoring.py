@@ -12,6 +12,7 @@ import shlex
 import stat
 import sys
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -475,10 +476,15 @@ def run(config: Path) -> dict:
     findings += _manifest_notes(config)
     skills = discover_skills(config)
     for skill_dir, plugin_root in skills:
-        findings += dead_references(skill_dir, plugin_root)
-        findings += _changelog_findings(skill_dir)
-        findings += non_executable_scripts(skill_dir, plugin_root)
-        findings += denied_instructions(skill_dir, words)
+        found = dead_references(skill_dir, plugin_root)
+        found += _changelog_findings(skill_dir)
+        found += non_executable_scripts(skill_dir, plugin_root)
+        found += denied_instructions(skill_dir, words)
+        if plugin_root is not None:
+            # An installed plugin is a cached copy: a local edit is lost on update.
+            fix = "report it to the source repo of the plugin"
+            found = [replace(f, fix=fix) for f in found]
+        findings += found
     descriptions, unreadable = _descriptions(skills)
     findings += _budget_findings(config, settings, descriptions)
     if unreadable:
