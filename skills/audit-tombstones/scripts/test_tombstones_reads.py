@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -115,7 +116,9 @@ def test_pipe_as_settings_file_is_incomplete_and_other_files_are_still_read(
 
     assert done.returncode == 0, done.stderr
     high, info = _lines(done.stdout)
-    assert high == _high(readable, "/hooks/pidash.py")
+    # The CLI counts the age from today, so only the number of days may differ.
+    assert (re.sub(r"\(\d+ days\)", "", high)
+            == re.sub(r"\(\d+ days\)", "", _high(readable, "/hooks/pidash.py")))
     assert info.startswith(f"{INCOMPLETE}cannot read {env.cfg / name}")
 
 
