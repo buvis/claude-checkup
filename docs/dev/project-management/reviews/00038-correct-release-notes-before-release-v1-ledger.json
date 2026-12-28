@@ -1,0 +1,50 @@
+[
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The new paragraph drops the backticks around `scripts/`, `references/`, `reference/` and `assets/` that the PRD's exact text has; this looks deliberate (commit 778080c, since the check script would report those code spans as missing paths), so keep it and record the deviation rather than restore them",
+    "file": "skills/audit-authoring/SKILL.md:70",
+    "reason": "recorded build decision (778080c): the backticks make test_this_repos_skills_have_no_dead_references fail"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "Must-have \"no changelog entry for a fault 0.2.2 did not have\" is not met: the entry says wrapped text, escaped quotes and quoted brackets no longer hide problems in other fields, but v0.2.2 used PyYAML, which parses all three and checked the other fields (confirmed with yaml.safe_load); its \"a stray line between fields is now an error\" was also already an error in 0.2.2",
+    "file": "CHANGELOG.md:75",
+    "reason": "single-voice; not refuted, v0.2.2 parses with yaml.safe_load; moved to a step in plans/next-master.md"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The plugin regression test covers three of four finding types. Add a denied command and assert that its finding also directs users to the source repo.",
+    "file": "skills/audit-authoring/scripts/test_authoring_run.py:331",
+    "reason": "single-voice; one replace call covers all four types"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "medium",
+    "issue": "The nesting test passes against the previous implementation. This is expected because task 8 changes the test fixture only. Changing production parser behavior is outside scope.",
+    "file": "skills/audit-context/scripts/test_audit_context_components.py:512",
+    "reason": "single-voice; the PRD changes only the test, so it passes on the old code by design"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The entry names \"a missing shared `lib/`\" as a fixed traceback, but the v0.2.2 validate_skill.py imports no shared lib, so no released version had that fault",
+    "file": "CHANGELOG.md:76",
+    "reason": "single-voice; not refuted, v0.2.2 imports no shared lib; moved to a step in plans/next-master.md"
+  },
+  {
+    "cycle": 1,
+    "disposition": "discarded",
+    "severity": "low",
+    "issue": "The new sentence \"The script reads only paths that start with scripts/, ... or a placeholder\" is false for the non-executable check, which also matches `./scripts/...`, absolute and `~/...` command words (check_authoring.py:204-208 and :234); the wording is the one the PRD dictates",
+    "file": "skills/audit-authoring/SKILL.md:70",
+    "reason": "single-voice; the PRD dictates the wording"
+  }
+]
