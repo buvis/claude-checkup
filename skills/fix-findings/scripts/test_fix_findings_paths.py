@@ -169,14 +169,23 @@ def test_trail_holds_each_link_and_each_step_of_its_target(root, links, name, ex
     assert steps[-1] == os.path.realpath(path)
 
 
-@pytest.mark.parametrize("name", [
-    "sub/up", "here", "sub/up/out/c", "alias/../x/file", "real//x/./file", "real/x/",
+@pytest.mark.parametrize("name, passed", [
+    ("sub/up", ["sub", "sub/up"]),
+    ("here", ["here"]),
+    ("sub/up/out/c", ["sub", "sub/up", "out"]),
+    ("alias/../x/file", ["alias", "real", "real/x"]),
+    ("real//x/./file", ["real", "real/x"]),
+    ("real/x/", ["real"]),
 ])
-def test_last_step_of_a_trail_is_the_real_path(root, name):
+def test_trail_of_an_unclean_path_holds_its_steps_and_ends_at_the_real_path(
+        root, name, passed):
     _link_all(root, {"sub/up": "..", "here": ".", "alias": "real/x"})
     path = f"{root}/{name}"
 
-    assert trail(path)[-1] == os.path.realpath(path)
+    steps = trail(path)
+
+    assert {str(root / step) for step in passed} <= set(steps)
+    assert steps[-1] == os.path.realpath(path)
 
 
 @pytest.mark.parametrize("links", [
@@ -266,6 +275,9 @@ def test_unreadable_key_is_left_out_when_another_key_is_readable(extra):
     pytest.param("hooks:\nname: a", id="hooks empty"),
     pytest.param("name: a\nhooks:\n  PreToolUse:\n    - matcher: Bash", id="hooks nested"),
     pytest.param("name: a\nhooks: {Stop: []}", id="hooks flow mapping"),
+    pytest.param("description: d\nhooks:\n  Stop: []", id="hooks nested, no name"),
+    pytest.param("model: opus\nhooks: x", id="hooks text, no name"),
+    pytest.param("hooks: x", id="hooks only"),
     pytest.param("name: {a: b}\nmodel: opus", id="name flow mapping"),
     pytest.param("name:\n  a: b\nmodel: opus", id="name nested"),
     pytest.param("{name: a, model: opus}", id="block is a flow mapping"),
@@ -288,6 +300,8 @@ def test_block_that_registers_hooks_or_is_unclear_gives_none(block, newline):
     pytest.param("---", id="fence only"),
     pytest.param("---\n---\n", id="empty"),
     pytest.param("----\nname: a\n---\n", id="longer fence"),
+    pytest.param("--- \nname: a\nhooks: x\n---\n", id="space after the fence"),
+    pytest.param("---\t\nname: a\n---\n", id="tab after the fence"),
     pytest.param("\ufeff---\nname: a\n---\n", id="BOM"),
     pytest.param("\n---\nname: a\n---\n", id="blank line first"),
     pytest.param("  ---\nname: a\n---\n", id="spaces first"),
@@ -378,7 +392,8 @@ def test_plain_and_absent_settings_files_lead_nowhere(tree):
 @pytest.mark.parametrize("target", [
     "c/hooks/old.py", "c/skills/deep/SKILL.md", "c/checkup-undo-log.md", "c/hooks",
     "c/_checkup_trash/2026-12-28/hooks/not-yet.py", "c/skills/trashed/settings.json",
-    "c/HOOKS/not-yet.py",
+    "c/HOOKS/not-yet.py", "c/SKILLS/x/SKILL.md", "c/_CHECKUP_TRASH/x.json",
+    "c/Checkup-Undo-Log.md",
 ])
 @pytest.mark.parametrize("name", LOCATIONS)
 def test_settings_link_into_a_changed_place_is_found(tree, name, target):
@@ -407,9 +422,10 @@ def test_relative_settings_link_is_followed_from_its_own_folder(tree):
     assert _leads_inside(tree) is True
 
 
-def test_settings_chain_that_only_passes_through_a_changed_folder_is_found(tree):
+@pytest.mark.parametrize("name", LOCATIONS)
+def test_settings_chain_that_only_passes_through_a_changed_folder_is_found(tree, name):
     _link(tree / "c/hooks/pass.json", "../../dotfiles/settings.json")
-    _link(tree / "c/settings.json", "hooks/pass.json")
+    _link(tree / name, tree / "c/hooks/pass.json")
 
     assert _leads_inside(tree) is True
 
@@ -429,13 +445,19 @@ def test_config_dir_behind_a_link_is_compared_by_its_real_path(tree):
     assert settings_lead_inside(tree / "alias", tree / "p") is True
 
 
-def test_hooks_folder_behind_a_link_is_compared_by_its_real_path(tree):
-    _write(tree / "dotfiles/hooks/new.py")
-    _link(tree / "d/hooks", tree / "dotfiles/hooks")
+@pytest.mark.parametrize("place, inside", [
+    ("hooks", "hooks/new.py"),
+    ("skills", "skills/x/SKILL.md"),
+    ("_checkup_trash", "_checkup_trash/2026-12-28/hooks/gone.py"),
+    ("checkup-undo-log.md", "checkup-undo-log.md"),
+])
+def test_changed_place_behind_a_link_is_compared_by_its_real_path(tree, place, inside):
+    _write(tree / "dotfiles" / inside)
+    _link(tree / "d" / place, tree / "dotfiles" / place)
     _link(tree / "d/settings.json", tree / "dotfiles/settings.json")
     assert settings_lead_inside(tree / "d", tree / "p") is False
 
-    _link(tree / "d/settings.json", tree / "dotfiles/hooks/new.py")
+    _link(tree / "d/settings.json", tree / "dotfiles" / inside)
     assert settings_lead_inside(tree / "d", tree / "p") is True
 
 
