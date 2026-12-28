@@ -8,8 +8,8 @@ import re
 import shlex
 
 _UNRECOGNIZED = "compound command or unrecognized launcher"
-_UNEXPANDED = "single-quoted variable is not expanded"
-_NO_SHELL = "no shell expands ~ or $HOME in exec form"
+UNEXPANDED = "single-quoted variable is not expanded"
+NO_SHELL = "no shell expands ~ or $HOME in exec form"
 
 _SHELL_SYNTAX = frozenset(";&|<>()`\n\\")
 _INTERPRETERS = frozenset(("python", "python3", "node", "bun", "bash", "sh", "zsh"))
@@ -23,6 +23,10 @@ _SCRIPT_BREAK = re.compile(r"""[\s="';&|<>()`]+""")
 _PROGRAM_END = re.compile(r"[;&|<>()`]")
 _URL = re.compile(r"""[A-Za-z][\w+.-]*://[^\s"';|<>()`]*""")
 _HOME = re.compile(r"~|\$HOME(?!\w)|\$\{HOME\}")
+# The whitespace that ends a path: behind a script suffix, or before an option.
+_ARGUMENT = re.compile(
+    r"(?<=\.sh)\s|(?<=\.bash)\s|(?<=\.py)\s|(?<=\.mjs)\s|(?<=\.js)\s|(?<=\.cjs)\s|(?<=\.ts)\s|\s(?=-)"
+)
 
 
 def is_excluded(raw: str, dependency: bool = False) -> bool:
@@ -65,14 +69,29 @@ def _skip_env(words: list[str]) -> tuple[list[str], int]:
     return [], start
 
 
+def _cut_argument(word: str) -> str:
+    return _ARGUMENT.split(word, maxsplit=1)[0]
+
+
+def _is_address(target: str) -> bool:
+    return "@" in target.split("/", 1)[0]
+
+
 def _launch_targets(command: str, words: list[str]) -> list[tuple[str, str, str | None]]:
-    """Return (raw word, target, unverified reason) for the programs a plain command launches."""
+    """Return (raw word, target, unverified reason) for the programs a plain command launches.
+
+    The target is empty when the cut leaves no path; the raw word still counts as launched.
+    """
     env, start = _skip_env(words)
     head = words[start:start + 2]
     literal = [span for span in _QUOTED.findall(command) if "$" in span]
 
     def path_target(word: str) -> tuple[str, str, str | None]:
-        return word, word, _UNEXPANDED if any(span in word for span in literal) else None
+        target = _cut_argument(word)
+        reason = None if target == word else _UNRECOGNIZED
+        if any(span in word for span in literal):
+            reason = UNEXPANDED
+        return word, target if "/" in target else "", reason
 
     found = [path_target(word) for word in env + head[:1] if "/" in word]
     program = posixpath.basename(head[0]) if head else ""
@@ -84,10 +103,10 @@ def _launch_targets(command: str, words: list[str]) -> list[tuple[str, str, str 
     return [entry for entry in found if not _URL.search(entry[1])]
 
 
-def _script_parts(word: str) -> list[str]:
+def _script_parts(word: str, skip_excluded: bool) -> list[str]:
     """Script-like parts of a word, with its URLs removed first."""
     return [part for part in _SCRIPT_BREAK.split(_URL.sub(" ", word))
-            if part.endswith(_SCRIPT_SUFFIXES) and not is_excluded(part)]
+            if part.endswith(_SCRIPT_SUFFIXES) and not (skip_excluded and is_excluded(part))]
 
 
 def _first_program(words: list[str]) -> str:
@@ -99,37 +118,43 @@ def _first_program(words: list[str]) -> str:
     return program.replace('"', "").replace("'", "")
 
 
-def command_targets(command: str) -> dict[str, str | None]:
+def command_targets(command: str, skip_excluded: bool = True) -> dict[str, str | None]:
     """Map each script target in a shell-form hook command to its unverified reason."""
     words, plain = _split_command(command)
     launched = _launch_targets(command, words) if plain else []
-    targets = {target: reason for raw, target, reason in launched if not is_excluded(raw)}
-    launch_words = {target for _, target, _ in launched}
+    targets = {target: reason for raw, target, reason in launched
+               if target and not (skip_excluded and is_excluded(raw))}
+    launch_words = {raw for raw, _, _ in launched}
     for word in words:
-        if word in launch_words or is_excluded(word):
+        if word in launch_words or (skip_excluded and is_excluded(word)):
             continue
-        for part in _script_parts(word):
+        for part in _script_parts(word, skip_excluded):
             targets.setdefault(part, _UNRECOGNIZED)
     program = "" if plain else _first_program(words)
-    if "/" in program and not is_excluded(program):
-        targets.setdefault(program, _UNRECOGNIZED)
-    return targets
+    target = _cut_argument(program)
+    if "/" in target and not (skip_excluded and is_excluded(program)):
+        targets.setdefault(target, _UNRECOGNIZED)
+    return {target: reason for target, reason in targets.items() if not _is_address(target)}
 
 
-def exec_targets(command: str, args: list[str]) -> dict[str, str | None]:
+def exec_targets(command: str, args: list[str], skip_excluded: bool = True) -> dict[str, str | None]:
     """Like command_targets for exec form: every word is literal and is never split by a shell."""
     launched = _launch_targets("", [command, *args])
-    targets = {target: reason for raw, target, reason in launched if not is_excluded(raw)}
-    launch_words = {target for _, target, _ in launched}
+    targets = {target: reason for raw, target, reason in launched
+               if target and not (skip_excluded and is_excluded(raw))}
+    launch_words = {raw for raw, _, _ in launched}
     words = [command, *args]
     _, start = _skip_env(words)
     program = posixpath.basename(words[start]) if start < len(words) else ""
     command_string = program in _SHELLS and any(_COMMAND_OPTION.fullmatch(word) for word in words[start + 1:])
     for word in args:
-        if word in launch_words or not word.endswith(_SCRIPT_SUFFIXES) or is_excluded(word):
+        if (word in launch_words or not word.endswith(_SCRIPT_SUFFIXES)
+                or (skip_excluded and is_excluded(word))):
             continue
-        whole = (word.startswith(("/", "~/", "$")) and not _URL.search(word)
-                 and not _SHELL_SYNTAX.intersection(word) and " -" not in word)
-        for part in [word] if whole and not command_string else _script_parts(word):
+        head = _cut_argument(word)
+        whole = (head.startswith(("/", "~/", "$")) and not _URL.search(head)
+                 and not _SHELL_SYNTAX.intersection(head))
+        for part in [head] if whole and not command_string else _script_parts(word, skip_excluded):
             targets.setdefault(part, _UNRECOGNIZED)
-    return {target: _NO_SHELL if _HOME.search(target) else reason for target, reason in targets.items()}
+    return {target: NO_SHELL if _HOME.search(target) else reason
+            for target, reason in targets.items() if not _is_address(target)}
