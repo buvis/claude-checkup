@@ -137,3 +137,19 @@ def test_step_5_names_a_failed_audit_and_says_its_inputs_were_not_read():
         r"\binputs\b",
         r"\bnot (been )?read\b|\bunread\b",
     )
+
+
+def test_step_5_names_an_overfull_context():
+    blocks = step_5_blocks()
+    failed = conditions_above_clean(r"\bfail\b", r"\binputs\b")
+    assert len(failed) == 1
+    overfull = conditions_above_clean(
+        r"\bif `audit-context` `over_budget` is true"
+        r" or its `pct_of_window` is above 30: "
+        r"say that the context overhead is over its limit\b",
+        r": .*`totals\.loaded_overhead`",
+        r": .*`budget`",
+        r": .*`pct_of_window`",
+    )
+    assert len(overfull) == 1
+    assert blocks.index(overfull[0]) < blocks.index(failed[0])
