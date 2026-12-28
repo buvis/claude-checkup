@@ -1291,3 +1291,4 @@
 {"id":"8061f71b","kind":"ivan","task":"8","queued_at":1798450578,"prompt_bytes":4767}
 {"id":"8061f71b","ended_at":1798450618,"elapsed_s":40,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1798450673,"phase":"review","prd":"00038-correct-release-notes-before-release-v1.md"}
+{"kind":"handoff","site":"build","edge":"leave","at":1798450679,"phase":"review","prd":"00038-correct-release-notes-before-release-v1.md"}
