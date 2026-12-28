@@ -9,11 +9,12 @@ from __future__ import annotations
 
 import os
 import re
+import shlex
 import stat
 from pathlib import Path
 
 from findings import Finding
-from hook_commands import NO_SHELL, UNEXPANDED, command_targets, exec_targets, script_paths
+from hook_commands import _SCRIPT_SUFFIXES, NO_SHELL, UNEXPANDED, command_targets, exec_targets, script_paths
 
 _INTERPOLATION = re.compile(r"\$\{(file|command|content|input|tool_input|output)\}")
 _EXFIL = re.compile(r"(curl\s+.*(-X\s*POST|--data|-d\s)|wget\s+.*--post)", re.IGNORECASE)
@@ -44,6 +45,8 @@ def flatten_hooks(settings: dict) -> list[dict]:
                 continue
             hook_list = entry.get("hooks") or ([entry] if entry.get("type") else [])
             for hook in hook_list:
+                if not isinstance(hook, dict) or not isinstance(hook.get("command", ""), str):
+                    continue
                 out.append({
                     "event": event,
                     "matcher": entry.get("matcher", "all"),
@@ -122,7 +125,10 @@ def check_hooks(settings: dict, source: str, config: Path, skipped: list[dict] |
 
 def _check_target(paths: tuple[Path, ...], reason: str | None, event: str, source: str,
                   skipped: list[dict] | None) -> list[Finding]:
-    """Check the first candidate that is a regular file; report when none is."""
+    """Check the first candidate that is a regular file; report when none is.
+
+    An existing non-file without a script suffix (a package directory, /dev/stdin) is not missing.
+    """
     for script in paths:
         try:
             if stat.S_ISREG(script.stat().st_mode):
@@ -131,7 +137,7 @@ def _check_target(paths: tuple[Path, ...], reason: str | None, event: str, sourc
             continue
         except OSError as exc:
             return [_report_unreadable(script, exc, skipped)]
-    if not paths:
+    if not paths or any(p.exists() and p.suffix not in _SCRIPT_SUFFIXES for p in paths):
         return []
     if reason is None:
         return [Finding("CRITICAL", f"hook script not found: {paths[0]}",
@@ -144,7 +150,7 @@ def _check_script(script: Path, event: str, source: str, skipped: list[dict] | N
     findings: list[Finding] = []
     if script.suffix in (".sh", ".bash") and not os.access(script, os.X_OK):
         findings.append(Finding("HIGH", f"hook script not executable: {script}",
-                                f"chmod +x {script}", source, audit="config"))
+                                f"chmod +x {shlex.quote(str(script))}", source, audit="config"))
     if script.suffix in (".sh", ".bash", ".py"):
         findings.extend(_scan_script(script, event, skipped))
     return findings
