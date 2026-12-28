@@ -1,5 +1,7 @@
 """Tests for the shared hook command reader: exclusions, shell-form and exec-form targets."""
 
+from pathlib import Path
+
 import pytest
 
 import hook_commands
@@ -289,3 +291,87 @@ def test_skip_excluded_covers_a_compound_program_without_a_suffix():
 def test_suffix_without_whitespace_behind_it_does_not_cut(path):
     assert command_targets(f"bash {path}") == {path: None}
     assert exec_targets("bash", [path]) == {path: None}
+
+
+@pytest.mark.parametrize("name", ["alice", "bob"])
+@pytest.mark.parametrize("prefix", ["~", "$HOME", "${HOME}", "absolute"])
+def test_script_paths_look_in_the_real_home_first(tmp_path, monkeypatch, name, prefix):
+    home, config = tmp_path / name, tmp_path / f"{name}-config"
+    monkeypatch.setenv("HOME", str(home))
+    start = str(home) if prefix == "absolute" else prefix
+    real = home / ".claude"
+
+    for tail in ("hooks/a.sh", "b.py"):
+        target = f"{start}/.claude/{tail}"
+        assert hook_commands.script_paths(target, config, None) == (real / tail, config / tail)
+        assert hook_commands.script_paths(target, real, None) == (real / tail,)
+    assert hook_commands.script_paths(f"{start}/.claude", config, None) == (real, config)
+
+    for tail in (".claude-old/a.sh", ".claude.json", "work/.claude/a.sh", "a.sh"):
+        assert hook_commands.script_paths(f"{start}/{tail}", config, None) == (home / tail,)
+
+
+@pytest.mark.parametrize(
+    ("target", "expected"),
+    [
+        ("$CLAUDE_CONFIG_DIR/a.sh", "{config}/a.sh"),
+        ("${CLAUDE_CONFIG_DIR}/hooks/b.py", "{config}/hooks/b.py"),
+        ("$CLAUDE_PROJECT_DIR/.claude/a.sh", "{project}/.claude/a.sh"),
+        ("${CLAUDE_PROJECT_DIR}/b.py", "{project}/b.py"),
+        ("~/a.sh", "{home}/a.sh"),
+        ("/backup$HOME/a.sh", "/backup{home}/a.sh"),
+        ("/backup${HOME}/b.py", "/backup{home}/b.py"),
+        ("/backup$CLAUDE_CONFIG_DIR$CLAUDE_PROJECT_DIR/a.sh", "/backup{config}{project}/a.sh"),
+        ("/opt/a.sh", "/opt/a.sh"),
+        ("/opt/~/a.sh", "/opt/~/a.sh"),
+        ("/opt/My Scripts/it's]}>.sh", "/opt/My Scripts/it's]}>.sh"),
+    ],
+)
+@pytest.mark.parametrize("inside_home", [True, False])
+def test_script_paths_expand_the_known_variables(
+    tmp_path, monkeypatch, target, expected, inside_home
+):
+    home = tmp_path / "home"
+    monkeypatch.setenv("HOME", str(home))
+    # Inside the real home, a target that names a variable still gives one path only.
+    config = home / ".claude" / "profile" if inside_home else tmp_path / "config"
+    project = home if inside_home else tmp_path / "project"
+    for name, value in (("{config}", config), ("{project}", project), ("{home}", home)):
+        expected = expected.replace(name, str(value))
+    assert hook_commands.script_paths(target, config, project) == (Path(expected),)
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        "",
+        "a.sh",
+        "hooks/a.sh",
+        "./a.sh",
+        "../a.sh",
+        "~",
+        "~bob/a.sh",
+        "$OTHER/a.sh",
+        "/opt/$OTHER/a.sh",
+        "$HOME/.claude/${OTHER}/a.sh",
+        "$HOMEBREW/a.sh",
+        "$CLAUDE_CONFIG_DIRS/a.sh",
+        "/opt/*.sh",
+        "/opt/?.sh",
+        "/opt/[ab].sh",
+        "/opt/{a,b}.sh",
+        "/opt/<name>.sh",
+        '/opt/"a".sh',
+        '"$HOME"/a.sh',
+    ],
+)
+def test_script_paths_give_nothing_for_other_variables(tmp_path, monkeypatch, target):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("OTHER", "/opt/other")
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", "/opt/other")
+    config, project = tmp_path / "config", tmp_path / "project"
+    assert hook_commands.script_paths(target, config, project) == ()
+
+    for known in ("$CLAUDE_PROJECT_DIR/a.sh", "${CLAUDE_PROJECT_DIR}/a.sh"):
+        assert hook_commands.script_paths(known, config, project) == (project / "a.sh",)
+        assert hook_commands.script_paths(known, config, None) == ()
