@@ -7,6 +7,7 @@ import posixpath
 import re
 import shlex
 from itertools import dropwhile
+from pathlib import Path
 
 _UNRECOGNIZED = "compound command or unrecognized launcher"
 UNEXPANDED = "single-quoted variable is not expanded"
@@ -24,6 +25,9 @@ _SCRIPT_BREAK = re.compile(r"""[\s="';&|<>()`]+""")
 _PROGRAM_END = re.compile(r"[;&|<>()`]")
 _URL = re.compile(r"""[A-Za-z][\w+.-]*://[^\s"';|<>()`]*""")
 _HOME = re.compile(r"~|\$HOME(?!\w)|\$\{HOME\}")
+_VARIABLE = re.compile(r"\$(?:\{(HOME|CLAUDE_CONFIG_DIR|CLAUDE_PROJECT_DIR)\}"
+                       r"|(HOME|CLAUDE_CONFIG_DIR|CLAUDE_PROJECT_DIR)(?!\w))")
+_UNCHECKABLE = frozenset('"$*?[{<')
 # The whitespace that ends a path: behind a script suffix, or before an option.
 _ARGUMENT = re.compile(
     r"(?<=\.sh)\s|(?<=\.bash)\s|(?<=\.py)\s|(?<=\.mjs)\s|(?<=\.js)\s|(?<=\.cjs)\s|(?<=\.ts)\s|\s(?=-)"
@@ -159,3 +163,23 @@ def exec_targets(command: str, args: list[str], skip_excluded: bool = True) -> d
             targets.setdefault(part, _UNRECOGNIZED)
     return {target: NO_SHELL if _HOME.search(target) else reason
             for target, reason in targets.items() if not _is_address(target)}
+
+
+def script_paths(target: str, config: Path, project_dir: Path | None) -> tuple[Path, ...]:
+    """The paths where a script target can be, the real home first; empty when it cannot be checked."""
+    home = os.path.expanduser("~")
+    values = {"HOME": home, "CLAUDE_CONFIG_DIR": str(config)}
+    if project_dir is not None:
+        values["CLAUDE_PROJECT_DIR"] = str(project_dir)
+    expanded = _VARIABLE.sub(lambda found: values.get(found[1] or found[2], found[0]), target)
+    if expanded.startswith("~/"):
+        expanded = home + expanded[1:]
+    # A "~" that is still in front makes the path relative.
+    if not expanded.startswith("/") or _UNCHECKABLE.intersection(expanded):
+        return ()
+    path = Path(expanded)
+    real = Path(home, ".claude")
+    own_dir = "CLAUDE_CONFIG_DIR" in target or "CLAUDE_PROJECT_DIR" in target
+    if own_dir or (path != real and real not in path.parents):
+        return (path,)
+    return tuple(dict.fromkeys((path, config / path.relative_to(real))))
