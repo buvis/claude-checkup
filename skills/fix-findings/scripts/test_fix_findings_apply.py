@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from fix_findings import Action, journal_line, main, run, trash_path
+from fix_findings import ACTIONS, Action, journal_line, main, run, trash_path
 from test_fix_findings_checks import (EARLIER, LOCATIONS, NOT_CHECKED, NOW, RUN_ID, Outcome,
                                       Place, as_action, hook_settings, link, make_place,
                                       manifest_text, not_as_root, planner, skill_text,
@@ -76,10 +76,11 @@ def journal_text(place: Place, *sources: object, run_id: str = RUN_ID) -> str:
 
 
 def assert_moved(place: Place, before: dict, *sources: object, tried: tuple = (),
-                 run_id: str = RUN_ID) -> None:
+                 run_id: str = RUN_ID, journal: bytes | None = None) -> None:
     """Only `sources` moved, each with all that is below it; the rest is as before.
 
-    The journal is left out. New folders are fine only on the way to a trash path.
+    The journal holds its old bytes and one line for each source, or exactly `journal`.
+    New folders are fine only on the way to a trash path.
     """
     expected = {}
     for path, content in before.items():
@@ -89,9 +90,13 @@ def assert_moved(place: Place, before: dict, *sources: object, tried: tuple = ()
         expected[path] = content
     folders = {str(folder) for source in (*sources, *tried)
                for folder in Path(trash_path(place.config, run_id, str(source))).parents}
-    expected.pop(str(place.journal), None)
+    _, old = expected.pop(str(place.journal), (None, b""))
     after = snapshot(place.root)
-    after.pop(str(place.journal), None)
+    _, stored = after.pop(str(place.journal), (None, b""))
+    if journal is None:
+        gap = b"\n" if sources and old and not old.endswith(b"\n") else b""
+        journal = old + gap + journal_text(place, *sources, run_id=run_id).encode()
+    assert stored == journal
     assert {path: after.get(path) for path in expected} == expected
     assert set(after) - set(expected) <= folders
 
@@ -152,7 +157,8 @@ def test_three_moves_share_one_run_id_in_manifest_order(place, apply, banner):
     assert outcome.lines[-2:] == [NOT_CHECKED, counts(3, 0, 0)]
     assert "apply by hand:" not in outcome.lines
     assert_moved(place, before, place.skill, banner, place.hook)
-    assert place.journal.read_text() == journal_text(place, place.skill, banner, place.hook)
+    assert place.journal.read_bytes() == (
+        journal_text(place, place.skill, banner, place.hook).encode())
     assert stat.S_IMODE(place.journal.stat().st_mode) == 0o600
 
 
@@ -163,24 +169,44 @@ def test_run_id_and_trash_day_are_the_given_time_in_utc(place, apply):
 
     assert outcome.lines[0] == f"run id: {LATER_ID}"
     assert_moved(place, before, place.hook, run_id=LATER_ID)
-    assert place.journal.read_text() == journal_text(place, place.hook, run_id=LATER_ID)
+    assert place.journal.read_bytes() == (
+        journal_text(place, place.hook, run_id=LATER_ID).encode())
 
 
 def test_plan_predicts_the_output_of_the_apply(place, plan, apply, banner):
     grant = Action("add-permission", {"file": str(place.root / LOCATIONS[0]),
                                       "allow": "Bash(ls:*)"}, "T2")
-    items = (place.hook, place.config / "hooks/live_check.py", place.hook, grant,
-             place.config / "agents/helper.md", place.skill, banner)
+    unsafe = write(place.config / "hooks/a$(x).py")
+    folder = write(place.config / "hooks/old_folder/part.py").parent
+    plugin = place.config / "skills/old_plugin"
+    write(plugin / "SKILL.md", skill_text("old_plugin"))
+    write(plugin / ".claude-plugin/plugin.json", "{}\n")
+    items = (place.hook, place.config / "hooks/live_check.py", place.hook, grant, unsafe,
+             place.config / "agents/helper.md", folder, plugin, place.skill, banner)
     before = snapshot(place.root)
     planned = plan(*items)
 
     outcome = apply(*items)
 
     assert (planned.code, outcome.code, outcome.err) == (0, 0, "")
-    assert planned.lines[-1] == "would apply 3, nothing to do 1, by hand 3"
-    assert outcome.lines == [f"run id: {RUN_ID}", *planned.lines[:-1], counts(3, 1, 3)]
+    assert planned.lines[-1] == "would apply 3, nothing to do 1, by hand 6"
+    assert outcome.lines == [f"run id: {RUN_ID}", *planned.lines[:-1], counts(3, 1, 6)]
     assert_moved(place, before, place.hook, place.skill, banner)
-    assert place.journal.read_text() == journal_text(place, place.hook, place.skill, banner)
+    assert place.journal.read_bytes() == (
+        journal_text(place, place.hook, place.skill, banner).encode())
+
+
+def test_skill_with_hooks_in_its_frontmatter_stays_as_planned(place, plan, apply):
+    write(place.skill / "SKILL.md", skill_text("deep_search", "hooks:\n  Stop: []\n"))
+    before = snapshot(place.root)
+    planned = plan(place.skill)
+
+    outcome = apply(place.skill)
+
+    assert planned.lines[-1] == "would apply 0, nothing to do 0, by hand 1"
+    assert (outcome.code, outcome.err) == (0, "")
+    assert outcome.lines == [f"run id: {RUN_ID}", *planned.lines[:-1], counts(0, 0, 1)]
+    assert_moved(place, before)
 
 
 def test_run_without_actions_moves_nothing(place, apply):
@@ -219,7 +245,7 @@ def test_relative_link_is_moved_as_a_link(place, apply, name, elsewhere):
     assert (outcome.code, outcome.lines[-1]) == (0, counts(1, 0, 0))
     assert os.readlink(trash_path(place.config, RUN_ID, str(source))) == f"../../../{elsewhere}"
     assert_moved(place, before, source)
-    assert place.journal.read_text() == journal_text(place, source)
+    assert place.journal.read_bytes() == journal_text(place, source).encode()
 
 
 def test_logs_and_tool_caches_do_not_stop_the_move(place, apply):
@@ -266,7 +292,7 @@ def test_file_that_moves_later_in_the_run_still_needs_its_target(place, apply):
     assert target == str(place.hook)
     assert "old_banner.sh" in reason
     assert_moved(place, before, loader)
-    assert place.journal.read_text() == journal_text(place, loader)
+    assert place.journal.read_bytes() == journal_text(place, loader).encode()
 
 
 def test_checks_read_the_live_files_just_before_each_move(place, apply, monkeypatch):
@@ -314,18 +340,22 @@ def test_settings_entries_are_listed_and_only_the_file_is_moved(place, apply):
     settings["permissions"] = {"allow": ["Bash(ls:*)"], "deny": ["Bash(rm:*)"]}
     file = str(write(place.root / LOCATIONS[0], json.dumps(settings)))
     allow, event = {"file": file, "allow": "Bash(ls:*)"}, {"file": file, "event": "PreToolUse"}
-    before = snapshot(place.root)
-
-    outcome = apply(
+    items = (
         Action("remove-settings-entry", allow, "T1"),
         Action("remove-settings-entry", {"file": file, "deny": "Bash(rm:*)"}, "T2"),
-        place.hook,
+        as_action(place.hook),
         Action("remove-settings-entry", event, "T3"),
-        Action("add-permission", "Bash(git push:*)", "T4"))
+        Action("add-permission", "Bash(git push:*)", "T4"),
+        Action("enable-plugin", "tool@market", "T5"),
+        Action("grant-scope", allow, "T6"))
+    assert {item.action for item in items} == set(ACTIONS)
+    before = snapshot(place.root)
 
-    assert (outcome.code, outcome.err, outcome.lines[-1]) == (0, "", counts(1, 0, 4))
+    outcome = apply(*items)
+
+    assert (outcome.code, outcome.err, outcome.lines[-1]) == (0, "", counts(1, 0, 6))
     assert [target for target, _ in outcome.by_hand()] == [
-        allow, {"file": file}, event, "Bash(git push:*)"]
+        allow, {"file": file}, event, "Bash(git push:*)", "tool@market", allow]
     assert_moved(place, before, place.hook)
 
 
@@ -400,7 +430,7 @@ def test_denied_second_move_stops_the_run_without_a_retry(
     assert calls == [(str(source), trash_path(place.config, RUN_ID, str(source)))
                      for source in (place.hook, place.skill)]
     assert_moved(place, before, place.hook, tried=(place.skill,))
-    assert place.journal.read_text() == journal_text(place, place.hook)
+    assert place.journal.read_bytes() == journal_text(place, place.hook).encode()
 
 
 def test_failed_last_step_lists_no_later_actions(place, apply, monkeypatch):
@@ -468,7 +498,7 @@ def test_move_that_did_not_happen_is_blocked_and_not_in_the_journal(
     assert len(outcome.err.splitlines()) == 1
     assert f"- trash-path {json.dumps(str(place.skill))}" in outcome.lines
     assert CAN_BE_MISSING not in outcome.lines
-    assert place.journal.read_text() == ""
+    assert place.journal.read_bytes() == b""
     assert place.skill.is_dir()
 
 
@@ -510,16 +540,16 @@ def test_journal_line_that_cannot_be_stored_is_printed_raw(
     assert outcome.lines[first + 1:first + 4] == [
         journal_text(place, place.skill).rstrip("\n"),
         "not run:", f"- trash-path {json.dumps(str(banner))}"]
-    assert_moved(place, before, place.hook, place.skill)
     stored = (place.hook, place.skill) if written else (place.hook,)
-    assert place.journal.read_text() == journal_text(place, *stored)
+    assert_moved(place, before, place.hook, place.skill,
+                 journal=journal_text(place, *stored).encode())
 
 
 # --- command line -----------------------------------------------------------
 
 
 def test_command_line_apply_uses_the_clock_and_the_given_folders(place, capsys):
-    config = place.root / "second"
+    config = place.root / "séconde"
     write(config / "settings.json", "{}\n")
     source = write(config / "hooks/old_banner.sh", "echo old\n")
     write(place.root / "user/.claude/settings.json", hook_settings(f"bash {source}"))
@@ -538,8 +568,8 @@ def test_command_line_apply_uses_the_clock_and_the_given_folders(place, capsys):
     assert start <= ran <= datetime.now(timezone.utc)
     destination = trash_path(config, run_id, str(source))
     assert Path(destination).read_text() == "echo old\n"
-    assert (config / "checkup-undo-log.md").read_text() == (
-        journal_line(run_id, str(source), destination) + "\n")
+    assert (config / "checkup-undo-log.md").read_bytes() == (
+        journal_line(run_id, str(source), destination) + "\n").encode("utf-8")
     assert not place.journal.exists()
 
 

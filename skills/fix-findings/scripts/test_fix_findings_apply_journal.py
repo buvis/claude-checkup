@@ -85,15 +85,17 @@ def apply_script(place: Place, manifest: Path) -> Outcome:
 
 
 @pytest.mark.parametrize("old, gap", [
-    ("", ""), (f"{OLD_ENTRY}\n", ""), (f"# Undo journal\n\n{OLD_ENTRY}", "\n"),
-], ids=["empty", "last newline", "no last newline"])
+    (b"", b""), (f"{OLD_ENTRY}\n".encode(), b""),
+    (f"# Undo journal\n\n{OLD_ENTRY}".encode(), b"\n"), (b"- caf\xe9 \xff\r\n", b""),
+], ids=["empty", "last newline", "no last newline", "not UTF-8"])
 def test_new_lines_come_after_the_old_bytes(place, apply, old, gap):
     write(place.journal, old).chmod(0o640)
 
     outcome = apply(place.hook, place.skill)
 
     assert (outcome.code, outcome.err) == (0, "")
-    assert place.journal.read_text() == old + gap + journal_text(place, place.hook, place.skill)
+    assert place.journal.read_bytes() == (
+        old + gap + journal_text(place, place.hook, place.skill).encode())
     assert stat.S_IMODE(place.journal.stat().st_mode) == 0o640
 
 
@@ -104,7 +106,7 @@ def test_each_line_is_in_the_journal_and_synced_before_the_next_move(
 
     def fsync(handle):
         assert os.fstat(handle).st_ino == place.journal.stat().st_ino
-        events.append(("sync", place.journal.read_text()))
+        events.append(("sync", place.journal.read_bytes()))
         real(handle)
 
     watch_renames(monkeypatch, lambda source: events.append(("move", source)))
@@ -113,8 +115,23 @@ def test_each_line_is_in_the_journal_and_synced_before_the_next_move(
     apply(place.hook, place.skill)
 
     assert events == [
-        ("move", str(place.hook)), ("sync", journal_text(place, place.hook)),
-        ("move", str(place.skill)), ("sync", journal_text(place, place.hook, place.skill))]
+        ("move", str(place.hook)), ("sync", journal_text(place, place.hook).encode()),
+        ("move", str(place.skill)),
+        ("sync", journal_text(place, place.hook, place.skill).encode())]
+
+
+def test_short_writes_still_store_each_whole_line(place, apply, monkeypatch):
+    write(place.journal, OLD_ENTRY)
+    before = snapshot(place.root)
+    real = os.write
+    monkeypatch.setattr(os, "write", lambda handle, data: real(handle, bytes(data)[:10]))
+
+    outcome = apply(place.hook, place.skill)
+
+    assert (outcome.code, outcome.err, outcome.lines[-1]) == (0, "", counts(2, 0, 0))
+    assert place.journal.read_bytes() == (
+        f"{OLD_ENTRY}\n{journal_text(place, place.hook, place.skill)}".encode())
+    assert_moved(place, before, place.hook, place.skill)
 
 
 def _journal_is_a_link(place: Place) -> None:
@@ -232,16 +249,17 @@ def test_journal_that_another_run_filled_before_the_lock(place, apply, monkeypat
     size = tombstones.MAX_BYTES - len(journal_text(place, place.hook)) + over
     before = snapshot(place.root)
     before_the_lock(monkeypatch, lambda: fill(place, size))
+    filled = b"x" * (size - 1) + b"\n"
 
     outcome = apply(place.hook)
 
     if over:
         assert_nothing_ran(outcome)
-        assert_moved(place, before)
-        assert place.journal.stat().st_size == size
+        assert_moved(place, before, journal=filled)
     else:
         assert (outcome.code, outcome.lines[-1]) == (0, counts(1, 0, 0))
-        assert_moved(place, before, place.hook)
+        assert_moved(place, before, place.hook,
+                     journal=filled + journal_text(place, place.hook).encode())
 
 
 def test_journal_that_got_a_second_hard_link_before_the_lock(place, apply, monkeypatch):
@@ -250,7 +268,32 @@ def test_journal_that_got_a_second_hard_link_before_the_lock(place, apply, monke
 
     assert_nothing_ran(apply(place.hook))
     assert place.hook.exists()
-    assert place.journal.read_text() == ""
+    assert place.journal.read_bytes() == b""
+
+
+def _replace_the_journal(place: Place) -> None:
+    os.replace(write(place.root / "new.md", f"{OLD_ENTRY}\n"), place.journal)
+
+
+def _delete_the_journal(place: Place) -> None:
+    place.journal.unlink()
+
+
+@pytest.mark.parametrize("change", [_replace_the_journal, _delete_the_journal],
+                         ids=["replaced", "deleted"])
+def test_journal_that_lost_its_name_before_the_lock_stops_the_apply(
+        place, apply, monkeypatch, change):
+    write(place.journal, f"{OLD_ENTRY}\n")
+    changed = {}
+
+    def change_and_look():
+        change(place)
+        changed.update(snapshot(place.root))
+
+    before_the_lock(monkeypatch, change_and_look)
+
+    assert_nothing_ran(apply(place.hook))
+    assert snapshot(place.root) == changed
 
 
 @pytest.mark.parametrize("last", ["\n", ""], ids=["last newline", "no last newline"])
@@ -264,8 +307,8 @@ def test_trash_path_that_another_run_named_before_the_lock_is_by_hand(
 
     assert (outcome.code, outcome.lines[-1]) == (0, counts(1, 0, 1))
     assert [target for target, _ in outcome.by_hand()] == [str(place.hook)]
-    assert_moved(place, before, place.skill)
-    assert place.journal.read_text() == journal_text(place, place.hook, place.skill)
+    assert_moved(place, before, place.skill,
+                 journal=journal_text(place, place.hook, place.skill).encode())
 
 
 # --- settings files that lead inside ----------------------------------------
