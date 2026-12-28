@@ -17,6 +17,8 @@ Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25
 >>> - [ ] Finish PRD 00018 (waiting for session t2d3)
    Wait check: `test -f docs/dev/project-management/prds/done/00018-fix-audit-accuracy-and-add-dimensions-v1.md`
    Why: all PRDs from 00038 on change files of PRD 00018, and their `eligibility:` lines wait for it.
+   Danger: a plain `git merge` of this branch moves PRDs 00038 to 00050 from `prds/backlog/` to `prds/done/`, because the branch empties `prds/backlog/` and git takes that for a renamed folder. They would then count as finished. Merge with `git -c merge.directoryRenames=false merge feature/00033-close-frontmatter-confinement-gaps`. One conflict stays, in this file: keep the text of master.
+   Check after the merge: `prds/backlog/` holds the 13 PRDs 00038 to 00050, and `prds/done/` holds 00018.
    State 2026-12-28: built and reviewed on `feature/00033-close-frontmatter-confinement-gaps` (3331 tests passed). Session t2d3 brings it to master. PRDs 00020, 00021, 00029, 00031 and 00033 are done and on local master.
 - [x] Move PRDs 00015, 00016, 00026 and 00008 from hold to done (waiting for PRDs 00029, 00031 and 00033)
    Wait check: `ls docs/dev/project-management/prds/done/00029-* docs/dev/project-management/prds/done/00031-* docs/dev/project-management/prds/done/00033-*`
