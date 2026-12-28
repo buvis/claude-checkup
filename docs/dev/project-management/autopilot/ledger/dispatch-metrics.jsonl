@@ -1203,3 +1203,13 @@
 {"id":"60dc7616","kind":"deslop","task":"8","queued_at":1798465702,"prompt_bytes":16741}
 {"id":"60dc7616","ended_at":1798465761,"elapsed_s":59,"outcome":"ok","detail":null}
 {"kind":"handoff","site":"build","edge":"leave","at":1798465825,"phase":"review","prd":"00017-add-fix-findings-apply-layer-v1.md"}
+{"kind":"handoff","site":"review","edge":"resume","at":1798465844,"phase":"review","prd":"00017-add-fix-findings-apply-layer-v1.md"}
+{"id":"5baf125e","kind":"bob","task":"review-00017-c1","queued_at":1798466043,"prompt_bytes":13600}
+{"id":"77f664e2","kind":"carl","task":"review-00017-c1","queued_at":1798466043,"prompt_bytes":6759}
+{"id":"5baf125e","ended_at":1798466661,"elapsed_s":618,"outcome":"ok","detail":null}
+{"id":"77f664e2","ended_at":1798466662,"elapsed_s":619,"outcome":"error","detail":"exit 1"}
+{"id":"f9d638a2","kind":"carl","task":"review-00017-c1","queued_at":1798466663,"detail":"retry of 77f664e2"}
+{"id":"f9d638a2","ended_at":1798466708,"elapsed_s":45,"outcome":"error","detail":"retry: exit 1"}
+{"id":"5baf125e","ended_at":1798466794,"elapsed_s":751,"outcome":"ok","detail":null}
+{"id":"f9d638a2","ended_at":1798466794,"elapsed_s":131,"outcome":"error","detail":null}
+{"kind":"handoff","site":"review","edge":"leave","at":1798466831,"phase":"review","prd":"00017-add-fix-findings-apply-layer-v1.md"}
