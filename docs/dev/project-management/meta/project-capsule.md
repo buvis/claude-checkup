@@ -20,7 +20,7 @@ Generated: 2026-12-27
 
 ### Batch 202612281027 (in progress; master)
 - [x] 00038-correct-release-notes-before-release-v1 (1 cycle, full lane, design skip; 3332 passed; nothing deferred)
-- [ ] wip: 00039-use-real-window-and-one-budget-v1 (full lane, design skip): real window in audit-context via new `lib/context_window.py`, listing budget via `lib/skill_listing.py`, shared `BOOT_PREFIX_BUDGET` in `lib/tokens.py`
+- [x] 00039-use-real-window-and-one-budget-v1 (1 cycle, full lane, design skip; 3781 passed at 63135f8; nothing deferred): real window via `lib/context_window.py`, listing budget via `lib/skill_listing.py`, shared `BOOT_PREFIX_BUDGET` in `lib/tokens.py`
 - [ ] backlog: 00040 to 00050 (from the product checks of 2026-12-27; order in `plans/next-master.md`)
 - hold: 00017 (waits for session t2d3), 00010 (re-elicit)
 

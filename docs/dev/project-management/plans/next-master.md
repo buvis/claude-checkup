@@ -37,11 +37,11 @@ Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25
    Do: in `[Unreleased]` of `CHANGELOG.md`, remove the entry "one frontmatter value the skill validator cannot read (wrapped text, ...)". In the entry "the skill validator now reports a skill directory it may not search", remove ", or a missing shared `lib/`,".
    Check: `rg "wrapped text, escaped quotes|a missing shared" CHANGELOG.md` finds nothing.
    Order: after PRD 00038 is in `prds/done/`, before a release.
->>> - [ ] Run PRD 00039 use-real-window-and-one-budget
+- [x] Run PRD 00039 use-real-window-and-one-budget
    Do: the loop (`autoclaude`) takes `prds/backlog/00039-use-real-window-and-one-budget-v1.md` after PRD 00018 and 00038.
    Check: the PRD is in `prds/done/`.
    Before a release: it corrects the context window and the listing check, which are not released yet.
-- [ ] Let the claude-plugins validator accept the git-subdir source
+>>> - [ ] Let the claude-plugins validator accept the git-subdir source
    Why: hand-off step 3 of PRD 00021 sets the source `{"source": "git-subdir", "url": "https://github.com/buvis/claude-checkup.git", "path": "dist/claude-checkup"}`. The check of `buvis/claude-plugins` rejects it, so its CI turns red.
    Do: in the repo `buvis/claude-plugins`, change `entryProblem` in `scripts/validate-versions.mjs`. Accept `git-subdir` with a safe relative `path`, and read `<path>/.claude-plugin/plugin.json` there. Still reject `ref`, `sha` and all other source types. Add the cases to `scripts/validate-versions.test.mjs`.
    Check: the tests of that repo pass, and the entry above is accepted.
