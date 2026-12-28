@@ -23,7 +23,7 @@ for _entry in (_SKILLS.parent / "lib", _SKILLS / "audit-config" / "scripts"):
     if str(_entry) not in sys.path:
         sys.path.insert(0, str(_entry))
 
-from hook_commands import command_targets, exec_targets, is_excluded
+from hook_commands import command_targets, exec_targets, is_excluded, script_paths
 
 if TYPE_CHECKING:
     from findings import Finding
@@ -414,9 +414,26 @@ def _expand_path(pointer: Pointer, env: Env) -> tuple[Path | None, str | None]:
     return path, None
 
 
-def _resolve_path(pointer: Pointer, env: Env) -> tuple[str, str]:
-    if pointer.kind == "hook-script" and pointer.unverified:
+def _resolve_hook(pointer: Pointer, env: Env) -> tuple[str, str]:
+    if pointer.unverified:
         return "unverified", pointer.unverified
+    paths = script_paths(pointer.target, env.config, env.project_dir)
+    if not paths:
+        return "unverified", _expand_path(pointer, env)[1] or "the path cannot be checked"
+    for path in paths:
+        try:
+            os.stat(path)
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+        except (OSError, ValueError):
+            return "unverified", "the path cannot be checked"
+        return "ok", ""
+    return "dangling", _DANGLING_FIX["hook-script"]
+
+
+def _resolve_path(pointer: Pointer, env: Env) -> tuple[str, str]:
+    if pointer.kind == "hook-script":
+        return _resolve_hook(pointer, env)
     path, reason = _expand_path(pointer, env)
     if reason:
         return "unverified", reason
