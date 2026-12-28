@@ -19,8 +19,9 @@ the network. An offline default run fails. The script also runs
 python3 "${CLAUDE_SKILL_DIR}/scripts/parity_report.py"
 ```
 
-Per the script-failure contract in `reference/conventions.md`, surface stderr and
-stop if it exits non-zero.
+Per the script-failure contract in
+`${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`, surface stderr and stop if it
+exits non-zero.
 
 | Flag | Effect |
 |------|--------|
@@ -57,7 +58,7 @@ Each `fold` row has a tombstone. Its `decided_on` is a placeholder that the user
 sets on the day of the fold. If `artifacts` is empty, add artifact globs before
 you track the tombstone.
 
-Findings follow `reference/conventions.md`:
+Findings follow `${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`:
 
 - `LOW`: a fold candidate, or a component to stop extending.
 - `INFO`: an unclassified component, or a registered component with a twin that

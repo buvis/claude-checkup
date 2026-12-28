@@ -140,7 +140,7 @@ For findings the user wants to act on, execute the remediation plan directly. `<
 - New skill: invoke `create-skill` skill or write SKILL.md to `<config>/skills/<name>/`.
 - Memory entry: write to `<config>/projects/.../memory/` and update `MEMORY.md` index.
 - Skill description rewrite: edit the SKILL.md frontmatter `description`. For a `plugin:skill` name, edit the plugin's source repo, not the cache copy (the next plugin update overwrites it).
-- Rule addition: edit `<config>/CLAUDE.md` or appropriate rules file.
+- Rule addition: edit the user-global instructions file (AGENTS.md when CLAUDE.md imports it) or an appropriate rules file.
 - Config fix: edit `<config>/settings.json` (consider `update-config` skill).
 
 Ask before making changes. Group related fixes when possible.

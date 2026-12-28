@@ -15,9 +15,10 @@ read-only: it reports survivors and never deletes. The user decides.
 python3 "${CLAUDE_SKILL_DIR}/scripts/tombstones.py"
 ```
 
-Per the script-failure contract in `reference/conventions.md`, surface stderr and
-stop if it exits non-zero. Exit 1 means that the register could not be read:
-the audit is FAIL.
+Per the script-failure contract in
+`${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`, surface stderr and stop if it
+exits non-zero. Exit 1 means that the register could not be read: the audit is
+FAIL.
 
 | Flag | Effect |
 |------|--------|

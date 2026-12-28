@@ -31,8 +31,9 @@ over `<file>` in the command below and in all three `jq` commands.
 python3 "${CLAUDE_SKILL_DIR}/scripts/audit_frictions.py" > "<file>"
 ```
 
-Per the script-failure contract in `reference/conventions.md`, surface stderr and
-stop if it exits non-zero.
+Per the script-failure contract in
+`${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`, surface stderr and stop if it
+exits non-zero.
 
 | Flag | Effect |
 |------|--------|

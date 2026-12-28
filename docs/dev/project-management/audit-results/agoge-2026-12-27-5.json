@@ -1,0 +1,137 @@
+{
+  "fixture": "feature-00033-close-frontmatter-confinement-gaps",
+  "authorization": {
+    "route": "invocation",
+    "source": "autoclaude-drain"
+  },
+  "target_integrity": {
+    "status": "unchanged",
+    "violations": [],
+    "touched": []
+  },
+  "findings": [
+    {
+      "domain": "journey",
+      "severity": "MEDIUM",
+      "paths": ["skills/audit-authoring/scripts/check_authoring.py"],
+      "status": "verified",
+      "title": "The skill listing warning stays silent when Claude Code drops most skill descriptions, and warns when it drops none",
+      "lanes": ["walter", "heidi"]
+    },
+    {
+      "domain": "integration",
+      "severity": "MEDIUM",
+      "paths": ["skills/audit-authoring/scripts/validate_skill.py"],
+      "status": "verified",
+      "title": "The skill validator fails working skills that use current header fields",
+      "lanes": ["heidi"]
+    },
+    {
+      "domain": "integration",
+      "severity": "MEDIUM",
+      "paths": [
+        "lib/plugins.py",
+        "skills/audit-authoring/scripts/check_authoring.py",
+        "skills/audit-context/scripts/audit_context.py"
+      ],
+      "status": "verified",
+      "title": "For some plugins the audits count skills that are not offered, or miss skills that are",
+      "lanes": ["heidi"]
+    },
+    {
+      "domain": "journey",
+      "severity": "MEDIUM",
+      "paths": [
+        "skills/audit-config/scripts/audit_config.py",
+        "skills/audit-config/scripts/checks_settings.py",
+        "skills/audit-config/scripts/checks_security.py"
+      ],
+      "status": "verified",
+      "title": "Started in the home folder, the config audit reports most things twice and advises removing `permissions` and `hooks` from the only settings file",
+      "lanes": ["walter"]
+    },
+    {
+      "domain": "security",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-authoring/scripts/check_authoring.py",
+        "lib/plugins.py"
+      ],
+      "status": "verified",
+      "title": "One damaged or hostile skill or plugin ends the authoring audit for all skills, and the error does not say which one",
+      "lanes": ["trudy", "heidi", "peggy"]
+    },
+    {
+      "domain": "journey",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-authoring/scripts/check_authoring.py",
+        "skills/audit-authoring/SKILL.md"
+      ],
+      "status": "verified",
+      "title": "The authoring audit reports defects in plugins that are switched off or belong to another project",
+      "lanes": ["walter"]
+    },
+    {
+      "domain": "release",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-authoring/scripts/check_authoring.py",
+        "skills/audit-authoring/SKILL.md",
+        "CHANGELOG.md"
+      ],
+      "status": "verified",
+      "title": "The new checks miss common ways to write a path or a command, and the changelog and the skill text do not say so",
+      "lanes": ["wendy", "heidi", "walter"]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": ["skills/audit-authoring/scripts/check_authoring.py"],
+      "status": "verified",
+      "title": "A locked skill folder or a dead skill link vanishes from the authoring audit without a word",
+      "lanes": ["heidi"]
+    },
+    {
+      "domain": "security",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-references/scripts/hook_commands.py",
+        "CHANGELOG.md"
+      ],
+      "status": "verified",
+      "title": "The references audit still prints secret values from some hooks",
+      "lanes": ["trudy"]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-authoring/SKILL.md",
+        "CHANGELOG.md"
+      ],
+      "status": "verified",
+      "title": "The new discovery commands find no skills in some dotfiles setups",
+      "lanes": ["heidi"]
+    },
+    {
+      "domain": "integration",
+      "severity": "LOW",
+      "paths": [
+        "skills/audit-authoring/SKILL.md",
+        "skills/audit-authoring/scripts/check_authoring.py"
+      ],
+      "status": "verified",
+      "title": "For plugin skills, the skill text and the script give opposite advice",
+      "lanes": ["heidi"]
+    },
+    {
+      "domain": "release",
+      "severity": "LOW",
+      "paths": ["CHANGELOG.md"],
+      "status": "verified",
+      "title": "Three new entries under Fixed describe faults that no released version had",
+      "lanes": ["wendy"]
+    }
+  ]
+}

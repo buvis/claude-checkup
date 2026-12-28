@@ -21,8 +21,8 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/audit_filesystem.py"
 
 Capture stdout JSON `{audit, scanned, findings, summary}`; each finding is the
 shared schema `{severity, title, fix, file, line, audit}` (see
-`reference/conventions.md`). Per the script-failure contract there: if it exits
-non-zero, surface stderr and stop.
+`${CLAUDE_PLUGIN_ROOT}/reference/conventions.md`). Per the script-failure
+contract there: if it exits non-zero, surface stderr and stop.
 
 ## Step 2: Present findings
 

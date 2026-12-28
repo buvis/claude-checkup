@@ -1,0 +1,140 @@
+{
+  "phase": "done",
+  "next_phase": "",
+  "schema_version": 1,
+  "batch": {
+    "id": "202612272124",
+    "mode": "autopilot",
+    "completed_prds": [
+      {
+        "filename": "00018-fix-audit-accuracy-and-add-dimensions-v1.md",
+        "cycles": 2,
+        "autonomous_decisions": 5,
+        "escalated_decisions": 0,
+        "tasks_completed": 8,
+        "tasks_total": 8,
+        "lane": "full",
+        "lane_reason": "security_path",
+        "lane_effective": "full",
+        "lane_escalated": null
+      }
+    ],
+    "plugin_versions": {
+      "aegis@buvis-plugins": "0.6.0",
+      "warden@buvis-plugins": "0.14.3"
+    },
+    "catchup_completed_at": "2026-12-27T20:29:48Z",
+    "catchup_head_sha": "6c6415cb53fbbed7038cd4ccf38a7ec4cd714a1e",
+    "parks_consecutive": 0
+  },
+  "prd_budget_since": "2026-12-27T20:24:06Z",
+  "prd": "00018-fix-audit-accuracy-and-add-dimensions-v1.md",
+  "catchup_mode": "run",
+  "design_mode": "run",
+  "doubt_reviewer": "codex",
+  "consensus_engine": "legacy",
+  "session_model": "sonnet",
+  "rework_cap": 2,
+  "lane": "full",
+  "lane_reason": "security_path",
+  "lane_effective": "full",
+  "catchup_probe": {
+    "batch_id": "202612272124",
+    "gh": "ok",
+    "engram": "ok",
+    "checked_at": "2026-12-27T20:24:19Z"
+  },
+  "design_doc": "docs/dev/project-management/designs/00018-fix-audit-accuracy-and-add-dimensions-v1-design.md",
+  "tasks": [],
+  "tasks_total": 0,
+  "work_start_sha": "8d5b6f443b94971790d3f36d7cc9dfddb4c393a8",
+  "repo_root": "/Users/bob/git/src/worktrees/claude-checkup/feature-00033-close-frontmatter-confinement-gaps",
+  "codex_probe": {
+    "batch_id": "202612272124",
+    "verdict": "unhealthy",
+    "backend": "codex",
+    "detail": "nested sandbox: shell command denied and the probe file could not be written",
+    "hook_doctor": "stale: protect_config.py, block-suppression-markers.py, gateguard-fact-force.py, validate_commit_msg.py, block_working_document_redirects.py, _common.py",
+    "checked_at": "2026-12-27T20:27:10Z"
+  },
+  "tasks_completed": 0,
+  "contract_card": "step: PRD 00018 review converged (cycle 2), tail sweep done (task 8, commit 88c78dd) | invariants: no rework, no further review cycle; full suite at 88c78dd: 3331 passed (dev/bin/release-checks exit 0, `autopilot verify` exit 3, no record); task 8 per-task review ran as a native sonnet subagent (sonnet-run.sh cannot refresh OAuth in the sandbox) | next: done gate (Phase 9)",
+  "cycle": 2,
+  "review_lenses": {
+    "consensus": "done",
+    "blind": "done",
+    "doubt": "done",
+    "ui": "failed",
+    "fable": "lost"
+  },
+  "rework_task_ids": [
+    "8"
+  ],
+  "autonomous_decisions": [
+    {
+      "cycle": 1,
+      "issue": "Reading a named pipe as settings, a skill, a hook or a manifest can hang the entire audit. Check for regular files before reading, including before calling the shared manifest reader. Add a CLI regression test with a FIFO and timeout.",
+      "severity": "high",
+      "action": "auto-fixed",
+      "reason": "fixed by review-close"
+    },
+    {
+      "cycle": 1,
+      "issue": "`dead_references` also emits the CHANGELOG.md finding, so its name hides a second, unrelated check (the PRD lists it under R4 hygiene, not R8a). Move lines 159-169 into a `_changelog_findings(skill_dir)` helper that `run` calls per skill, and point the CHANGELOG test at it; the report stays the same",
+      "severity": "medium",
+      "action": "auto-fixed",
+      "reason": "fixed by review-close"
+    },
+    {
+      "issue": "24 single-voice medium and low findings of review cycle 1 (R3, R4, R6 to R27)",
+      "severity": "medium",
+      "cycle": 1,
+      "action": "discarded",
+      "reason": "single-voice rule; each is in the PRD ledger with its reason. R6 (continued command line flags an interpreter-run test file) and R7 (the never-drop rule in SKILL.md cannot match) are real, not refuted"
+    },
+    {
+      "issue": "8 single-voice medium and low findings of review cycle 2 (R2 to R9)",
+      "severity": "medium",
+      "cycle": 2,
+      "action": "discarded",
+      "reason": "single-voice rule; each is in the PRD ledger. R2 (budget check skipped without its own note when settings are malformed) and R3 (unreadable SKILL.md named only in a count) were reproduced by the reviewer: real, not refuted"
+    },
+    {
+      "cycle": 2,
+      "issue": "The named-pipe test asserts only exit 0 and `audit == \"authoring\"`, not the unreadable note. No other test gives settings.json as a non-regular file, so a change that silently skips its deny rules would pass. Assert the expected INFO title for each parametrized case",
+      "severity": "medium",
+      "action": "auto-fixed",
+      "reason": "fixed by review-close"
+    }
+  ],
+  "doubts_rubric_verdicts": [
+    {
+      "rule_id": "D1",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D2",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D3",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D4",
+      "verdict": "pass"
+    },
+    {
+      "rule_id": "D5",
+      "verdict": "pass"
+    }
+  ],
+  "applied_review_batches": [
+    "/Users/bob/git/src/worktrees/claude-checkup/feature-00033-close-frontmatter-confinement-gaps/docs/dev/project-management/reviews/00018-fix-audit-accuracy-and-add-dimensions-v1-review-1.md::decision-gate",
+    "/Users/bob/git/src/worktrees/claude-checkup/feature-00033-close-frontmatter-confinement-gaps/docs/dev/project-management/reviews/00018-fix-audit-accuracy-and-add-dimensions-v1-review-2.md::decision-gate",
+    "/Users/bob/git/src/worktrees/claude-checkup/feature-00033-close-frontmatter-confinement-gaps/docs/dev/project-management/reviews/00018-fix-audit-accuracy-and-add-dimensions-v1-review-2.md::tail-sweep"
+  ],
+  "phases_completed": [
+    "review"
+  ]
+}
