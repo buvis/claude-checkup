@@ -27,8 +27,11 @@ _SCRIPT_BREAK = re.compile(r"""[\s="';&|<>()`]+""")
 _TOKEN = re.compile(r"""(?:"(?:[^"\\]|\\.)*"|'[^']*'|\\.|[^\s"'\\;&|<>()`])+|[;&|<>()`\n]""", re.DOTALL)
 _URL = re.compile(r"[A-Za-z][\w+.-]*://\S*")
 _PATH_START = re.compile(r"(?:~|\.\.?|\$[^\s/]+)?/")
-# An address, a command substitution or shell syntax behind a script: the text is not one path.
-_NO_PATH = re.compile(r"://|\$\(|`|\.(?:sh|bash|py|[mc]?js|ts)[;&|<>()]")
+# An address, a command substitution, shell syntax behind a script, or a new path or assignment
+# behind whitespace: the text is not one path.
+_NO_PATH = re.compile(r"://|\$\(|`|\.(?:sh|bash|py|[mc]?js|ts)[;&|<>()]|\s(?:~?/|[A-Za-z_]\w*=)")
+# The newlines and the assignments of a substitution in front of the first program.
+_PREFIX = re.compile(r"\s*(?:[A-Za-z_]\w*=(?:\$\([^()]*\)|`[^`]*`)[ \t]+)*")
 _HOME = re.compile(r"~|\$HOME(?!\w)|\$\{HOME\}")
 _VARIABLE = re.compile(r"\$(?:\{(HOME|CLAUDE_CONFIG_DIR|CLAUDE_PROJECT_DIR)\}"
                        r"|(HOME|CLAUDE_CONFIG_DIR|CLAUDE_PROJECT_DIR)(?!\w))")
@@ -170,14 +173,15 @@ def _take_command_string(words: list[str], skip_excluded: bool) -> tuple[list[st
 def command_targets(command: str, skip_excluded: bool = True) -> dict[str, str | None]:
     """Map each script target in a shell-form hook command to its unverified reason."""
     commands, plain = _split_command(command)
+    first = len(_split_command(_PREFIX.match(command)[0])[0]) - 1
     targets: dict[str, str | None] = {}
-    for raw_words in commands:
+    for position, raw_words in enumerate(commands):
         words, in_string = _take_command_string([shlex.split(raw)[0] for raw in raw_words], skip_excluded)
         if plain:
             launched = _launch_targets(words, {index for index, raw in enumerate(raw_words)
                                                if any("$" in span for span in _QUOTED.findall(raw))})
         else:
-            launched = _first_program(words) if raw_words is commands[0] else []
+            launched = _first_program(words) if position == first else []
         for target, reason in {**_word_targets(words, launched, skip_excluded), **in_string}.items():
             targets.setdefault(target, reason)
     return targets

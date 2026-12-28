@@ -211,3 +211,36 @@ def test_single_quote_reason_belongs_to_the_word_with_the_quotes(home, tail):
     assert command_targets(f"bash '{path}' \"{home}\"") == {path: UNEXPANDED}
     assert command_targets(f"bash '{home}'/{tail}") == {path: UNEXPANDED}
     assert command_targets(f"bash \"{home}\"/'{folder}'/{name}") == {path: None}
+
+
+@pytest.mark.parametrize("command", ['ssh host "{}"', '"{}" && true'])
+@pytest.mark.parametrize(
+    "text",
+    ["/usr/bin/env TOKEN=hunter2 /opt/a.sh", "/usr/bin/python3 /opt/a.sh", "/usr/bin/python3 ~/hooks/a.sh"],
+)
+def test_quoted_command_text_gives_its_script_and_not_the_text(command, text):
+    assert command_targets(command.format(text)) == {text.split()[-1]: U}
+
+
+@pytest.mark.parametrize("path", ["/tmp/My Scripts/a.sh", "/tmp/My $PROJ/a.sh"])
+def test_quoted_path_with_a_space_before_a_name_or_variable_is_whole(path):
+    assert command_targets(f'uv run "{path}"') == {path: U}
+
+
+@pytest.mark.parametrize(
+    ("command", "program"),
+    [
+        ("X=$(pwd) /opt/hooks/notify", "/opt/hooks/notify"),
+        ("X=`pwd` Y=$(id) /opt/hooks/notify", "/opt/hooks/notify"),
+        ("\n/opt/hooks/run && true", "/opt/hooks/run"),
+    ],
+)
+def test_first_program_is_found_behind_substitutions_and_newlines(command, program):
+    assert command_targets(command) == {program: U}
+
+
+@pytest.mark.parametrize(
+    "command", ["X=$(pwd); /opt/hooks/notify", "X=$(pwd)\n/opt/hooks/notify", "$(pwd)/tool x"]
+)
+def test_second_command_or_substituted_path_is_no_first_program(command):
+    assert command_targets(command) == {}
