@@ -436,25 +436,19 @@ def test_part_of_a_line_is_taken_back_and_the_printed_line_restores(
     assert {path: after.get(path) for path in before} == before
 
 
-def test_fragment_that_cannot_be_taken_back_is_said(tmp_path, monkeypatch, capsys):
-    outputs = []
-    for name, error in (("a", None), ("b", OSError(errno.EPERM, "Not permitted"))):
-        spot = make_place(tmp_path / name, monkeypatch)
-        with monkeypatch.context() as patch:
-            write_only_part(patch, spot.skill)
-            watch_truncates(patch, spot, error)
-            outcome = applier(spot, capsys)(spot.hook, spot.skill)
+def test_fragment_that_cannot_be_taken_back_is_said(place, apply, monkeypatch):
+    write_only_part(monkeypatch, place.skill)
+    watch_truncates(monkeypatch, place, OSError(errno.EPERM, "Not permitted"))
 
-        assert (outcome.code, outcome.lines[-1]) == (1, counts(1, 0, 0))
-        assert journal_text(spot, spot.skill).rstrip("\n") in outcome.lines
-        whole = journal_text(spot, spot.hook).encode()
-        stored = spot.journal.read_bytes()
-        assert stored.startswith(whole)
-        assert (len(stored) > len(whole)) is bool(error)
-        text = (outcome.out + outcome.err).replace(str(spot.root), "<root>")
-        outputs.append(text.splitlines())
+    outcome = apply(place.hook, place.skill)
 
-    assert set(outputs[1]) - set(outputs[0])
+    assert (outcome.code, outcome.lines[-1]) == (1, counts(1, 0, 0))
+    assert journal_text(place, place.skill).rstrip("\n") in outcome.lines
+    whole = journal_text(place, place.hook).encode()
+    stored = place.journal.read_bytes()
+    assert stored.startswith(whole) and len(stored) > len(whole)
+    assert "No space left on device" in outcome.err
+    assert "a fragment of the line" in outcome.err
 
 
 # --- a failure after the move -----------------------------------------------
