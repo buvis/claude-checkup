@@ -148,6 +148,24 @@ def test_several_matching_hooks_of_one_event_give_one_entry(env):
         _removal(settings, "Stop", old), _removal(settings, "Start", old)]
 
 
+def test_hooks_of_one_event_matching_two_artifacts_give_one_entry_per_artifact(env):
+    old, lamp = env.hooks / "old.py", env.hooks / "lamp.py"
+    settings = _settings(env.cfg / "settings.json", {"Stop": [
+        _hook(f"python3 {lamp}"), _hook(f"python3 {old}"), _hook(f"bash {lamp} --again")]})
+    _register(env, _entry(old, lamp))
+
+    assert _build(env)["actions"] == [
+        _removal(settings, "Stop", lamp), _removal(settings, "Stop", old)]
+
+
+def test_identical_register_entries_give_each_action_once(env):
+    old = _file(env.hooks / "old.py")
+    settings = _settings(env.cfg / "settings.json", {"Stop": [_hook(f"python3 {old}")]})
+    _register(env, _entry(old), _entry(old))
+
+    assert _build(env)["actions"] == [_removal(settings, "Stop", old), _move(old)]
+
+
 @pytest.mark.parametrize("first, second", [
     ("$CLAUDE_CONFIG_DIR/hooks/*pidash*", "$CLAUDE_CONFIG_DIR/hooks/pidash.py"),
     ("$CLAUDE_CONFIG_DIR/hooks/pidash.py", "$CLAUDE_CONFIG_DIR/hooks/*pidash*"),
