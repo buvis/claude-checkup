@@ -19,9 +19,11 @@ Generated: 2026-12-27
 ## Active Work
 
 ### Batch 202612281027 (in progress; master)
-- wip: 00038-correct-release-notes-before-release-v1 (full lane, design skip)
-- backlog: 00039 to 00050 (from the product checks of 2026-12-27; order in `plans/next-master.md`)
+- [x] 00038-correct-release-notes-before-release-v1 (1 cycle, full lane, design skip; 3332 passed; nothing deferred)
+- [ ] backlog: 00039 to 00050 (from the product checks of 2026-12-27; order in `plans/next-master.md`)
 - hold: 00017 (waits for session t2d3), 00010 (re-elicit)
+
+Observations: the codex probe was unhealthy (nested sandbox). Two changelog faults that 0.2.2 disproves are a manual step in `plans/next-master.md`.
 
 ### Batch 202612272124 (complete; 1 done, drained; worktree `feature/00033-close-frontmatter-confinement-gaps`)
 - [x] 00018-fix-audit-accuracy-and-add-dimensions-v1 (2 cycles, full lane; 3331 passed at 88c78dd; nothing deferred)

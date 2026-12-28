@@ -28,7 +28,7 @@ Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25
 - [x] Triage the product checks of 2026-12-27 into PRDs 00038 to 00050 and review them
    Decisions: the Minutes of `audit-results/agoge-2026-12-27.md`, `-2.md`, `-3.md` and `-4.md` (`-4.md` also holds the decisions on `-5.md`).
    Review: `audit-results/backlog-review-2026-12-28.md`, verdict GO.
->>> - [ ] Run PRD 00038 correct-release-notes-before-release
+- [x] Run PRD 00038 correct-release-notes-before-release
    Do: the loop (`autoclaude`) takes `prds/backlog/00038-correct-release-notes-before-release-v1.md` after PRD 00018.
    Check: the PRD is in `prds/done/`.
    Before a release: it corrects changelog lines that are not true, and a test that is red on Homebrew Python 3.14.
@@ -37,7 +37,7 @@ Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25
    Do: in `[Unreleased]` of `CHANGELOG.md`, remove the entry "one frontmatter value the skill validator cannot read (wrapped text, ...)". In the entry "the skill validator now reports a skill directory it may not search", remove ", or a missing shared `lib/`,".
    Check: `rg "wrapped text, escaped quotes|a missing shared" CHANGELOG.md` finds nothing.
    Order: after PRD 00038 is in `prds/done/`, before a release.
-- [ ] Run PRD 00039 use-real-window-and-one-budget
+>>> - [ ] Run PRD 00039 use-real-window-and-one-budget
    Do: the loop (`autoclaude`) takes `prds/backlog/00039-use-real-window-and-one-budget-v1.md` after PRD 00018 and 00038.
    Check: the PRD is in `prds/done/`.
    Before a release: it corrects the context window and the listing check, which are not released yet.
