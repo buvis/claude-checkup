@@ -222,7 +222,21 @@ def test_quoted_command_text_gives_its_script_and_not_the_text(command, text):
     assert command_targets(command.format(text)) == {text.split()[-1]: U}
 
 
-@pytest.mark.parametrize("path", ["/tmp/My Scripts/a.sh", "/tmp/My $PROJ/a.sh"])
+@pytest.mark.parametrize(
+    "start", ["$HOME/", "${HOME}/", "$CLAUDE_PROJECT_DIR/", "${CLAUDE_CONFIG_DIR}/", "./", "../"]
+)
+def test_known_variable_or_dot_path_behind_a_space_starts_a_new_path(start):
+    assert command_targets(f'ssh host "/usr/bin/python3 {start}hooks/a.sh"') == {f"{start}hooks/a.sh": U}
+
+
+@pytest.mark.parametrize("operator", ["&&", "||", "|", ";"])
+def test_operator_behind_a_space_makes_quoted_text_a_command(operator):
+    assert command_targets(f'ssh host "/usr/bin/true {operator} bash run.sh"') == {"run.sh": U}
+
+
+@pytest.mark.parametrize(
+    "path", ["/tmp/My Scripts/a.sh", "/tmp/My $PROJ/a.sh", "/tmp/R & D/a.sh", "/tmp/My .hidden/a.sh"]
+)
 def test_quoted_path_with_a_space_before_a_name_or_variable_is_whole(path):
     assert command_targets(f'uv run "{path}"') == {path: U}
 
@@ -233,6 +247,9 @@ def test_quoted_path_with_a_space_before_a_name_or_variable_is_whole(path):
         ("X=$(pwd) /opt/hooks/notify", "/opt/hooks/notify"),
         ("X=`pwd` Y=$(id) /opt/hooks/notify", "/opt/hooks/notify"),
         ("\n/opt/hooks/run && true", "/opt/hooks/run"),
+        ("FOO=bar X=$(pwd) /opt/hooks/notify", "/opt/hooks/notify"),
+        ("env X=$(pwd) /opt/hooks/notify", "/opt/hooks/notify"),
+        ("X=$(dirname $(pwd)) /opt/hooks/notify", "/opt/hooks/notify"),
     ],
 )
 def test_first_program_is_found_behind_substitutions_and_newlines(command, program):
@@ -240,7 +257,8 @@ def test_first_program_is_found_behind_substitutions_and_newlines(command, progr
 
 
 @pytest.mark.parametrize(
-    "command", ["X=$(pwd); /opt/hooks/notify", "X=$(pwd)\n/opt/hooks/notify", "$(pwd)/tool x"]
+    "command",
+    ["X=$(pwd); /opt/hooks/notify", "X=$(pwd)\n/opt/hooks/notify", "$(pwd)/tool x", "true && /opt/hooks/notify"],
 )
 def test_second_command_or_substituted_path_is_no_first_program(command):
     assert command_targets(command) == {}

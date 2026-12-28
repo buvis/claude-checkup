@@ -27,11 +27,19 @@ _SCRIPT_BREAK = re.compile(r"""[\s="';&|<>()`]+""")
 _TOKEN = re.compile(r"""(?:"(?:[^"\\]|\\.)*"|'[^']*'|\\.|[^\s"'\\;&|<>()`])+|[;&|<>()`\n]""", re.DOTALL)
 _URL = re.compile(r"[A-Za-z][\w+.-]*://\S*")
 _PATH_START = re.compile(r"(?:~|\.\.?|\$[^\s/]+)?/")
-# An address, a command substitution, shell syntax behind a script, or a new path or assignment
-# behind whitespace: the text is not one path.
-_NO_PATH = re.compile(r"://|\$\(|`|\.(?:sh|bash|py|[mc]?js|ts)[;&|<>()]|\s(?:~?/|[A-Za-z_]\w*=)")
-# The newlines and the assignments of a substitution in front of the first program.
-_PREFIX = re.compile(r"\s*(?:[A-Za-z_]\w*=(?:\$\([^()]*\)|`[^`]*`)[ \t]+)*")
+# An address, a command substitution, shell syntax behind a script, or a new path, operator or
+# assignment behind whitespace: the text is not one path.
+_NO_PATH = re.compile(
+    r"://|\$\(|`|\.(?:sh|bash|py|[mc]?js|ts)[;&|<>()]"
+    r"|\s(?:(?:~|\.\.?|\$\{?(?:HOME|CLAUDE_CONFIG_DIR|CLAUDE_PROJECT_DIR)\}?)?/|&&|[|;]|[A-Za-z_]\w*=)"
+)
+# The newlines, env words and assignments in front of the first program. A value is text, then
+# substitutions; text behind a substitution would be read as the program, so it ends the prefix.
+_PREFIX = re.compile(
+    r"""\s*(?:(?:(?:[\w.~/-]*/)?env|[A-Za-z_]\w*="""
+    r"""(?:[^\s"'\\;&|<>()`$]|\$(?!\()|"(?:[^"\\]|\\.)*"|'[^']*')*"""
+    r"""(?:\$\((?:[^()]|\([^()]*\))*\)|`[^`]*`)*)[ \t]+)*"""
+)
 _HOME = re.compile(r"~|\$HOME(?!\w)|\$\{HOME\}")
 _VARIABLE = re.compile(r"\$(?:\{(HOME|CLAUDE_CONFIG_DIR|CLAUDE_PROJECT_DIR)\}"
                        r"|(HOME|CLAUDE_CONFIG_DIR|CLAUDE_PROJECT_DIR)(?!\w))")
