@@ -124,21 +124,29 @@ def _read_bounded(path: Path, skipped: list[str]) -> str | None:
     return None
 
 
-def _context_window(config: Path, skipped: list[str]) -> int:
-    """Return the window of the model in settings.json: 1M for a [1m] model, else 200K."""
-    path = config / "settings.json"
-    text = _read_bounded(path, skipped)
-    if text is None:
-        return 200_000
-    try:
-        settings = json.loads(text)
-    except (RuntimeError, ValueError):  # RecursionError on deep nesting
-        settings = None
-    if not isinstance(settings, dict):
-        _record_skip(path, skipped)
-        return 200_000
-    model = settings.get("model")
-    return 1_000_000 if isinstance(model, str) and "[1m]" in model else 200_000
+def _context_window(config: Path, project_dir: Path | None, skipped: list[str]) -> int:
+    """Return the window of the configured model; project settings come before the user's."""
+    from context_window import configured_model, model_window
+
+    paths = [config / "settings.json"]
+    if project_dir is not None:
+        project = project_dir / ".claude"
+        paths = [project / "settings.local.json", project / "settings.json", *paths]
+    settings: list[tuple[str, dict]] = []
+    for path in paths:
+        text = _read_bounded(path, skipped)
+        if text is None:
+            continue
+        try:
+            content = json.loads(text)
+        except (RuntimeError, ValueError):  # RecursionError on deep nesting
+            content = None
+        if isinstance(content, dict):
+            settings.append((str(path), content))
+        else:
+            _record_skip(path, skipped)
+    model, _source = configured_model(settings)
+    return model_window(model)
 
 
 def _counts(path: Path) -> tuple[int, int] | None:
@@ -343,7 +351,8 @@ def _session_start_output(config: Path, skipped: list[str]) -> list[Component]:
                       prose_tokens(words))]
 
 
-def run(config: Path, mcp_tools: int, window: int | None = None) -> dict:
+def run(config: Path, mcp_tools: int, window: int | None = None,
+        project_dir: Path | None = None) -> dict:
     from tokens import mcp_name_tokens, prose_tokens
 
     global _input_bytes
@@ -351,7 +360,7 @@ def run(config: Path, mcp_tools: int, window: int | None = None) -> dict:
     components: list[Component] = []
     skipped: list[str] = []
     if window is None:
-        window = _context_window(config, skipped)
+        window = _context_window(config, project_dir, skipped)
     claude_md_text = _read_bounded(config / "CLAUDE.md", skipped)
     if claude_md_text is not None:
         components.append(Component(
@@ -397,10 +406,14 @@ def main() -> int:
     parser.add_argument("--mcp-tools", type=int, default=0,
                         help="count of live mcp__* tool names (the skill reads this from the session)")
     parser.add_argument("--context-window", type=int, default=None,
-                        help="override; default follows the model in settings.json "
-                             "(1000000 for [1m], else 200000)")
+                        help="override; default follows the configured model "
+                             "(ANTHROPIC_MODEL, then project and user settings)")
+    parser.add_argument("--project-dir", type=Path, default=Path.cwd(),
+                        help="project whose .claude settings can set the model "
+                             "(default: the current folder)")
     args = parser.parse_args()
-    json.dump(run(args.config_dir, args.mcp_tools, args.context_window), sys.stdout, indent=2)
+    json.dump(run(args.config_dir, args.mcp_tools, args.context_window, args.project_dir),
+              sys.stdout, indent=2)
     sys.stdout.write("\n")
     return 0
 
