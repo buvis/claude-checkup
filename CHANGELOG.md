@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **fix-findings**: `--undo <run id>` moves the items of one run from the trash folder back to where they were, and reports each item that it cannot restore.
 - **fix-findings**: a documented fix manifest format (`reference/fix-manifest-schema.md`) lists the fixes of an audit as typed actions; a manifest with an unknown action is rejected as a whole.
 - **audit-prefix**: measure the boot prefix of a fresh session against a token budget and get warned when it grows; a first run only records the baseline.
 - **audit-mcp-health**: each configured MCP server now gets a keep, replace or drop recommendation with the failing prong, a substitute and a reason; nothing is removed.

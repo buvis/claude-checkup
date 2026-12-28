@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plan or apply the moves of a fix manifest: only a clear one is done, the rest is by hand."""
+"""Plan or apply the clear moves of a fix manifest, the rest is by hand; or undo one run."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import fcntl
 import itertools
 import json
 import os
+import re
 import stat
 import sys
 from collections.abc import Iterator
@@ -36,6 +37,9 @@ TRASH_ROOT = "_checkup_trash"
 JOURNAL = "checkup-undo-log.md"
 # No link is followed, and a pipe does not block.
 JOURNAL_FLAGS = os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
+# An undo only reads the journal, and never makes one.
+UNDO_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+RUN_ID_FORM = r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z"
 SETTINGS_NAMES = ("settings.json", "settings.local.json")
 MAX_ENTRIES = 5000  # directory entries examined in one search
 MAX_LINKS = 40  # links followed for one path
@@ -80,7 +84,8 @@ class _Run:
     config: Path
     project_dir: Path
     run_id: str
-    journal: int | None = None  # the open and locked journal of an apply
+    journal: int | None = None  # the open and locked journal of an apply or an undo
+    writes: bool = True  # an undo adds nothing to the journal
 
 
 @dataclass(frozen=True)
@@ -262,13 +267,15 @@ def _journal_problem(this: _Run) -> str | None:
             data = _journal_data(this)
     except OSError as error:
         return f"cannot read the journal: {_error_text(error)}"
-    size = len(data) + (1 if data and not data.endswith(b"\n") else 0)
+    size = len(data) + (1 if this.writes and data and not data.endswith(b"\n") else 0)
     for action in this.actions:
         if action.action == "trash-path" and _has_form(action.target, this.config):
             destination = trash_path(this.config, this.run_id, action.target)
             size += len(journal_line(this.run_id, action.target, destination).encode()) + 1
     if size > MAX_BYTES:
-        return f"the journal has no room for this run: {json.dumps(journal)}"
+        problem = ("has no room for this run" if this.writes
+                   else "is too large, use its `undo:` commands by hand")
+        return f"the journal {problem}: {json.dumps(journal)}"
     return None
 
 
@@ -601,6 +608,93 @@ def run(actions: list[Action], config: Path, project_dir: Path, now: datetime,
         os.close(journal)
 
 
+# --- undo -------------------------------------------------------------------
+
+
+def _source_of(line: str, this: _Run) -> str | None:
+    """Return the source of a line that is exactly what an apply writes, else None."""
+    source = line.partition(' | trash | "')[2].partition('" -> "')[0]
+    if _is_unsafe(source) or not _has_form(source, this.config):
+        return None
+    destination = trash_path(this.config, this.run_id, source)
+    return source if line == journal_line(this.run_id, source, destination) else None
+
+
+def _restore(source: str, number: int, lines: list[str], this: _Run) -> str | None:
+    """Move one item back: None when restored, else NOTHING or the reason."""
+    destination = trash_path(this.config, this.run_id, source)
+    present, trashed = is_present(source), is_present(destination)
+    if present and not trashed:
+        return NOTHING
+    if present == trashed:
+        state = "present" if present else "absent"
+        return f"both the source and the trash path are {state}"
+    for other_number, other in enumerate(lines):
+        if other_number != number and names_trash_path(other.casefold(), destination.casefold()):
+            return f"another line names this trash path: {other}"
+    for folder in list(Path(destination).parents)[:3]:
+        if _kind(str(folder)) != stat.S_IFDIR:
+            return f"the trash path leads through something that is no real folder: {folder}"
+    parent = os.path.dirname(source)
+    if _kind(parent) not in (None, stat.S_IFDIR):
+        return f"the source leads through something that is no real folder: {parent}"
+    os.makedirs(parent, exist_ok=True)
+    os.rename(destination, source)
+    if not is_present(source) or is_present(destination):
+        return "after the move, the source is not there or the trash still holds it"
+    return None
+
+
+def _undo_lines(this: _Run) -> int:
+    """Restore and report each journal line of the run, the last one first."""
+    # Only `\n` ends a line; bytes that are not UTF-8 stay apart from each tool line.
+    lines = _journal_data(this).decode("utf-8", "surrogateescape").split("\n")
+    own = [number for number, line in enumerate(lines) if line.startswith(f"- {this.run_id} | ")]
+    if not own:
+        return _stop("the journal has no line of this run", 1)
+    restored, nothing, failed = 0, 0, 0
+    for number in reversed(own):
+        source = _source_of(lines[number], this)
+        if source is None:
+            print(f"not restored, not a line of this tool: {json.dumps(lines[number])}")
+            failed += 1
+            continue
+        try:
+            reason = _restore(source, number, lines, this)
+        except OSError as error:
+            reason = _error_text(error)
+        if reason is None:
+            print(f"restored {json.dumps(source)}")
+            restored += 1
+        elif reason == NOTHING:
+            print(f"{NOTHING} {json.dumps(source)}: "
+                  "the source is present and the trash holds nothing")
+            nothing += 1
+        else:
+            print(f"not restored {json.dumps(source)}: {json.dumps(reason)}")
+            failed += 1
+    print(f"restored {restored}, nothing to do {nothing}, not restored {failed}")
+    return 1 if failed else 0
+
+
+def undo(run_id: str, config: Path, project_dir: Path) -> int:
+    """Check the run id, the settings and the journal, then move the items of one run back."""
+    if not re.fullmatch(RUN_ID_FORM, run_id, re.ASCII):
+        return _stop(f"not a run id: {json.dumps(run_id)}", 2)
+    if settings_lead_inside(config, project_dir):
+        return _stop("a settings file leads into a folder that this tool changes", 1)
+    try:
+        journal = os.open(f"{config}/{JOURNAL}", UNDO_FLAGS)
+    except OSError as error:
+        return _stop(f"cannot open the journal: {_error_text(error)}", 1)
+    try:
+        this = _Run([], config, project_dir, run_id, journal, writes=False)
+        problem = _lock_journal(this)
+        return _stop(problem, 1) if problem else _undo_lines(this)
+    finally:
+        os.close(journal)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -608,6 +702,7 @@ def main(argv: list[str] | None = None) -> int:
                       help="show what would be done; nothing on disk changes")
     mode.add_argument("--apply", type=Path, metavar="MANIFEST",
                       help="move the clear targets to the trash folder and log each move")
+    mode.add_argument("--undo", metavar="RUN_ID", help="move the items of one run back")
     parser.add_argument("--config-dir", type=Path, default=config_dir(),
                         help="Claude config dir (default: %(default)s)")
     parser.add_argument("--project-dir", type=Path, default=Path(),
@@ -622,6 +717,8 @@ def main(argv: list[str] | None = None) -> int:
         return _stop(f"unsafe character in the config dir: {json.dumps(str(config))}", 2)
     if not os.path.isdir(config):
         return _stop(f"no config dir at {json.dumps(str(config))}", 2)
+    if options.undo is not None:
+        return undo(options.undo, config, project_dir)
     try:
         actions = parse_manifest(read_limited(options.apply or options.plan).decode("utf-8"))
     except ManifestError as error:
