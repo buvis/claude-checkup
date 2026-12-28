@@ -23,7 +23,6 @@ def listed_text(values: dict, too_complex: list[str]) -> str | None:
 
 def listing_size(skills: list[tuple[str, str]]) -> int:
     """Characters that the (name, text) pairs and the built-in skills use."""
-    # Each skill adds 3 characters to its name, and 2 more if it has a text.
     return _BUILT_IN_SIZE + sum(
         len(name) + 3 + (len(text) + 2 if text else 0) for name, text in skills
     )

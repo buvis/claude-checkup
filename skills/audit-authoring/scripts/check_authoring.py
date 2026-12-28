@@ -392,7 +392,7 @@ def denied_instructions(skill_dir: Path, deny_words: dict[str, str]) -> list[Fin
 
 
 def listing_budget(
-    skills: list[tuple[str, str]], fraction: float | None, model: str | None
+    skills: list[tuple[str, str]], fraction: float, model: str | None
 ) -> list[Finding]:
     """Whether the (name, text) pairs of the listed skills fit the listing budget."""
     from context_window import listing_base
@@ -402,7 +402,7 @@ def listing_budget(
     if not skills:
         return []
     size = listing_size(skills)
-    budget = round((0.01 if fraction is None else fraction) * listing_base(model))
+    budget = round(fraction * listing_base(model))
     if size <= budget:
         return []
     return [
@@ -427,13 +427,12 @@ def _budget_findings(
     # The deny check has already noted a settings.json of the wrong shape.
     if _settings_words(settings) is None:
         return []
-    value = settings.get("skillListingBudgetFraction")
-    valid = type(value) in (int, float) and 0 < value < float("inf")
-    if "skillListingBudgetFraction" in settings and not valid:
+    value = settings.get("skillListingBudgetFraction", 0.01)
+    if type(value) not in (int, float) or not 0 < value < float("inf"):
         title = "listing budget setting is invalid"
         return [_note(title, config / "settings.json")]
     model, _ = configured_model([(str(config / "settings.json"), settings)])
-    return listing_budget(skills, value if valid else None, model)
+    return listing_budget(skills, value, model)
 
 
 def _listed_skills(
