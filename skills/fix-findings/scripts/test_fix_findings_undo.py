@@ -321,6 +321,24 @@ def test_trash_path_that_another_line_names_is_not_restored(
     assert not place.hook.exists()
 
 
+def test_trash_path_that_another_line_spells_through_an_alias_is_not_restored(
+        place, apply, undo):
+    apply(place.hook)
+    alias = link(place.root / "alias", place.config)
+    spelled = destination(place, place.hook).replace(str(place.config), str(alias))
+    other = f"- {EARLIER} | trash | /x -> {spelled} | undo: mv"
+    with open(place.journal, "ab") as journal:
+        journal.write(f"{other}\n".encode())
+    before = snapshot(place.root)
+
+    outcome = undo()
+
+    bad, last = outcome.lines
+    assert reason_of(bad, place.hook) == f"another line names this trash path: {other}"
+    assert (outcome.code, last) == (1, totals(0, 0, 1))
+    assert snapshot(place.root) == before
+
+
 @pytest.mark.parametrize("suffix", [".bak", "/below", " 2"])
 def test_line_with_a_similar_trash_path_does_not_block(place, apply, undo, suffix):
     apply(place.hook)
