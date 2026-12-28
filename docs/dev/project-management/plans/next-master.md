@@ -57,6 +57,8 @@ Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25
    Held 2026-12-28 (`cap_regression` after 2 review cycles). The PRD is in `prds/hold/`; its commits are on master, not pushed.
    Triage stubs 00051 to 00058 are in `prds/hold/`. PRDs 00042 to 00050 are not eligible while 00040 and 00041 are held.
    See `autopilot/deferred/202612281027-deferred.json` (batch 202612281027).
+   To resume: repair R1 to R7 of `reviews/00041-share-one-hook-command-reader-v1-review-2.md` in one rework, each with a regression test. R1, R2, R3, R4 and R6 are regressions of the first rework, so compare with the reader before the PRD. Do not push master before that.
+   Start: after 2027-01-03 10:00, when the weekly Claude limit resets (decided 2026-12-28 by session t2d3; 00040 and 00041 first, then the loop).
    Check: the PRD is in `prds/done/`.
 - [ ] Run PRD 00042 mask-secrets-in-audit-output
    Do: the loop (`autoclaude`) takes `prds/backlog/00042-mask-secrets-in-audit-output-v1.md` after PRD 00018 and 00038, 00039, 00041.
@@ -88,6 +90,7 @@ Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25
 - [ ] Finish PRD 00017 (waiting for session t2d3)
    Wait check: `ls docs/dev/project-management/prds/done/00017-*`
    State 2026-12-28: its design is repaired in the worktree of `feature/00029-fix-tombstone-candidates-in-nested-commands`. It shares no file with PRDs 00038 to 00050, so it can run beside them.
+   Before the merge: PRD number 00051 is used twice. On that branch it is `hold/00051-remove-allow-entries-with-fix-findings-v1.md`, on master it is a triage stub of PRD 00041. Give the one of the branch the next free number, also in the references to it.
 - [ ] Run one complete product check with `/run-agoge` (waiting for the last open PRD)
    Wait check: `! ls docs/dev/project-management/prds/backlog/*.md && ! ls docs/dev/project-management/prds/wip/*.md && ls docs/dev/project-management/prds/done/00017-* && ! pgrep -f '[a]utoclaude'`
    Why: the checks of 2026-12-27 each looked at one branch. One run must see all PRDs together.
