@@ -277,13 +277,13 @@ def _threshold_findings(metrics: dict) -> list:
             commands[block["command"]] += block["count"]
     findings = [
         _finding("LOW", f"hook-blocked `{command}` x{count} (>={HOOK_BLOCK_LIMIT})",
-                 "add prompt-side prophylaxis (dispatch-prologue precedent)")
+                 "tell the agent in its instructions not to run this command")
         for command, count in _ranked(commands) if count >= HOOK_BLOCK_LIMIT]
     findings += [
         _finding("MEDIUM",
                  f"file {entry['file']} hit modified-since-read x{entry['count']} "
                  f"(>={MODIFIED_FILE_LIMIT})",
-                 "shared-writer contention, route writes through one owner (statectl precedent)")
+                 "several writers edit this file; let one of them own it")
         for entry in metrics["modified_since_read_files"]
         if entry["count"] >= MODIFIED_FILE_LIMIT]
     for name, project in metrics["projects"].items():

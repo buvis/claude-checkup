@@ -69,9 +69,8 @@ reviews that report before committing or sharing it.
 ## Step 2: Present the result
 
 Group findings by severity, most urgent first. Render each on one line as
-`- [SEVERITY] {title} - {fix}`. Omit empty groups. A `fix` names the precedent
-mechanism, not a command. Nothing here is destructive, so there is no consent
-step.
+`- [SEVERITY] {title} - {fix}`. Omit empty groups. A `fix` is advice, not a
+command. Nothing here is destructive, so there is no consent step.
 
 An `INFO` "incomplete scan" finding means input was skipped, so the counts are
 incomplete. Say so.

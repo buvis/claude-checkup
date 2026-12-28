@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from findings import Finding
 
 KINDS = ("hook-script", "mcp-matcher", "skill-permission", "enabled-plugin", "skill-dependency")
-HEADER = "Config surface only. dev/local citations and project-memory claims are not checked here: see home PRD 00081."
+HEADER = "Config surface only. Paths cited in rule text and claims in project memory are not checked here."
 MAX_ENTRIES = 20000
 MAX_FILE_BYTES = 5 * 1024 * 1024
 
