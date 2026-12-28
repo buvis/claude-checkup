@@ -32,7 +32,7 @@ Purpose: finish the PRDs that the autopilot batches of 2026-12-24 and 2026-12-25
    Do: the loop (`autoclaude`) takes `prds/backlog/00038-correct-release-notes-before-release-v1.md` after PRD 00018.
    Check: the PRD is in `prds/done/`.
    Before a release: it corrects changelog lines that are not true, and a test that is red on Homebrew Python 3.14.
-- [ ] Correct the two changelog entries on the skill validator that 0.2.2 disproves
+- [x] Correct the two changelog entries on the skill validator that 0.2.2 disproves
    Why: the review of PRD 00038 (`reviews/00038-correct-release-notes-before-release-v1-review-1.md`, R3 and R6) found faults that no released version had. Tag `v0.2.2` parses with `yaml.safe_load` and imports no shared `lib/`.
    Do: in `[Unreleased]` of `CHANGELOG.md`, remove the entry "one frontmatter value the skill validator cannot read (wrapped text, ...)". In the entry "the skill validator now reports a skill directory it may not search", remove ", or a missing shared `lib/`,".
    Check: `rg "wrapped text, escaped quotes|a missing shared" CHANGELOG.md` finds nothing.

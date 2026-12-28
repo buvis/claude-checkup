@@ -82,8 +82,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-filesystem**: an unreadable plugin manifest no longer marks every plugin cache as orphaned and suggests deleting it.
 - **audit-authoring**: the skill validator no longer needs PyYAML, and frontmatter too complex for its built-in parser is reported as a warning.
 - **audit-authoring**: the skill validator now reports a `SKILL.md` it cannot read as UTF-8 as an error instead of crashing, and reads it as UTF-8 under any locale.
-- **audit-authoring**: one frontmatter value the skill validator cannot read (wrapped text, escaped quotes, quoted brackets) no longer hides problems in the other fields, and a stray line between fields is now an error.
-- **audit-authoring**: the skill validator now reports a skill directory it may not search, or a missing shared `lib/`, with a clear message instead of a traceback.
+- **audit-authoring**: the skill validator now reports a skill directory it may not search with a clear message instead of a traceback.
 - **audit-authoring**: one unreadable frontmatter value, such as an unclosed quote or bracket, no longer hides the other fields from the skill validator.
 - **audit-authoring**: a frontmatter line such as `name:x` (no space after the colon) is now an error; the other fields are checked after you correct it.
 - **audit-authoring**: the skill validator no longer warns about a TODO placeholder when the TODO is in inline code or in a closed code fence of `SKILL.md`.
