@@ -46,3 +46,11 @@
 - A journal that gets another name between open and lock is not noticed (replaced or deleted ones are).
 - The missing last newline is written together with the first new line, so a run without a move keeps the journal bytes.
 - An apply that moves nothing can leave a new empty journal.
+
+## 6: Add fix_findings --undo
+
+- Undo output: one line for each journal line (`restored`, `nothing to do`, `not restored`), then a line with the counts.
+- An exact second copy of a journal line counts as "another line" that names the trash path: neither copy is restored.
+- A link or a file in place of `<config>/hooks` or `<config>/skills` makes the line `not restored`, with its own reason text.
+- The journal is decoded as UTF-8 in every locale; other bytes make a line "not a line of this tool" and stop nothing else.
+- Undo does not count a missing last newline against the size limit, because it writes nothing.
