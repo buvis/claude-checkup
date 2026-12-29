@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **python**: set Python 3.11 as the minimum supported version.
 - **audits**: recognize `docs/dev/project-management/` as the tracked working
   document root and `docs/dev/tmp/` as the ignored temporary root.
 
