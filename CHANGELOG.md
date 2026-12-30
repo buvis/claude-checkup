@@ -39,7 +39,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **audit-authoring**: the non-executable check flags only scripts that a skill runs by path, and `README.md` is exempt.
 - **audits**: the full audit now saves its report to `docs/dev/project-management/audit-results/` in the current project instead of `dev/local/audit-results/`, and audit-spend and audit-frictions save a report there too. A report can hold private text: read it before you commit it.
 - **install**: installs from this repo's own marketplace no longer carry tests and dev files.
-- **audits**: Python 3.9, the stock macOS `python3`, is now the stated minimum.
+- **python**: set Python 3.11 as the minimum supported version.
+- **audits**: recognize `docs/dev/project-management/` as the tracked working
+  document root and `docs/dev/tmp/` as the ignored temporary root.
 
 ### Fixed
 
