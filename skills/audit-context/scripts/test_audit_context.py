@@ -185,9 +185,6 @@ def _record_opens(monkeypatch, target: Path, refuse: bool = False) -> list:
     monkeypatch.setattr(os, "open", os_spy)
     monkeypatch.setattr(io, "open", spy)  # os.fdopen calls it too
     monkeypatch.setattr(builtins, "open", spy)
-    # Python 3.10 only: Path.open keeps the io.open that it saw at import time.
-    if sys.version_info[:2] == (3, 10):
-        monkeypatch.setattr("pathlib._NormalAccessor.open", staticmethod(spy))
     return opened
 
 
@@ -432,11 +429,6 @@ def _fail_access(monkeypatch, target: Path, code: int) -> None:
     monkeypatch.setattr(os, "open", guard(os.open))
     monkeypatch.setattr(io, "open", guarded_open)
     monkeypatch.setattr(builtins, "open", guarded_open)
-    # Python 3.10 only: see _record_opens.
-    if sys.version_info[:2] == (3, 10):
-        monkeypatch.setattr(
-            "pathlib._NormalAccessor.open", staticmethod(guarded_open)
-        )
 
 
 @pytest.mark.parametrize(

@@ -82,7 +82,7 @@ Each finding gets a severity, prioritized in the remediation plan:
 ## Requirements
 
 - Claude Code with plugin support
-- `python3` (3.9 or later) on PATH (helper scripts for `audit-config`, `audit-filesystem`,
+- `python3` (3.11 or later) on PATH (helper scripts for `audit-config`, `audit-filesystem`,
   `audit-context`, `audit-prefix`, `audit-sessions`, `audit-authoring`, `audit-spend`,
   `audit-frictions`, `audit-native-parity`, `audit-tombstones`, `audit-references`,
   `fix-findings`)
